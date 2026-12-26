@@ -20,9 +20,12 @@
   function esc(s) { // 统一口径 text-core（五字符全转）
     const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
     if (T) return T.esc(s);
-    return String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // 第十六轮 A：导出剥不可见毒化字符（同 text-core stripUnsafe）——归档
+  // 文件被转发时 bidi 覆盖伪造昵称/帖文顺序、零宽藏字；ZWJ/ZWNJ 保留
+  const stripUnsafe = (s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '');
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
   function dateOf(ts) {
@@ -39,7 +42,8 @@
 
   function validTs(ts) {
     const n = Number(ts);
-    return isFinite(n) && n > 0 && n <= 8640000000000000 ? n : NaN; // 无效不冒充导出时刻
+    if (!isFinite(n) || n <= 0 || n > 8640000000000000) return NaN; // 无效不冒充导出时刻
+    return n >= 1e9 && n < 1e11 ? n * 1000 : n; // 第十五轮 A：秒级漂移换毫秒，导出日期不落 1970
   }
 
   // 先转义，再把 URL 变成可点链接；纯文本安全。
@@ -51,18 +55,27 @@
     });
   }
 
+  // 第二十五轮 B：媒体类型只认 photo/gif/video 白名单（inject mediaOf
+  // 真源三值）；存量/导入的畸形条目（null、t='weird'）此前在 HTML/MD
+  // 被当视频、CSV 类型列也记「视频」，三格式口径不一。编号按过滤后
+  // 序号，不再因被滤条目跳号。
+  function mediaList(tw) {
+    if (!Array.isArray(tw.media)) return [];
+    return tw.media.filter((m) => m && (m.t === 'photo' || m.t === 'gif' || m.t === 'video'));
+  }
+  const mediaHttps = (m) => { const u = m && m.u; return u && /^https:\/\//i.test(String(u)) ? String(u) : ''; };
+
   function mediaHtml(tw) {
-    if (!Array.isArray(tw.media) || !tw.media.length) return '';
     const imgs = [], links = [];
-    tw.media.forEach((m, i) => {
-      const u = m && m.u;
+    mediaList(tw).forEach((m) => {
+      const u = mediaHttps(m);
       // 媒体 URL 只认 https：视频 variant 原样来自 X API，javascript: 等
       // scheme 不进导出 HTML（esc 挡不住 scheme）。
-      if (!u || !/^https:\/\//i.test(String(u))) return;
+      if (!u) return;
       if (m.t === 'photo' || m.t === 'gif') {
-        imgs.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(u) + t('" alt="媒体 ') + (i + 1) + '"></a>');
+        imgs.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(u) + t('" alt="媒体 ') + (imgs.length + 1) + '"></a>');
       } else {
-        links.push('<a href="' + esc(u) + t('" target="_blank" rel="noopener noreferrer">视频 ') + (i + 1) + '</a>');
+        links.push('<a href="' + esc(u) + t('" target="_blank" rel="noopener noreferrer">视频 ') + (links.length + 1) + '</a>');
       }
     });
     let out = '';
@@ -71,25 +84,83 @@
     return out;
   }
 
+  // 第二十五轮 B：计数只认非负有限数（数字或纯数字字符串）并取整，
+  // 超 1e12 视为脏值丢弃。此前 true/[]/[5]/'  ' 都过 Number() 有限判定原样印出
+  // （'♥ true'、'👁   '），负数与 1e21 印成 '-3'/'1e+21'，CSV 里对象
+  // 计数印 '[object Object]'——畸形存量不编数也不印脏值，缺失即不显。
+  function cleanCount(v) {
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim() !== '')) return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 1e12) return null; // 超上限是脏值，丢弃不封顶编数
+    return Math.floor(n);
+  }
+
   function statsText(tw) {
-    const c = tw.counts || {};
+    const c = (tw.counts && typeof tw.counts === 'object') ? tw.counts : {};
     const parts = [];
-    if (Number.isFinite(Number(c.like)) && c.like != null && c.like !== '') parts.push('♥ ' + c.like);
-    if (Number.isFinite(Number(c.rt)) && c.rt != null && c.rt !== '') parts.push('↻ ' + c.rt);
-    if (Number.isFinite(Number(c.rep)) && c.rep != null && c.rep !== '') parts.push('💬 ' + c.rep);
-    if (Number.isFinite(Number(c.view)) && c.view != null && c.view !== '') parts.push('👁 ' + c.view);
+    const like = cleanCount(c.like), rt = cleanCount(c.rt), rep = cleanCount(c.rep), view = cleanCount(c.view);
+    if (like != null) parts.push('♥ ' + like);
+    if (rt != null) parts.push('↻ ' + rt);
+    if (rep != null) parts.push('💬 ' + rep);
+    if (view != null) parts.push('👁 ' + view);
     return parts.join(' · ');
   }
 
   function sortPosts(posts) {
-    return (Array.isArray(posts) ? posts.slice() : [])
+    const sorted = (Array.isArray(posts) ? posts.slice() : [])
       .filter((p) => p && p.txt != null)
       .sort((a, b) => (validTs(b.ts) || 0) - (validTs(a.ts) || 0));
+    // 第二十五轮 B：同 id 只导一条（数字/字符串 id 同键，留时间最新
+    // 的那条）。归档对象键与条目 id 不一致的导入/存量数据此前会把
+    // 同一条推文重复导出、总数虚增；无 id 条目无法判重，原样保留。
+    const seen = new Map(), out = [];
+    for (const p of sorted) {
+      const id = (p.id == null || p.id === '') ? '' : String(p.id);
+      if (id && seen.has(id)) {
+        // 旧快照只补新条缺失的媒体/计数（同归档 mergeCounts 取大口径），
+        // 不覆盖新条正文/时间；不改调用方原对象，合并落在副本上
+        const kept = seen.get(id);
+        if (!mediaList(kept).length && mediaList(p).length) kept.media = p.media;
+        const kc = (kept.counts && typeof kept.counts === 'object') ? kept.counts : null;
+        const pc = (p.counts && typeof p.counts === 'object') ? p.counts : null;
+        if (pc) {
+          if (!kc) kept.counts = Object.assign({}, pc);
+          else {
+            let merged = null;
+            for (const k of ['like', 'rt', 'rep', 'view']) {
+              const a = cleanCount(kc[k]), b = cleanCount(pc[k]);
+              if (b != null && (a == null || b > a)) { merged = merged || Object.assign({}, kc); merged[k] = b; }
+            }
+            if (merged) kept.counts = merged;
+          }
+        }
+        continue;
+      }
+      const item = id ? Object.assign({}, p) : p;
+      if (id) seen.set(id, item);
+      out.push(item);
+    }
+    return out;
   }
 
   function postUrl(tw) {
+    // 第十五轮 C：handle/id 逐段编码——存量/导入数据带空格/括号/换行时
+    // 链接不破 MD/HTML/CSV 结构（合法 handle/数字 id 编码后不变）。
     const h = tw.handle || tw.h || 'i';
-    return 'https://x.com/' + h + '/status/' + (tw.id || '');
+    const seg = (v) => encodeURIComponent(String(v)).replace(/\(/g, '%28').replace(/\)/g, '%29'); // encodeURIComponent 不编括号，MD 目的地会被断链
+    return 'https://x.com/' + seg(h) + '/status/' + seg(tw.id || '');
+  }
+  // MD 标题里的 handle 只作展示：剥换行/控制与 MD 结构字符并封顶，
+  // crafted handle 不得在归档文件里注入标题/链接（同 benchmarks cleanLabel 口径）。
+  function mdHandle(h) {
+    return [...stripUnsafe(h).replace(/[\r\n\u0000-\u001f\u007f\[\]`<>#]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, 60).join('') || '我'; // 第十六轮 A：码点封顶不劈代理对
+  }
+  // MD 媒体链接同 HTML 口径只认 https，且括号/空白/尖括号百分号编码，
+  // javascript: 与 `](...)` 断链注入不进归档（此前 MD 版未过滤）。
+  function mdMediaUrl(u) {
+    const s = String(u || '');
+    if (!/^https:\/\//i.test(s)) return '';
+    return s.replace(/[\s()<>\u0000-\u001f\u007f]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
   }
 
   /* ---------- HTML ---------- */
@@ -117,7 +188,7 @@
           '<div class="ph"><time>' + esc(timeOf(validTs(tw.ts))) + '</time>' +
           (tw.kind === 'reply' ? t('<span class="tag">回复</span>') : '') +
           (tw.sens ? t('<span class="tag warn">敏感</span>') : '') + '</div>' +
-          '<div class="txt">' + linkify(tw.txt).replace(/\n/g, '<br>') + '</div>' +
+          '<div class="txt" dir="auto">' + linkify(tw.txt).replace(/\n/g, '<br>') + '</div>' + // 第十六轮 A：RTL 帖文段落方向自适应
           mediaHtml(tw) +
           '<div class="pf"><a href="' + esc(postUrl(tw)) + t('" target="_blank" rel="noopener noreferrer">查看原推</a>') +
           (st ? '<span class="stats">' + esc(st) + '</span>' : '') + '</div>' +
@@ -144,7 +215,7 @@
       '.ph{display:flex;gap:8px;align-items:center;color:#8c959f;font-size:12px;margin-bottom:6px}' +
       '.tag{background:#ddf4ff;color:#0969da;border-radius:9999px;padding:1px 8px}' +
       '.tag.warn{background:#fff8c5;color:#7d4e00}' +
-      '.txt{white-space:normal;word-wrap:break-word;overflow-wrap:anywhere}' +
+      '.txt{white-space:normal;word-wrap:break-word;overflow-wrap:anywhere;unicode-bidi:plaintext}' +
       '.txt a{color:#0969da;text-decoration:none}.txt a:hover{text-decoration:underline}' +
       '.media{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}' +
       '.media img{max-width:100%;max-height:360px;border-radius:8px;display:block}' +
@@ -169,7 +240,7 @@
     const m = meta || {};
     const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || t('我');
     const lines = [
-      '# @' + handle + t(' 原创推文归档'),
+      '# @' + mdHandle(handle) + t(' 原创推文归档'),
       '',
       t('> 共 ') + list.length + t(' 条 · 生成于 ') + dateOf(Date.now()) + ' ' + timeOf(Date.now()) + t(' · X助手本地导出'),
       ''
@@ -180,11 +251,12 @@
       const d = dateOf(validTs(tw.ts));
       if (d !== curDate) { lines.push('## ' + d, ''); curDate = d; }
       lines.push('### ' + timeOf(validTs(tw.ts)) + (tw.kind === 'reply' ? t('（回复）') : ''), '');
-      lines.push(String(tw.txt || '').trim(), '');
+      lines.push(stripUnsafe(tw.txt || '').trim(), '');
       const st = statsText(tw);
       if (st) { lines.push('> ' + st, ''); }
-      if (Array.isArray(tw.media) && tw.media.length) {
-        const ml = tw.media.filter((x) => x && x.u).map((x, i) => '[' + (x.t === 'photo' || x.t === 'gif' ? t('图') : t('视频')) + (i + 1) + '](' + x.u + ')');
+      if (mediaList(tw).length) {
+        const ml = mediaList(tw).map((x) => [x.t === 'video' ? t('视频') : t('图'), mdMediaUrl(x.u)])
+          .filter((x) => x[1]).map((x, i) => '[' + x[0] + (i + 1) + '](' + x[1] + ')'); // 编号按过滤后序号（同 HTML）
         if (ml.length) { lines.push(t('媒体：') + ml.join(' '), ''); }
       }
       lines.push(t('[查看原推](') + postUrl(tw) + ')', '');
@@ -195,9 +267,10 @@
   /* ---------- CSV ---------- */
 
   function csvCell(s) {
-    let v = String(s == null ? '' : s);
-    // 公式注入防护：推文/昵称以 = + - @ 开头时表格软件可能当公式执行，前缀单引号中和（纯数字除外）
-    if (/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v;
+    let v = stripUnsafe(s); // 先剥零宽/bidi 再判公式前缀，塞零宽不绕过
+    // 公式注入防护：推文/昵称以 = + - @ 开头时表格软件可能当公式执行，前缀单引号中和（纯数字除外）；
+    // 第十五轮 C 补全角变体 ＝＋－＠（OWASP：部分区域设置同样当公式）与 |（DDE 触发符）。
+    if (/^[\s]*[=+\-@|\t\r\uff1d\uff0b\uff0d\uff20]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v;
     return '"' + v.replace(/"/g, '""') + '"';
   }
 
@@ -207,17 +280,20 @@
       t('点赞数'), t('转发数'), t('评论数'), t('浏览量'), t('媒体类型'), t('媒体链接')];
     const rows = [header];
     list.forEach((tw) => {
-      const c = tw.counts || {};
-      const types = Array.isArray(tw.media)
-        ? Array.from(new Set(tw.media.map((m) => (m && (m.t === 'photo' || m.t === 'gif') ? t('图片') : t('视频'))))).join('/') : ''; // gif 同 mediaHtml/MD 口径
+      const c = (tw.counts && typeof tw.counts === 'object') ? tw.counts : {};
+      const ml = mediaList(tw);
+      // gif 同 mediaHtml/MD 口径；无直链的真视频仍记类型，畸形条目不记
+      const types = Array.from(new Set(ml.map((m) => (m.t === 'video' ? t('视频') : t('图片'))))).join('/');
+      const cnt = (v) => { const n = cleanCount(v); return n == null ? '' : n; };
       rows.push([
         tw.id, postUrl(tw), tw.handle || tw.h || '',
         (isFinite(validTs(tw.ts)) ? new Date(validTs(tw.ts)).toISOString() : ''), tw.txt,
         tw.kind === 'reply' ? t('回复') : t('原创'),
-        c.like != null ? c.like : '', c.rt != null ? c.rt : '',
-        c.rep != null ? c.rep : '', c.view != null ? c.view : '',
+        cnt(c.like), cnt(c.rt), cnt(c.rep), cnt(c.view),
         types,
-        Array.isArray(tw.media) ? tw.media.map((m) => (m && m.u) || '').join(' ') : ''
+        // 第二十五轮 B：媒体链接同 HTML/MD 只认 https——此前 CSV 原样
+        // 带出 javascript: 等 scheme，与另两格式口径不一
+        ml.map(mediaHttps).filter(Boolean).join(' ')
       ]);
     });
     return '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');

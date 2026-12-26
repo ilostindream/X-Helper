@@ -8,7 +8,7 @@
 
   const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif';
   const SVG_FONT = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif";
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function fmtMoney(n, digits) {
     if (n == null || !Number.isFinite(n)) return '—'; // 商店版 view.js:74 严格数值，字符串不强转
@@ -211,10 +211,12 @@
 @keyframes pc-cf-2 { 0% { opacity: 0; transform: translate(26px, 6px) scale(.3); } 28% { opacity: 1; } 100% { opacity: 0; transform: translate(-12px, 12px) rotate(-32deg) scale(1); } }
 @keyframes pc-cf-3 { 0% { opacity: 0; transform: translate(-24px, 24px) scale(.3); } 28% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -12px) scale(1); } }
 @keyframes pc-cf-4 { 0% { opacity: 0; transform: translate(-24px, 4px) scale(.3); } 28% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, 12px) rotate(28deg) scale(1); } }
-:host { font-family: ${FONT}; }
+:host { font-family: ${FONT}; overflow-wrap:anywhere; } /* 第十六轮 A 文本 */
+/* 第三十三轮 B：滚动期暂停精灵/趋势无限动画（settings --xam-scroll-anim 穿透 shadow；.pc-bd 自身入场 fade 不暂停，防冻在透明） */
+.pc-bd *, .pc-bd *::before, .pc-bd *::after { animation-play-state: var(--xam-scroll-anim, running); }
 .pc-bd {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px;
-  background: rgba(15, 20, 25, .36); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  background: rgba(15, 20, 25, .36); -webkit-backdrop-filter: var(--xam-scroll-backdrop-off, blur(4px)); backdrop-filter: var(--xam-scroll-backdrop-off, blur(4px)); /* 第三十三轮 B：滚动期停毛玻璃（settings 通用变量，静止态原值） */
   animation: pc-fade .2s ease-out; font-family: ${FONT};
 }
 .pc-bd.dark { background: rgba(0, 0, 0, .6); }
@@ -223,13 +225,13 @@
   box-sizing: border-box; padding: 20px 22px 18px; border-radius: 24px;
   background: radial-gradient(110% 54% at 50% 0%, #eaf6ff 0%, #ffffff 58%);
   color: #0f1419; text-align: center;
-  box-shadow: 0 24px 64px rgba(15, 20, 25, .24), 0 0 0 1px rgba(15, 20, 25, .06);
+  box-shadow: var(--xam-scroll-shadow, 0 24px 64px rgba(15, 20, 25, .24), 0 0 0 1px rgba(15, 20, 25, .06)); /* 第三十三轮 B：滚动期降大阴影 */
   transition: opacity .34s cubic-bezier(.22, 1, .36, 1), transform .42s cubic-bezier(.18, 1.14, .32, 1);
   z-index: 1;
 }
 .pc-bd.dark .pc-modal {
   background: radial-gradient(110% 54% at 50% 0%, #152638 0%, #16181c 58%);
-  color: #e7e9ea; box-shadow: 0 24px 64px rgba(0, 0, 0, .56), 0 0 0 1px #2f3336;
+  color: #e7e9ea; box-shadow: var(--xam-scroll-shadow, 0 24px 64px rgba(0, 0, 0, .56), 0 0 0 1px #2f3336);
 }
 .pc-close {
   position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0;

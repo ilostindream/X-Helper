@@ -8,7 +8,7 @@
     ${root.XAM.writingVoiceChoiceStyles || ''}
     ${root.XAM.writingStyleChoiceStyles || ''}
     ${root.XAM.share?.actionButtonStyles || ''}
-    :host{all:initial}
+    :host{all:initial;overflow-wrap:anywhere}/* 第十六轮 A 文本：偏离原版样式根 */
     *{box-sizing:border-box}
     [hidden]{display:none!important}
     dialog{
@@ -17,7 +17,7 @@
       padding:0;width:min(1120px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 32px);
       border:1px solid var(--border);border-radius:20px;background:var(--bg);color:var(--fg);
       font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;
-      box-shadow:0 24px 80px #0005;overflow:hidden;
+      box-shadow:var(--xam-scroll-shadow,0 24px 80px #0005);overflow:hidden; /* 第三十四轮 B：滚动期阴影降级 */
     }
     dialog.dark{
       --bg:#151a21;--fg:#edf3f8;--muted:#aab9ca;--border:#303b48;--surface:#1d2631;
@@ -37,7 +37,7 @@
     button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
     .close{margin-inline-start:auto;flex:none;width:34px;height:34px;border-radius:50%;background:transparent;font-size:25px;line-height:1}
     .close:hover,.retry:hover{background:var(--surface)}
-    main{display:block;min-height:0;overflow:auto;padding:0 20px;overscroll-behavior:contain}
+    main{display:block;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:0 20px;overscroll-behavior:contain}
     .reading main{flex:1;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
     .source{
       display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;

@@ -284,7 +284,8 @@
   /* ---------- 草料风格几何布局与渲染 ---------- */
 
   function rr(g, x, y, w, h, r) {
-    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    // 第三十一轮 B：r 为 NaN 时 Math.min 透传 NaN，arcTo 全静默失效卡片消失
+    const rad = Math.max(0, Math.min(Number.isFinite(r) ? r : 0, w / 2, h / 2));
     g.beginPath();
     g.moveTo(x + rad, y);
     g.arcTo(x + w, y, x + w, y + h, rad);
@@ -319,19 +320,31 @@
 
   function computeLayout(x, y, size, n, opts) {
     const o = opts || {};
-    const pad = o.pad ?? 12;
-    const cardX = x - pad;
-    const cardY = y - pad;
-    const cardSize = size + pad * 2;
-    const minQuiet = o.quietModules ?? 2.5;
-    const cell = Math.min(size / n, cardSize / (n + minQuiet * 2));
-    const matrixPx = cell * n;
+    // 第二十八轮 C：几何入参消毒。NaN pad/quiet/logoRatio 此前一路污染
+    // gx/gy/clearModules（布局对象全 NaN、draw 静默画空）；非有限值回默认。
+    const fin = (v, d) => (Number.isFinite(v) ? v : d);
+    const sz = Math.max(0, fin(size, 0));
+    // 第三十一轮 B：pad 无上限时 cardSize 可达 2e9、静区被 pad 撑满；
+    // pad 语义是卡边距，钳到不超过码尺寸本身（海报实参 12/140 不受影响）。
+    const pad = Math.min(sz, Math.max(0, fin(o.pad, 12)));
+    const nn = Math.max(1, Math.floor(fin(n, 1)));
+    const cardX = fin(x, 0) - pad;
+    const cardY = fin(y, 0) - pad;
+    const cardSize = sz + pad * 2;
+    // ISO/IEC 18004 静区须 ≥4 模块。原版默认 2.5：海报实测（qs140/pad12/
+    // v4-H）白边只有 2.83 模块，且 cell 4.24 非整数使 gx 取整把定位眼
+    // 角模块中心切成白色；抬到 4 后 cell 恰为整数 4、静区达标、角模块
+    // 中心回黑。调用方传更小值也不得低于规范下限。
+    // 第三十一轮 B：quietModules 无上限时 cell→0、全部模块压成一点不可扫；钳 4~16
+    const minQuiet = Math.min(16, Math.max(4, fin(o.quietModules, 4)));
+    const cell = Math.min(sz / nn, cardSize / (nn + minQuiet * 2));
+    const matrixPx = cell * nn;
     const ox = cardX + (cardSize - matrixPx) / 2;
     const oy = cardY + (cardSize - matrixPx) / 2;
 
-    const gx = new Array(n + 1);
-    const gy = new Array(n + 1);
-    for (let i = 0; i <= n; i++) {
+    const gx = new Array(nn + 1);
+    const gy = new Array(nn + 1);
+    for (let i = 0; i <= nn; i++) {
       gx[i] = Math.round(ox + i * cell);
       gy[i] = Math.round(oy + i * cell);
     }
@@ -341,12 +354,12 @@
     let clearEnd = -1;
     let clearCorners = false;
     if (o.logo !== false) {
-      const ratio = Math.min(0.26, Math.max(0.18, o.logoRatio ?? 0.24));
-      const raw = Math.round((n * ratio - 1) / 2) * 2 + 1;
-      const maxSafe = Math.max(0, n - 18);
+      const ratio = Math.min(0.26, Math.max(0.18, fin(o.logoRatio, 0.24)));
+      const raw = Math.round((nn * ratio - 1) / 2) * 2 + 1;
+      const maxSafe = Math.max(0, nn - 18);
       if (maxSafe >= 5) {
         clearModules = Math.min(maxSafe, Math.max(5, raw));
-        clearStart = (n - clearModules) >> 1;
+        clearStart = (nn - clearModules) >> 1;
         clearEnd = clearStart + clearModules - 1;
       }
     }
@@ -356,7 +369,7 @@
       cardY,
       cardSize,
       pad,
-      n,
+      n: nn,
       cell,
       matrixPx,
       ox,
@@ -403,6 +416,9 @@
   }
 
   function draw(g, url, x, y, size, opts) {
+    // 第二十八轮 C：无效画布/几何直接回 null 不落笔——NaN 坐标此前被
+    // canvas 静默吞掉，海报上只剩空白卡位且调用方无从知晓。
+    if (!g || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(size) || size <= 0) return null;
     const o = opts || {};
     const matrix = encode(url, o.ecc ? { ecc: o.ecc } : undefined);
     if (!matrix || !matrix.length) return null;
@@ -448,7 +464,10 @@
       const ew = gx[fx + 7] - ex;
       const eh = gy[fy + 7] - ey;
       g.fillStyle = fg;
-      rr(g, ex, ey, ew, eh, cell * 1.65);
+      // 第二十八轮 C：外眼圆角 1.65→1.5 cell。1.65 时圆弧恰切过角模块
+      // 中心（几何余量仅 0.02 cell），gx 整数取整即把角/边模块中心切白
+      // （72px 实测 12 处、旧海报参数 3 处）；1.5 后 ≥72px 中心全黑。
+      rr(g, ex, ey, ew, eh, cell * 1.5);
       g.fill();
 
       const mx = gx[fx + 1];
@@ -542,8 +561,11 @@
           g.imageSmoothingEnabled = true;
           g.imageSmoothingQuality = 'high';
         }
-        const bleed = iw * (o.logoBleed ?? 0.05);
-        g.drawImage(o.logo, ix - bleed, iy - bleed, iw + bleed * 2, ih + bleed * 2);
+        const bleed = iw * (Number.isFinite(o.logoBleed) ? Math.min(0.5, Math.max(0, o.logoBleed)) : 0.05); // 第三十一轮 B：负/超大 bleed 让 drawImage 尺寸为负抛错或 logo 溢出挖空区
+        // 损坏/未解码的 logo 图 drawImage 会抛 InvalidStateError，此前
+        // 一路冒泡拖垮整张海报生成；降级品牌兜底图，码本身照常可扫。
+        try { g.drawImage(o.logo, ix - bleed, iy - bleed, iw + bleed * 2, ih + bleed * 2); }
+        catch (e) { drawFallbackLogo(g, ix, iy, iw, ih); }
       } else {
         drawFallbackLogo(g, ix, iy, iw, ih);
       }
@@ -569,11 +591,14 @@
   function toSvg(text, px) {
     const mod = encode(text);
     if (!mod) return '';
-    const size = mod.length, quiet = 2, total = size + quiet * 2;
+    // 第二十八轮 C：静区 2→4 模块（ISO/IEC 18004 下限；引导横幅底色
+    // 是渐变、span 还有 6px 圆角裁切，2 模块白边被吃掉大半）。
+    // crispEdges 防小尺寸（44px）缩放抗锯齿把模块糊成灰阶。
+    const size = mod.length, quiet = 4, total = size + quiet * 2;
     const w = Number.isFinite(px) && px > 0 ? Math.min(1024, Math.max(16, Math.round(px))) : 72; // 钳尺寸防 Infinity/负数进 SVG 属性
     let d = '';
     mod.forEach((row, y) => row.forEach((v, x) => { if (v) d += 'M' + (x + quiet) + ' ' + (y + quiet) + 'h1v1h-1z'; }));
-    return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 ' + total + ' ' + total + '" role="img" aria-label="QR">' +
+    return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges" role="img" aria-label="QR">' +
       '<rect width="' + total + '" height="' + total + '" fill="#fff"/><path d="' + d + '" fill="#111"/></svg>';
   }
 

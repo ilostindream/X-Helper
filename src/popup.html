@@ -25,7 +25,7 @@
        v1.9.47：按用户要求把「过滤」与「互关标记」对调；页签靠 data-tab 关联面板，顺序变化不影响逻辑 -->
   <div class="tabbar" role="tablist">
     <button type="button" class="tab-btn" role="tab" data-tab="filter" aria-selected="false">过滤</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">流速榜</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">整合面板</button>
     <button type="button" class="tab-btn" role="tab" data-tab="rel" aria-selected="true">互关标记</button>
     <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">关于</button>
   </div>
@@ -89,9 +89,9 @@
     <p class="stats" id="stats">已识别：读取中…</p>
   </section>
 
-  <!-- ============ 面板：流速榜（情报卡阈值与样式 + 流速榜详情，合并布局） ============ -->
+  <!-- ============ 面板：整合面板（情报卡阈值与样式 + 整合面板，合并布局） ============ -->
   <section role="tabpanel" data-tab-panel="rank" data-active="0">
-    <!-- v1.9.52：X 榜单（全站热点）快捷开关，与本页流速榜并列 -->
+    <!-- v1.9.52：X 榜单（全站热点）快捷开关，与本页热点页签并列 -->
     <div class="card">
       <div class="card-t">X 榜单 · 全站热点</div>
       <div class="row">
@@ -137,12 +137,18 @@
       </div>
     </div>
 
-    <!-- 卡片二：流速榜详情 -->
+    <!-- 卡片二：整合面板（今日活跃 + 本页热点） -->
     <div class="card">
-      <div class="card-t">流速榜详情</div>
+      <div class="card-t">整合面板</div>
       <div class="row">
         <span class="tag" style="background:#1d9bf0">📊</span>
-        <div class="info"><b>流速榜</b><span>当前页面推文按每小时浏览量排行，点行连线到推文</span></div>
+        <div class="info"><b>今日活跃</b><span>关闭后整合面板不再显示「今日活跃」页签（与本页热点同面板切换）</span></div>
+        <label class="sw"><input type="checkbox" id="qPanelEnabled"><i></i></label>
+      </div>
+
+      <div class="row">
+        <span class="tag" style="background:#f4212e">🔥</span>
+        <div class="info"><b>本页热点</b><span>当前页面推文按每小时浏览量排行，点行连线到推文</span></div>
         <label class="sw"><input type="checkbox" id="qShowRank"><i></i></label>
       </div>
 
@@ -150,16 +156,91 @@
         <label class="fld inline">显示前 <input type="number" id="qRankLimit" min="3" max="20" step="1"> 条推文</label>
       </div>
 
+      <div class="fld1">
+        <label class="fld inline">默认打开页签
+          <select id="qPanelDefaultTab">
+            <option value="last" selected>记住上次</option>
+            <option value="active">今日活跃</option>
+            <option value="hot">本页热点</option>
+          </select>
+        </label>
+      </div>
+
       <div class="row">
-        <div class="info"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起，悬停展开</span></div>
+        <div class="info"><b>页签数字徽章</b><span>页签名后的已记录人数 / 榜单条数</span></div>
+        <label class="sw"><input type="checkbox" id="qPanelTabBadge"><i></i></label>
+      </div>
+
+      <div class="row">
+        <div class="info"><b>头部账号行</b><span>面板头部显示头像、昵称与粉丝数；关闭后只显示面板标题</span></div>
+        <label class="sw"><input type="checkbox" id="qPanelHeadId"><i></i></label>
+      </div>
+
+      <div class="row">
+        <div class="info"><b>隐藏自己一行</b><span>今日活跃列表不显示置顶的自己，汇总数字仍含自己</span></div>
+        <label class="sw"><input type="checkbox" id="qPanelHideSelf"><i></i></label>
+      </div>
+
+      <div class="row">
+        <div class="info"><b>贴边隐藏</b><span>两页签共用；拖到屏幕边缘或点头部箭头，按就近边收起，悬停展开</span></div>
         <label class="sw"><input type="checkbox" id="qRankEdgeHide"><i></i></label>
+      </div>
+
+      <div class="fld1">
+        <label class="fld inline">热点最低浏览量 <input type="number" id="qRankMinViews" min="0" max="100000000" step="100">（0 = 不设门槛）</label>
+      </div>
+
+      <div class="fld1">
+        <label class="fld inline">热点定时刷新
+          <select id="qRankRefreshSec">
+            <option value="0">关闭（随滚动更新）</option>
+            <option value="5">5 秒</option>
+            <option value="10">10 秒</option>
+            <option value="30">30 秒</option>
+            <option value="60">60 秒</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="sec-t">整合面板生效范围</div>
+      <div class="row"><div class="info"><b>首页 / 推荐流</b></div><label class="sw"><input type="checkbox" id="qPanelScopeHome"><i></i></label></div>
+      <div class="row"><div class="info"><b>列表 / 搜索</b></div><label class="sw"><input type="checkbox" id="qPanelScopeList"><i></i></label></div>
+      <div class="row"><div class="info"><b>个人主页</b></div><label class="sw"><input type="checkbox" id="qPanelScopeProfile"><i></i></label></div>
+      <div class="row"><div class="info"><b>推文详情页</b></div><label class="sw"><input type="checkbox" id="qPanelScopeDetail"><i></i></label></div>
+
+      <div class="fld1">
+        <label class="fld inline">面板配色
+          <select id="qPanelSkin">
+            <option value="warm">暖色</option>
+            <option value="blue">蓝白</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="fld1">
+        <label class="fld inline">面板透明度 <input type="range" id="qPanelOpacity" min="60" max="100" step="5"> <output id="qPanelOpacityV"></output></label>
+      </div>
+
+      <div class="row">
+        <div class="info"><b>紧凑密度</b><span>行距更密，一屏看更多</span></div>
+        <label class="sw"><input type="checkbox" id="qPanelCompact"><i></i></label>
+      </div>
+
+      <div class="row">
+        <div class="info"><b>发帖 / 回复时自动收起</b><span>打开回复或发帖弹窗时收起整合面板，关闭弹窗后恢复</span></div>
+        <label class="sw"><input type="checkbox" id="qPanelAutoCollapse"><i></i></label>
+      </div>
+
+      <div class="fld1">
+        <label class="fld inline">开关面板快捷键 <input type="text" id="qPanelHotkey" readonly placeholder="未设置"></label>
+        <button type="button" class="btn ghost" id="qPanelHotkeyClear">清除</button>
       </div>
 
       <div class="sec-t">拖动调整顺序 · 勾选控制显示</div>
       <ul class="col-list" id="qColList"></ul>
 
       <div class="btns">
-        <button type="button" class="btn ghost" id="qRankResetPos">重置流速榜位置</button>
+        <button type="button" class="btn ghost" id="qRankResetPos">重置整合面板位置</button>
       </div>
     </div>
   </section>

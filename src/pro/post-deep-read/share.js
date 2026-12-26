@@ -10,11 +10,22 @@
   const borrowsIdentity = value => /(?:^|[\n。！？.!?])\s*(?:[“「"']\s*)?(?:大家好[，,!！\s]*|hi[,.!\s]+)?(?:我是|我作为|I\s+am\s+(?:the\s+)?(?:founder|co[- ]?founder|CEO)|I[’']m\s+(?:the\s+)?(?:founder|co[- ]?founder|CEO)|I\s+co[- ]?founded)/iu.test(value);
 
   async function thumbnail(url) {
-    if(!url) return null;
+    // 第三十一轮 B：非字符串/超长地址不喂 Image（对象会洗成
+    // [object Object] 请求并白等 3s 超时），同 share-poster loadBitmap 口径
+    if(typeof url!=='string'||!url||url.length>4096||typeof Image==='undefined') return null;
+    // 第十六轮 B：长图只画 664px 宽，name=orig/large 原图（可达
+    // 8000px）解码吃内存；pbs 媒体降 name=medium(1200w) 足够，
+    // 失败不重试原图（降级无图，同既有口径）。
+    if(/^https:\/\/pbs\.twimg\.com\//.test(url)){
+      url=/[?&]name=[a-z0-9]+/i.test(url)?url.replace(/([?&]name=)[a-z0-9]+/i,'$1medium')
+        :url+(url.includes('?')?'&':'?')+'name=medium';
+    }
     return new Promise(resolve=>{
       const img=new Image();
-      const timer=setTimeout(()=>resolve(null),3000);
-      const finish=value=>{clearTimeout(timer);resolve(value);};
+      let done=false;
+      const finish=value=>{if(done)return;done=true;clearTimeout(timer);resolve(value);};
+      // 第三十一轮 B：超时摘 handler 并断 src，迟到大图不再继续下载/解码吃内存
+      const timer=setTimeout(()=>{img.onload=img.onerror=null;img.src='';finish(null);},3000);
       img.crossOrigin='anonymous';
       img.referrerPolicy='no-referrer';
       img.onload=()=>finish(img);
@@ -23,8 +34,30 @@
     });
   }
 
+  // 第三十一轮 B：按字素簇切分（同 share-poster graphemes 口径）——
+  // 硬断行旧口径按码点切，ZWJ 家庭 emoji/国旗/肤色/组合字被劈成碎片上图
+  let graphemeSeg=null,graphemeSegTried=false;
+  function graphemes(text){
+    const s=String(text||'');
+    if(!graphemeSegTried){graphemeSegTried=true;try{if(typeof Intl!=='undefined'&&Intl.Segmenter)graphemeSeg=new Intl.Segmenter(undefined,{granularity:'grapheme'});}catch{}}
+    try{if(graphemeSeg)return [...graphemeSeg.segment(s)].map(x=>x.segment);}catch{}
+    return [...s];
+  }
+  const txtOf=value=>typeof value==='string'?value:'';
+
   async function longImage(entry,L) {
-    const {post,result}=entry;
+    // 第三十一轮 B：缓存/旧形状 result 畸形时旧口径 branches[i].points /
+    // paragraph.map 直接抛错整图失败、null 字段画成字面 null/undefined；
+    // 只认字符串文本与数组结构，坏段落丢弃不编造。
+    const post=(entry&&typeof entry.post==='object'&&entry.post)||{};
+    const result=(entry&&typeof entry.result==='object'&&entry.result)||{};
+    const branchPoints=i=>{
+      const b=Array.isArray(result.branches)?result.branches[i]:null;
+      return b&&Array.isArray(b.points)?b.points.filter(p=>typeof p==='string'&&p):[];
+    };
+    const analysisParas=(Array.isArray(result.analysis)?result.analysis:[])
+      .map(p=>typeof p==='string'?p:Array.isArray(p)?p.map(s=>s&&typeof s==='object'?txtOf(s.text):'').join(''):'')
+      .filter(Boolean);
     const canvas=document.createElement('canvas');
     canvas.width=760;
     let height=0;
@@ -46,14 +79,14 @@
         // 超长无空格词（URL/英文长串）旧口径整段溢出画布被裁：按码点硬断行
         const hardBreak=part=>{
           const chunks=[];let chunk='';
-          for(const ch of part){
+          for(const ch of graphemes(part)){
             if(chunk && g.measureText(chunk+ch).width>width-inset){chunks.push(chunk);chunk='';}
             chunk+=ch;
           }
           if(chunk) chunks.push(chunk);
           return chunks;
         };
-        for(const rawPart of String(value).split(/(\s+)|(?=[\u3000-\u9fff])|(?<=[\u3000-\u9fff])/u).filter(Boolean)){
+        for(const rawPart of txtOf(value).split(/(\s+)|(?=[\u3000-\u9fff])|(?<=[\u3000-\u9fff])/u).filter(Boolean)){
           const parts=g.measureText(rawPart).width>width-inset ? hardBreak(rawPart) : [rawPart];
           for(const part of parts){
             if(line && g.measureText(line+part).width>width-inset){
@@ -75,8 +108,9 @@
       if(img && img.naturalWidth && img.naturalHeight){
         const scale=Math.max(width/img.naturalWidth,255/img.naturalHeight);
         const w=width/scale,h=255/scale;
-        g.drawImage(img,(img.naturalWidth-w)/2,(img.naturalHeight-h)/2,w,h,x,y,width,255);
-        y+=300;
+        // 第三十一轮 B：位图损坏 drawImage 抛错降级无图（测量/绘制两遍同口径，
+        // 高度只在画成时推进，两遍一致）
+        try{g.drawImage(img,(img.naturalWidth-w)/2,(img.naturalHeight-h)/2,w,h,x,y,width,255);y+=300;}catch{}
       }
       for(const [i,section] of sections.entries()){
         const row=y;
@@ -102,7 +136,7 @@
         g.arc(rail,row-6,4,0,Math.PI*2);
         g.fill();
         y+=38;
-        for(const point of result.branches[i].points){
+        for(const point of branchPoints(i)){
           g.beginPath();
           g.moveTo(rail,y-13);
           g.lineTo(branch+10,y-13);
@@ -118,24 +152,42 @@
         y+=10;
       }
       y+=14;
-      for(const paragraph of result.analysis){
-        draw(paragraph.map(segment=>segment.text).join(''),22,'#d0dcef');
+      for(const paragraph of analysisParas){
+        draw(paragraph,22,'#d0dcef');
         y+=12;
       }
-      draw(L('原帖','Source')+' · '+post.authorName+' @'+post.authorHandle,21,'#9ccfff',600);
-      draw(post.url,17,'#a9bcd4');
+      const sourceLine=(L('原帖','Source')+' · '+txtOf(post.authorName)+(txtOf(post.authorHandle)?' @'+post.authorHandle:'')).replace(/ · $/,'');
+      draw(sourceLine,21,'#9ccfff',600);
+      draw(txtOf(post.url),17,'#a9bcd4');
       return y+28;
     }
-    height=paint(canvas.getContext('2d'));
-    canvas.height=height;
+    const measureCtx=canvas.getContext('2d');
+    if(!measureCtx) throw Error('image'); // 第三十一轮 B：getContext 为 null 走既有失败提示，不抛 TypeError
+    height=paint(measureCtx);
+    // 第十六轮 B：文本无上限时画布高可超浏览器上限（Chrome 16384/
+    // 面积限），toBlob 返回 null 整图失败；封顶 12000 等比纵向压缩
+    // 导出（字略扁）优于整张丢弃。
+    const capped=Math.min(height,12000);
+    canvas.height=capped;
     const ctx=canvas.getContext('2d');
+    if(!ctx) throw Error('image');
     ctx.fillStyle='#111b29';
-    ctx.fillRect(0,0,760,height);
+    ctx.fillRect(0,0,760,capped);
+    if(capped<height) ctx.scale(1,capped/height);
     paint(ctx);
-    return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
-      if(blob) resolve(new File([blob],'XHelper-'+post.id+'.png',{type:'image/png'}));
-      else reject(Error('image'));
-    },'image/png'));
+    // 第三十一轮 B：下载文件名消毒——post.id 畸形时旧口径拼出
+    // XHelper-../../etc/passwd.png / XHelper-undefined.png / 300 字符名；
+    // 只留 [A-Za-z0-9_-] 截 32，正常数字 id 不变，无 id 回 XHelper.png。
+    const safeId=String(post.id==null?'':post.id).replace(/[^A-Za-z0-9_-]/g,'').slice(0,32);
+    const fileName=safeId?'XHelper-'+safeId+'.png':'XHelper.png';
+    return new Promise((resolve,reject)=>{
+      const done=blob=>{
+        try{canvas.width=0;canvas.height=0;}catch{} // 释放 backing store（760×12000 上限约 36MB）
+        if(blob) resolve(new File([blob],fileName,{type:'image/png'}));
+        else reject(Error('image'));
+      };
+      try{canvas.toBlob(done,'image/png');}catch{done(null);}
+    });
   }
 
   async function open(options,state={}) {

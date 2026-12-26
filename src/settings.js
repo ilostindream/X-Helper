@@ -15,6 +15,16 @@
     // 面板
     panelEnabled: true,
     panelTab: 'active',       // active=今日活跃 | hot=本页热点（整合面板上次选项卡，Stone 2026-12-22）
+    panelDefaultTab: 'last',  // last=记住上次 | active=今日活跃 | hot=本页热点（Stone 2026-12-23 拍板加）
+    panelTabBadge: true,      // 页签数字徽章（活跃人数/榜单条数）
+    panelHeadId: true,        // 头部账号行（头像/昵称/粉丝数；关掉只显面板标题，录屏分享防露）
+    panelHideSelf: false,     // 今日活跃隐藏自己置顶行（汇总数字仍含自己）
+    panelScopes: { home:true, list:true, profile:true, detail:true }, // 整合面板生效范围（页面类型，照热点齿轮口径；通知/设置等无类型页不受限，Stone 2026-12-23 全做）
+    panelSkin: 'warm',        // warm 暖色（现状）| blue 蓝白（照工作台 --bg/--fg/--mute/--line/--blue）
+    panelOpacity: 100,        // 面板透明度 %（60~100，默认不透明保现状）
+    panelCompact: false,      // 紧凑密度（行距更密，默认关保现状）
+    panelAutoCollapse: false, // 发帖/回复弹窗打开时自动收起面板、关弹窗恢复（默认关）
+    panelHotkey: '',          // 开关整合面板快捷键（如 alt+p；空=关，需含 Ctrl/Alt/⌘ 防与 X 单键快捷键冲突）
     panelMergeV: 1,           // 整合面板迁移版本：v1 只开热点存量沿用热榜位置/贴边/尺寸，一次性迁移后不再覆盖
     panelPos: 'tr',           // tr | tl | br | bl（默认右上：右下与「返回顶部」类扩展冲突，左下遮挡阅读）
     posV: 3,                  // 布局版本：v3 起默认右上；用户手动选择后不再迁移
@@ -88,6 +98,7 @@
     showViews: true,          // 旧名（兼容存量）：与 feedViewsCount 同步，见 normSettings 迁移
     feedViewsCount: true,     // 推文浏览量补全（对齐 XGuru 0.1.24 默认开；原生入口已显示时不挂）
     feedAuthorCard: true,     // 推文作者背景卡片（对齐 XGuru 0.1.29 默认开）
+    profileInsights: true,    // 作者主页洞察面板（对齐 XGuru 0.1.45 主页虚线框卡，默认开）
     followerRange: 30,        // 涨粉趋势档位 1/7/30/90/365（原版默认 30；咱们全免费不加锁）
     heatRise: 1000,           // 「起量中」档阈值（views/h ≥ 此值，对齐 XGuru 三档 <1000/1000-9999/≥10000）
     heatHot: 10000,           // 「核爆级」档阈值（views/h ≥ 此值，须大于 heatRise）
@@ -105,6 +116,8 @@
     rankW: null,              // 面板宽度 px（null = 默认 286；四边拉伸后记忆）
     rankH: null,              // 面板高度 px（null = 内容自适应；底部小条/下边缘拉伸后记忆）
     rankScopes: { home:true, list:true, profile:true, detail:true },   // 生效范围（页面类型）
+    rankMinViews: 0,          // 热点最低浏览量门槛（0=不设保原版口径，Stone 2026-12-23）
+    rankRefreshSec: 0,        // 热点定时刷新间隔秒 0/5/10/30/60（0=随滚动防抖+2s 兜底保现状）
     // X 榜单（v1.9.52）：右栏全站热点，第三方公开只读数据，与「本页热门榜」互不干扰
     xRankEnabled: true,       // 总开关（关闭后不发起任何请求、不注入组件）
     xRankSource: 'summary',   // summary = GitHub AI 汇总榜 | website = xbangdan 官网原始榜
@@ -241,6 +254,31 @@
     s.badgeShowYesterday = s.badgeShowYesterday !== false;
     s.panelEnabled = s.panelEnabled !== false;
     s.panelTab = s.panelTab === 'hot' ? 'hot' : 'active';
+    s.panelDefaultTab = ['last', 'active', 'hot'].indexOf(s.panelDefaultTab) >= 0 ? s.panelDefaultTab : 'last';
+    s.panelTabBadge = s.panelTabBadge !== false;
+    s.panelHeadId = s.panelHeadId !== false;
+    s.panelHideSelf = s.panelHideSelf === true;
+    const panelScopesRaw = (raw && raw.panelScopes && typeof raw.panelScopes === 'object') ? raw.panelScopes : {};
+    const panelScopes = {};
+    ['home', 'list', 'profile', 'detail'].forEach((k) => { panelScopes[k] = normBool(panelScopesRaw[k], true); });
+    s.panelScopes = panelScopes;
+    s.panelSkin = s.panelSkin === 'blue' ? 'blue' : 'warm';
+    s.panelOpacity = clampInt(s.panelOpacity, 60, 100, 100);
+    s.panelCompact = s.panelCompact === true;
+    s.panelAutoCollapse = s.panelAutoCollapse === true;
+    // 快捷键只认 ctrl/alt/meta + 单键的规范形，其余作废为关（防导入备份写进单键与 X 快捷键打架）；
+    // 第十二轮 C：修饰键去重并按录制口径（ctrl/alt/meta/shift）排序——此前 crafted
+    // 'ctrl+ctrl+p' 原样落盘、content 集合比对永远不命中成死键，'shift+ctrl+p'
+    // 与录制显示形不一致、备份往返后设置页/弹窗显示两种写法。
+    s.panelHotkey = (function (v) {
+      if (typeof v !== 'string') return '';
+      const m = /^((?:(?:ctrl|alt|meta|shift)\+)+)([a-z0-9])$/.exec(v.trim().toLowerCase());
+      if (!m) return '';
+      const mods = m[1].split('+').filter(Boolean);
+      if (!mods.some((x) => x === 'ctrl' || x === 'alt' || x === 'meta')) return '';
+      const canon = ['ctrl', 'alt', 'meta', 'shift'].filter((x) => mods.indexOf(x) >= 0);
+      return canon.join('+') + '+' + m[2];
+    })(s.panelHotkey);
     s.panelPos = ['br', 'bl', 'tr', 'tl'].indexOf(s.panelPos) >= 0 ? s.panelPos : 'tr';
     // 一次性迁移：早期默认位置是右下（v1）→ 左下（v2）→ 右上（v3，与返回顶部扩展错开）。
     // 迁移后写入 posV=3，用户之后在设置页显式选择的位置会被尊重
@@ -320,6 +358,7 @@
     else s.feedViewsCount = s.feedViewsCount !== false;
     s.showViews = s.feedViewsCount;
     s.feedAuthorCard = s.feedAuthorCard !== false; // 0.1.29 settings feedAuthorCard 默认开
+    s.profileInsights = s.profileInsights !== false; // 0.1.45 作者主页洞察默认开
     s.followerRange = enumInt(s.followerRange, [1, 7, 30, 90, 365], 30);
     // 一次性迁移：存量恰为旧默认 100/1000 视为从没自定义过，迁到原版 1000/10000；
     // 用户自定义过的其他组合一律尊重。迁移后写 heatV=2，之后手动改回 100/1000 不再被迁。
@@ -413,6 +452,8 @@
     s.showRank = s.showRank !== false;
     s.rankPos = ['bl', 'br', 'tl', 'tr'].indexOf(s.rankPos) >= 0 ? s.rankPos : 'bl';
     s.rankLimit = clampInt(s.rankLimit, 3, 20, 8);
+    s.rankMinViews = clampInt(s.rankMinViews, 0, 100000000, 0);
+    s.rankRefreshSec = enumInt(s.rankRefreshSec, [0, 5, 10, 30, 60], 0);
     s.rankPosFree = normPosFree(s.rankPosFree);
     s.rankHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.rankHiddenEdge) >= 0 ? s.rankHiddenEdge : null;
     s.rankEdgeHide = s.rankEdgeHide !== false;
@@ -612,6 +653,20 @@
     return /^en/i.test(String(lang || '')) ? 'America/New_York' : 'Asia/Shanghai';
   }
 
+  /* 第二十六轮 B：getSettings 与 onChanged 竞态守卫。启动时各模块先
+   * getSettings 读快照、再 onSettings 订阅（workbench/content/popup/
+   * options 同形）：读快照在途时别处改了设置，onChanged 先到、旧快照
+   * 回调后到，就会把新设置整包盖回旧值且长会话不再自愈（收益隐藏/
+   * 显示方式/开关陈旧）。中央监听记序号+最新归一值，get 在途期间
+   * 有变更则回调交付最新值而非旧快照；导入使 _rev 回退也照常以
+   * onChanged 的 newValue 为准，不按 _rev 大小判新旧。 */
+  let settingsSeq = 0, settingsLatest = null;
+  try {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area === 'local' && changes[KEY]) { settingsSeq++; settingsLatest = normSettings(changes[KEY].newValue); }
+    });
+  } catch (e) {}
+
   const api = {
     SET_KEY: KEY,
     DEFAULTS: DEFAULTS,
@@ -620,8 +675,10 @@
 
     getSettings: function (cb) {
       if (typeof cb !== 'function') return; // 第三十九轮 E：与 saveSettings 的 if(cb) 同口径，非函数回调不再抛错两次
+      const seq0 = settingsSeq; // 第二十六轮 B：见上方竞态守卫
       try {
         chrome.storage.local.get([KEY], function (res) {
+          if (settingsSeq !== seq0 && settingsLatest) { cb(normSettings(settingsLatest), null); return; } // 交付副本，调用方原地改 s 不污染缓存
           const err = chrome.runtime && chrome.runtime.lastError;
           cb(normSettings(res && res[KEY]), err ? String(err.message || err) : null);
         });
@@ -683,7 +740,10 @@
             if (!firstBase) firstBase = cur;
             // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
             // 弹窗或设置页只传部分字段时不能覆盖整组（否则阈值、白名单会被打回默认）
-            const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter', 'flTags', 'flCardFields', 'xRankFilters'];
+            // 第十二轮 C：panelScopes 同 rankScopes 入深合并——此前弹窗/设置页
+            // 只能全量对象回写，基于旧快照的回写会把另一处刚关的页面类型串回开，
+            // partial patch 则把其余三类打回默认开。
+            const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'panelScopes', 'rateFilter', 'contentFilter', 'flTags', 'flCardFields', 'xRankFilters'];
             deepMerge.forEach((k) => {
               if (!p[k] || typeof p[k] !== 'object') return;
               const merged = Object.assign({}, cur[k] || {});
@@ -768,67 +828,80 @@
    * Mutation 只传脏 article 集（null=全量）。同任务多次调度合并脏集、只跑一次，
    * 避免同一批推文被四路各自全量 querySelectorAll+装饰。 */
   const scanTasks = new Map();
+  let scanFrameTs = -1, scanFrameName = ''; // 第三十二轮 D：scanTask 同帧错峰（见 exec 处）
   // 文章列表/编辑页无推文时间线：四路扫描在此页全部停（防 mutation→扫描→写 DOM
   // 自激占满主线程，文章页点不动）。离开文章页后 DOM 变更会重新调度。
   const onArticlesRoute = function () {
     try { return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname || ''); } catch (e) { return false; }
   };
   const dirtyMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
-  /* 第四轮审计 A：owned 口径统一。自有根统一打 data-xam-owned（旧根另有
-   * data-xam-ui），dirtyArticles 与总线订阅侧共用同一判定，避免各模块
-   * 名单漂移导致自有增删反复触发全量/子集扫描。 */
+  /* 第四轮审计 A：owned 口径统一（data-xam-owned/ui），总线共用判定 */
   const OWNED_SEL = '[data-xam-owned], [data-xam-ui], [data-xam-author-card], [data-xam-notification-parent]';
   const OWNED_CLASS_SEL = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xam-tr-wrap, .xam-reply-all-bar, #xam-tt';
+  const OWNED_ANY_SEL = OWNED_SEL + ', ' + OWNED_CLASS_SEL;
   window.XAM.isOwnedNode = function (node) {
     if (!node || node.nodeType !== 1) return false;
     try {
-      if (node.closest && (node.closest(OWNED_SEL) || node.closest(OWNED_CLASS_SEL))) return true;
       const cl = node.classList;
       for (let i = 0; cl && i < cl.length; i++) if (cl[i].indexOf('xam') === 0) return true;
+      if (node.closest && node.closest(OWNED_ANY_SEL)) return true;
     } catch (e) {}
     return false;
   };
-  // 整批 mutation 全是自有增删（或落在自有根内）→ 订阅侧整批跳过。
-  // 空批/无增删的批不算自有（保守放行，防漏扫）。
+  // 整批自有增删→订阅侧跳过（r54a/r54b 同批备忘，五订阅者只算一次）；空批保守放行
+  const allOwnedMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
   window.XAM.allOwnedMutations = function (muts) {
     if (!muts || !muts.length) return false;
+    if (allOwnedMemo && typeof muts === 'object' && allOwnedMemo.has(muts)) return allOwnedMemo.get(muts);
+    let result = true;
     for (const m of muts) {
       if (window.XAM.isOwnedNode(m.target)) continue;
-      const changed = [...(m.addedNodes || []), ...(m.removedNodes || [])];
-      if (!changed.length) return false;
-      if (!changed.every((n) => window.XAM.isOwnedNode(n))) return false;
+      let changed = 0, allOwn = true;
+      for (const list of [m.addedNodes, m.removedNodes]) {
+        if (!list) continue;
+        for (const n of list) { changed++; if (!window.XAM.isOwnedNode(n)) { allOwn = false; break; } }
+        if (!allOwn) break;
+      }
+      if (!changed || !allOwn) { result = false; break; }
     }
-    return true;
+    if (allOwnedMemo && typeof muts === 'object') allOwnedMemo.set(muts, result);
+    return result;
   };
   window.XAM.dirtyArticles = function (muts) {
-    // round10 性能：同一批 mutations 被 content/follower/translate 多个订阅者
-    // 各算一遍脏集；以 muts 数组为键备忘，每批只算一次（返回同一 Set，
-    // 消费方只读/拷入 scanTask，不原地改）。
+    // round10：同批脏集备忘只算一次（返回同一 Set，消费方只读）
     if (dirtyMemo && muts && typeof muts === 'object') {
       const hit = dirtyMemo.get(muts);
       if (hit) return hit;
     }
     const out = new Set();
-    if (dirtyMemo && muts && typeof muts === 'object') dirtyMemo.set(muts, out);
-    if (onArticlesRoute()) return out;
+    if (onArticlesRoute()) return out; // r38b 路由相关空集不备忘，防同批跨路由复用
     try {
+      const seenNode = new Set();
+      const visit = (n) => {
+        if (!n || n.nodeType !== 1 || seenNode.has(n)) return;
+        seenNode.add(n);
+        if (n.closest && n.closest(OWNED_SEL)) return;
+        const art = n.matches && n.matches('article') ? n : (n.closest ? n.closest('article') : null);
+        if (art) out.add(art);
+        else if (n.querySelectorAll) n.querySelectorAll('article').forEach((a) => out.add(a));
+      };
       for (const m of muts || []) {
-        // 增删全是自有节点（作者卡/通知父帖卡等）：整条跳过，连 target
-        // 父节点也不脏化——否则卡片删/加自激出脏集子集扫描（停滚跳动）。
-        const changed = [...(m.addedNodes || []), ...(m.removedNodes || [])];
-        if (changed.length && changed.every((n) => n && n.nodeType === 1 && n.closest &&
-            n.closest(OWNED_SEL))) continue;
-        const nodes = [];
-        if (m.target && m.target.nodeType === 1) nodes.push(m.target);
-        if (m.addedNodes) for (const n of m.addedNodes) if (n.nodeType === 1) nodes.push(n);
-        for (const n of nodes) {
-          if (n.closest && n.closest(OWNED_SEL)) continue;
-          const art = n.matches && n.matches('article') ? n : (n.closest ? n.closest('article') : null);
-          if (art) out.add(art);
-          else if (n.querySelectorAll) n.querySelectorAll('article').forEach((a) => out.add(a));
+        // 增删全自有整条跳过，target 也不脏化防自激
+        let changed = 0, allOwn = true;
+        for (const list of [m.addedNodes, m.removedNodes]) {
+          if (!list) continue;
+          for (const n of list) {
+            changed++;
+            if (!(n && n.nodeType === 1 && n.closest && n.closest(OWNED_SEL))) { allOwn = false; break; }
+          }
+          if (!allOwn) break;
         }
+        if (changed && allOwn) continue;
+        visit(m.target);
+        if (m.addedNodes) for (const n of m.addedNodes) visit(n);
       }
     } catch (e) {}
+    if (dirtyMemo && muts && typeof muts === 'object') dirtyMemo.set(muts, out); // r38b 算完再备忘，异常半成品不毒化后续订阅者
     return out;
   };
   window.XAM.scanTask = function (name, fn, delay, dirty, guard) {
@@ -852,7 +925,24 @@
       const arts = t.full ? null : new Set(t.dirty);
       t.dirty.clear(); t.full = false;
       const exec = () => { try { t.fn(arts); } catch (e) {} };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(exec); else exec();
+      if (typeof requestAnimationFrame === 'function') {
+        /* 第三十二轮 D：content 脏集装饰写 DOM 后，follower 同帧紧跟
+         * 逐条 getBoundingClientRect 会在布局脏时强制同步重排，且两路
+         * 长任务叠同一帧。非 content 路与 content 同帧（rAF 时间戳
+         * 相同）时顺延一帧：浏览器先完成本帧布局，下一帧 rect 读
+         * 干净布局；徽章晚一帧不撑高（名字行内联）。最多顺延 2 帧
+         * 防 content 连帧占用时饿死。 */
+        const runExec = (ts, tries) => {
+          if (name !== 'content' && tries < 2 && typeof ts === 'number' &&
+              ts === scanFrameTs && scanFrameName === 'content') {
+            requestAnimationFrame((ts2) => runExec(ts2, tries + 1));
+            return;
+          }
+          if (typeof ts === 'number') { scanFrameTs = ts; scanFrameName = name; }
+          exec();
+        };
+        requestAnimationFrame((ts) => runExec(ts, 0));
+      } else exec();
     }, (typeof delay === 'number' && isFinite(delay) && delay > 0) ? Math.min(60000, delay) : 0); // 第三十七轮 E：delay 只认有限正数，true/[100] 不冒充、Infinity 不经 setTimeout 溢出变 1ms 忙扫
   };
   window.XAM.storageSet=function(obj,cb){if(typeof cb!=='function')cb=null;/* 第四十轮 E：同 saveSettings 非函数回调门禁 */try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
@@ -877,7 +967,7 @@
     'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
-  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xamAuthorNotes']; // 第七轮 B：作者备注（500 条全局用户数据）随历史备份，换机不丢
+  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xamAuthorNotes', 'xam_acct_copilot_v1']; // 第七轮 B：作者备注随历史备份；第十五轮 C：xam_acct_copilot_v1（按账号模板默认偏好）同入，换机不丢
   const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1']; // round6 面板位置随 UI 偏好导出
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
   // round10 配额键单一来源：取关配额随历史导出（判断见 options round9 注），
@@ -963,6 +1053,190 @@
       });
     }
   };
+  /* 第三十二轮 D：滚动期视觉降级 + 常驻任务顺延（Stone 实测 r42 后仍卡）。
+   * 常驻无限动画/毛玻璃/大阴影滚动时持续产帧，800ms tick 的 rect/
+   * getComputedStyle 撞滚动帧强制重排。中央滚动状态（passive capture，
+   * 只认可信事件）：持续滚 70ms 挂 html[data-xam-scrolling]，停滚
+   * 180ms 摘除；降级期暂停自有根动画（含伪元素）、停毛玻璃；阴影不降级
+   * （切换闪烁，Stone 2026-12-26 实测），shadow 经继承变量同步；tick 滚动期顺延、
+   * 停滚补跑、长滚 3s 放行。脏集即时装饰不动。
+   * 回归不变量（r33-r36 探针）：engage 须真 scroll 跨度>=50ms/计数>=3/
+   * 最近 80ms 有活动，wheel/touch 只预热、间隔>120ms 重置突发，空滚
+   * 预热只给 350ms（跨周期记忆，停顿 600ms/真 scroll 重置）、降级期
+   * 空滚不推恢复、wheel-only 不空转 engage；恢复按绝对截止排程，
+   * scrollend（同容器）提前到 +80ms；ctrl+wheel/捏合/横向/自有面板/
+   * 编辑区过滤；入场动画与 spinner 豁免（祖先含 body 级 owned/
+   * author-card，伪元素 spinner 单独规则），transition/embedded 还原；
+   * setScrollDegraded 写成功才改标志，pagehide/隐藏即结束状态。 */
+  const SCROLL_ENGAGE_MS = 70, SCROLL_RESTORE_MS = 180, TICK_MAX_DEFER_MS = 3000;
+  let scrollActive = false, scrollDegraded = false, scrollFirstAt = 0, scrollLastAt = 0;
+  let scrollSeen = false, scrollCount = 0, scrollRestoreAt = 0, lastScrollTarget = null;
+  let scrollLastScrollAt = 0; // 第三十四轮 B：最近真 scroll 时刻（跨度/复查只认它，不认 wheel 预热）
+  let scrollNoScrollSince = 0, scrollLastPreheatAt = 0; // 第三十五轮 B：无真 scroll 的预热起算/最近预热（空滚判定跨恢复周期）
+  let scrollEngageTimer = null, scrollRestoreTimer = null;
+  /* scrollEndHook 在下方 tick 段声明（切片实跑口径）；本段同步执行期间
+   * 事件不可能触发，endScrollState 调用时声明早已完成。 */
+  /* r54c C 路补漏：.xwb-pub-notice（整屏发布提示，cp-spin 无限转+
+   * rg-flight，挂 documentElement 无 owned 标记此前漏暂停）、
+   * .hs-flight-actor/.hs-fly-spark（body 级飞行层，内含 broom 无限
+   * 动画，WAAPI 位移不受 CSS 暂停影响）一并纳入暂停根。 */
+  const SCROLL_PAUSE_ROOTS = '.xwb-root,.xf-root,#xam-rv-root,.xsp-backdrop,.xwb-metric-notice,.xwb-hotpeek-wrap,.xwb-tip-layer,#xam-tt,.xgpla-stage,.xgpla-hud,[data-xam-author-card],[data-xam-owned],.xam-badge,.xam-rel,.xam-note,.xam-heat,.xam-feed-write-btn,.xamfl-badge,.xam-bm-count,.xam-wb-fwd,.xam-tr-wrap,.xam-rank-link,.xwb-pub-notice,.hs-flight-actor,.hs-fly-spark';
+  const SCROLL_PERF_CSS = [
+    'html{--xam-scroll-anim:running;--xam-scroll-backdrop:blur(14px) saturate(1.4)}',
+    'html[data-xam-scrolling="1"]{--xam-scroll-anim:paused;--xam-scroll-backdrop:none;--xam-scroll-backdrop-off:none}' /* 阴影不降级：固定面板阴影是静态栅格、合成层廉价，降小/恢复切换必闪（Stone 2026-12-26 实测） */,
+    'html[data-xam-scrolling="1"] :is(' + SCROLL_PAUSE_ROOTS + '),',
+    'html[data-xam-scrolling="1"] :is(' + SCROLL_PAUSE_ROOTS + ') *,',
+    'html[data-xam-scrolling="1"] :is(' + SCROLL_PAUSE_ROOTS + ') *::before,',
+    'html[data-xam-scrolling="1"] :is(' + SCROLL_PAUSE_ROOTS + ') *::after{animation-play-state:paused!important}',
+    /* 第三十三轮 B 豁免：入场动画（冻在 opacity:0 会让滚动中打开的
+     * 弹窗/peek/tooltip 不可见）与 spinner/同步指示（冻住像挂死）
+     * 保持 running。选择器带 #xam-rv-root 抬特异性压过暂停规则
+     * （:is 取最高参数），且排在暂停规则之后。 */
+    'html[data-xam-scrolling="1"] :is(#xam-rv-root,.xwb-root,.xf-root,[data-xam-owned],[data-xam-author-card],.xwb-pub-notice) :is(.xexp-mask,.xexp-modal,.xwb-ob-backdrop,.ob-backdrop,.xwb-ob-modal,.ob-modal,.xwb-celeb-modal,.celeb-modal,.xwb-hotpeek,.xf-quote,.xf-spin,.xwb-break-spin,.xam-rv-scan-copy i,.rg-cast-spin,.cp-spin,.xwb-sync-st.st-busy i,.xwb-radar-dial,.is-syncing svg,.spinning svg,.xwb-gq-refresh.is-busy,.xf-panel,.xf-mute-menu,.xwb-break-modal,.xwb-hotpeek-menu,.rg-modal.is-entering,.xwb-reading-stage,.xwb-row-enter,.celeb-badge,.xwb-cele-ava,.xwb-break-card,.xwb-analysis-hist,.xwb-skel,.xwb-ins-spell,.xwb-ins-loading,.peek-rise,.rg-cards.is-revealing .rg-card,.xf-bench-ref.spinning,.xwb-trend-card.is-loading .xwb-ins-refresh svg,.xgai-scan-bar,.rg-flight[data-phase="done"],.rg-flight[data-phase="done"] .rg-flight-actor,.rg-flight[data-phase="done"] .rg-flight-shout,.rg-flight[data-phase="done"] .rg-flight-drop,.rg-flight[data-phase="done"] .rg-flight-puff,.rg-flight[data-phase="done"] .ws-frame,.rg-flight[data-phase="sent"] .rg-flight-halo,.rg-flight[data-phase="sent"] .work-spirit),',
+    'html[data-xam-scrolling="1"] :is(#xam-rv-root .xam-rv-overlay,#xam-rv-root .exp-backdrop,#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal,#xam-tt,.xsp-backdrop,.xsp-modal,.xsp-spin,.xsp-ld-spin,.xwb-metric-notice,.xwb-spot-tip){animation-play-state:running!important}',
+    /* 第三十六轮 B：伪元素 spinner 单独豁免 */
+    'html[data-xam-scrolling="1"] :is(#xam-rv-root,.xwb-root,[data-xam-owned]) :is(.vis-sheet .v-go:disabled)::before,html[data-xam-scrolling="1"] :is(#xam-rv-root,.xwb-root,[data-xam-owned]) :is(.xwb-radar-scan)::after,html[data-xam-scrolling="1"] :is(#xam-rv-root,.xwb-pub-notice) .rg-flight[data-phase="done"]::before,html[data-xam-scrolling="1"] :is(#xam-rv-root,.xwb-pub-notice) .rg-flight[data-phase="done"] .ws-frame::before,html[data-xam-scrolling="1"] :is(#xam-rv-root,.xwb-pub-notice) .rg-flight[data-phase="done"] .ws-frame::after{animation-play-state:running!important}', /* r38b done 飞行有限动画（含伪元素）豁免：pub-notice 入暂停根后 shout 冻 opacity:0、actor 冻屏外，JS 3.4s 移除不等动画；sending/waiting 无限 halo 仍暂停 */
+    'html[data-xam-scrolling="1"] :is(.xwb-tip-layer,.xexp-mask,.xwb-ob-backdrop,.ob-backdrop,#xam-tt,.xsp-backdrop,.xsp-cp,#xam-rv-root .xam-rv-overlay,#xam-rv-root .exp-backdrop,.xgpla-hud){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
+    /* 第三十三轮 B：transition:none 只为关 box-shadow 过渡，还原
+     * minicard 的 transform 与 tip 的淡入过渡（原值照抄各自 CSS）；
+     * embedded 形态本无阴影，滚动期不许被降级规则加上。 */
+    'html[data-xam-scrolling="1"] .xwb-root .xwb-minicard{transition:transform 85ms ease-out!important}',
+    'html[data-xam-scrolling="1"] .xwb-root .xwb-tip-layer{transition:opacity .14s ease,transform .14s ease!important}',
+    /* r54c：.xgpla-spirit drop-shadow(0 6px 14px) 随 actor left/top
+     * 跳动逐帧重绘（丘比特滚动期正是边滚边跳），滚动期停 filter。 */
+    'html[data-xam-scrolling="1"] :is(.xf-peek,.xf-portrait .xf-face-img,.hs-flight-actor,.xam-rank-link path,.xam-rank-link circle,.xgpla-spirit){filter:none!important}'
+  ].join('\n');
+  function ensureScrollPerfStyle() {
+    try {
+      if (typeof document === 'undefined' || !document.documentElement || !document.createElement) return;
+      const old = document.getElementById && document.getElementById('xam-scroll-perf');
+      if (old) { if (old.textContent !== SCROLL_PERF_CSS) old.textContent = SCROLL_PERF_CSS; return; } // 旧版残留样式同步新口径
+      const st = document.createElement('style');
+      st.id = 'xam-scroll-perf';
+      st.setAttribute('data-xam-owned', '1');
+      st.textContent = SCROLL_PERF_CSS;
+      document.documentElement.appendChild(st);
+    } catch (e) {}
+  }
+  function setScrollDegraded(on) {
+    if (scrollDegraded === on) return;
+    try {
+      const de = typeof document !== 'undefined' && document.documentElement;
+      if (!de) return; // 写不成不改标志，下轮 engage/restore 重试
+      if (on) { ensureScrollPerfStyle(); de.setAttribute('data-xam-scrolling', '1'); }
+      else de.removeAttribute('data-xam-scrolling');
+      scrollDegraded = on;
+    } catch (e) {}
+  }
+  function endScrollState() {
+    if (scrollEngageTimer) { clearTimeout(scrollEngageTimer); scrollEngageTimer = null; }
+    if (scrollRestoreTimer) { clearTimeout(scrollRestoreTimer); scrollRestoreTimer = null; }
+    const was = scrollActive;
+    scrollActive = false; scrollSeen = false; scrollCount = 0; lastScrollTarget = null; scrollLastScrollAt = 0;
+    setScrollDegraded(false);
+    if (was && scrollEndHook) { try { scrollEndHook(); } catch (e) {} }
+  }
+  function scheduleScrollRestore() {
+    if (scrollRestoreTimer) return;
+    const wait = Math.max(0, scrollRestoreAt - Date.now());
+    scrollRestoreTimer = setTimeout(function () {
+      scrollRestoreTimer = null;
+      if (scrollActive && Date.now() < scrollRestoreAt) { scheduleScrollRestore(); return; } // 截止被活动推后：按剩余重排，精确到截止
+      endScrollState();
+    }, wait);
+  }
+  function scheduleScrollEngage(delay) {
+    if (scrollEngageTimer || scrollDegraded) return;
+    scrollEngageTimer = setTimeout(function () {
+      scrollEngageTimer = null;
+      if (!scrollActive || scrollDegraded) return;
+      const now = Date.now();
+      if (scrollCount >= 3 && scrollLastScrollAt - scrollFirstAt >= 50 && now - scrollLastScrollAt <= 80) { // 跨度只认真 scroll（wheel 预热不算，第三十四轮 B）；稀疏跳间隔 >120ms 已重置计数
+        setScrollDegraded(true);
+        if (scrollDegraded) return;
+      }
+      // 第三十四轮 B：只有近期真 scroll 才复查——wheel-only 边界空滚
+      // 此前 40ms 空转触发定时器；停查后下一个 scroll 重新武装（见下）。
+      if (scrollSeen && now - scrollLastScrollAt <= 80) scheduleScrollEngage(40);
+    }, delay);
+  }
+  const SCROLL_OWNED_SEL = '[data-xam-owned],[data-xam-ui],#xam-rv-root,#xam-tt,[id^="xam-"],[data-xam-xrank-root],.xsp-backdrop,.xwb-ob-backdrop,.ob-backdrop,textarea,input,select,[contenteditable]:not([contenteditable="false"])';
+  function scrollEventIgnored(e) {
+    if (!e) return false;
+    if (e.type === 'wheel' && (e.ctrlKey || !e.deltaY)) return true; // 缩放/横向/零位移 wheel 不算纵滚（真横滚容器有 scroll 事件兜底）
+    if (e.type === 'touchmove' && e.touches && e.touches.length > 1) return true; // 捏合缩放
+    const t = e.target;
+    if (t && t.closest && t !== document.body && t !== document.documentElement) { try { if (t.closest(SCROLL_OWNED_SEL)) return true; } catch (err) {} } // 自有面板/编辑区内滚动不降级全局
+    return false;
+  }
+  function onScrollActivity(e) {
+    if (e && e.isTrusted === false) return; // 合成 scroll/wheel 不降级（同各模块顶部保护口径）
+    if (scrollEventIgnored(e)) return;
+    const now = Date.now();
+    const isScrollEv = !!(e && e.type === 'scroll');
+    // 第三十五轮 B：wheel/touchmove 预热 350ms 仍无真 scroll 即边界空滚
+    // （滚到底/弹窗锁滚/非滚动区拖拽），停预热不续 isScrolling 与恢复
+    // 截止；记忆跨恢复周期防每轮重新预热，停顿 >600ms 或真 scroll 重置。
+    if (!isScrollEv && !scrollSeen) {
+      if (!scrollNoScrollSince || now - scrollLastPreheatAt > 600) scrollNoScrollSince = now;
+      scrollLastPreheatAt = now;
+      if (now - scrollNoScrollSince > 350) return;
+    }
+    if (!scrollActive) {
+      scrollActive = true;
+      scrollFirstAt = 0;
+      scrollSeen = false; scrollCount = 0; scrollLastScrollAt = 0;
+      scheduleScrollEngage(SCROLL_ENGAGE_MS);
+    }
+    if (isScrollEv) {
+      scrollNoScrollSince = 0; scrollLastPreheatAt = 0; // 真 scroll 到达，空滚判定重置
+      // 第三十四轮 B：突发跨度从首个真 scroll 起算，间隔 >120ms 的
+      // 稀疏跳重置计数（170ms 一跳的阅读式滚动不闪降级）。
+      if (!scrollSeen || now - scrollLastScrollAt > 120) { scrollFirstAt = now; scrollCount = 0; }
+      scrollSeen = true; scrollCount++; lastScrollTarget = e.target || null;
+      scrollLastScrollAt = now;
+      scheduleScrollEngage(SCROLL_ENGAGE_MS); // engage 已停查（预热期）时由真 scroll 重新武装
+    }
+    // 第三十四轮 B：降级期 wheel/touchmove 空滚不推后恢复（滚到底继续
+    // 空滚不再永冻动画）；未降级时仍预热 isScrolling/tick 顺延。
+    if (!scrollDegraded || isScrollEv) {
+      scrollLastAt = now;
+      scrollRestoreAt = now + SCROLL_RESTORE_MS;
+      scheduleScrollRestore();
+    }
+  }
+  window.XAM.isScrolling = function () {
+    return scrollActive && Date.now() - scrollLastAt < 400;
+  };
+  window.XAM.scrollPerfCss = SCROLL_PERF_CSS;
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('scroll', onScrollActivity, { capture: true, passive: true });
+      window.addEventListener('wheel', onScrollActivity, { capture: true, passive: true });
+      window.addEventListener('touchmove', onScrollActivity, { capture: true, passive: true });
+      window.addEventListener('scrollend', function (e) {
+        if (e && e.isTrusted === false) return;
+        if (!scrollActive || scrollEventIgnored(e)) return;
+        if (lastScrollTarget && e.target && e.target !== lastScrollTarget) return; // 别的容器结束不缩短主滚动恢复
+        // 惯性滚动结束信号：恢复截止提前至 +80ms 并重排已挂定时器
+        const at = Date.now() + 80;
+        if (at < scrollRestoreAt) {
+          scrollRestoreAt = at;
+          if (scrollRestoreTimer) { clearTimeout(scrollRestoreTimer); scrollRestoreTimer = null; }
+          scheduleScrollRestore();
+        }
+      }, { capture: true, passive: true });
+      window.addEventListener('pagehide', function () { endScrollState(); }, { passive: true }); // bfcache 冻页不带降级回来
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') endScrollState();
+        else { scrollNoScrollSince = 0; scrollLastPreheatAt = 0; ensureScrollPerfStyle(); } // 回可见重新预热，不带旧空滚判定
+      });
+      document.addEventListener('DOMContentLoaded', ensureScrollPerfStyle);
+    }
+  } catch (e) {}
+  ensureScrollPerfStyle();
   /* 0.1.30 第十一轮 B：常驻唤醒合并单 800ms tick。原版 main.js:3847-3870
    * 只有一个 800ms 路由/面板轮询（+30s 自动同步 :9616、整分钟刷新 :9609），
    * 咱们此前十余个常驻 interval 各自唤醒约 9-10 次/秒。现全部常驻任务登记
@@ -972,9 +1246,20 @@
    * 回可见时 everyVisible 任务立即补一轮（原语义），onTick 任务最迟
    * 下一 tick（<=800ms）补跑。返回取消函数。 */
   const tickTasks=new Set();let tickTimer=null;
+  let tickDeferredSince=0, scrollEndHook=null;
   const tickDispatch=function(){
     if(typeof document!=='undefined'&&document.visibilityState!=='visible')return;
     const now=Date.now();
+    /* 第三十二轮 D：滚动期顺延常驻 tick（applyVisibility/syncEntry/
+     * detectSelf 等每轮 rect/getComputedStyle 强制布局正撞滚动帧）；
+     * 停滚由 scrollEndHook 立即补跑，连续滚动超上限放行一轮防饿死，
+     * 放行后重新计时（长滚期间约 1/4 频率）。到期任务 due 不动，
+     * 补跑时落后整周期只补一轮（原口径）。 */
+    if(window.XAM&&window.XAM.isScrolling&&window.XAM.isScrolling()){
+      if(!tickDeferredSince)tickDeferredSince=now;
+      if(now-tickDeferredSince<TICK_MAX_DEFER_MS)return;
+      tickDeferredSince=now;
+    }else tickDeferredSince=0;
     tickTasks.forEach(function(t){
       if(now<t.due)return;
       t.due+=t.ms;if(t.due<=now)t.due=now+t.ms; /* 落后整周期以上只补一轮，不连发追赶 */
@@ -996,6 +1281,7 @@
   };
   window.XAM.onTick=function(fn,ms){return tickRegister(fn,ms,false);};
   window.XAM.everyVisible=function(fn,ms){return tickRegister(fn,ms,true);};
+  scrollEndHook=function(){tickDeferredSince=0;tickDispatch();};
   const claimTimers=new Map();
   window.XAM.releaseClaim=function(key,rid){const tk=String(key)+'|'+String(rid||'');const iv=claimTimers.get(tk);if(iv){clearInterval(iv);claimTimers.delete(tk);}try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};
   window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);const ttl=Math.min(300000,Math.max(5000,(typeof ttlMs==='number'&&isFinite(ttlMs)&&ttlMs>0)?ttlMs:90000)); /* 第三十七轮 E：ttl 只认有限正数，[60000]/true 不冒充（同 background claim strictNumBg 入盘口径） */try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttl},function(r){void(chrome.runtime&&chrome.runtime.lastError);const ok=!!(r&&r.ok);if(ok){const tk=String(key)+'|'+rid;const iv=setInterval(function(){try{chrome.runtime.sendMessage({type:'xam_claim_renew',key:String(key),rid:rid,ttl:ttl},function(rr){void(chrome.runtime&&chrome.runtime.lastError);if(!(rr&&rr.ok)){clearInterval(iv);claimTimers.delete(tk);}});}catch(e){clearInterval(iv);claimTimers.delete(tk);}},Math.max(5000,Math.floor(ttl/3)));claimTimers.set(tk,iv);}if(typeof cb==='function')cb(ok,rid);});}catch(e){if(typeof cb==='function')cb(false,rid);}}; // 第四十轮 E：claim 非函数回调不抛错

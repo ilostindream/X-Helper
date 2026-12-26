@@ -69,7 +69,7 @@
 @media (max-width:680px){
 .xsp-modal{width:min(460px,calc(100vw - 32px));overflow:hidden}
 .xsp-hd{flex:none}
-.xsp-main{flex-direction:column;gap:12px;overflow-y:auto;overscroll-behavior-y:contain;padding-right:10px}
+.xsp-main{flex-direction:column;gap:12px;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior-y:contain;padding-right:10px}
 .xsp-pv{flex:none}
 .xsp-pv-stage{width:min(100%,calc(320px * var(--poster-w,1080) / var(--poster-h,1478)));max-height:320px}
 .xsp-side{width:100%}
@@ -170,3 +170,6 @@ html[data-xam-theme="dark"] .xsp-style-default{color:#5bc0ff}
 .xsp-style-default:hover{text-decoration:underline}
 .xsp-tpl[data-default]::before{content:"★";position:absolute;left:4px;top:3px;color:#f5b301;font-size:14px}
 .xsp-tpl[data-default] .xsp-rec{display:none}
+
+/* 第十六轮 A 文本：超长无空格串不撑版（根上 overflow-wrap:anywhere 继承全子树）；用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，RTL 昵称/帖文不翻乱同行 handle/数字 */
+.xsp-backdrop{overflow-wrap:anywhere}

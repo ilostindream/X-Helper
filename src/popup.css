@@ -38,9 +38,9 @@ input, select, textarea { caret-color: #1d9bf0; }
   display: block;
   font-size: 11px;
   color: #536471;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 第二十轮 B：en/ja 副标题长于中文，nowrap+ellipsis 把后半句裁掉；
+     改允许换行（中文仍一行，en/ja 两行完整显示） */
+  overflow-wrap: anywhere;
   margin-top: 1px;
 }
 /* 网站同款字标（worker.js .brand）：𝕏-Helper，800 字重，无图标无蓝点，三语一致不翻译 */
@@ -435,7 +435,9 @@ body[data-theme="dark"] .sw input:checked + i { background: #008f5d; }
   background: #fff;
   font-size: 12.5px;
 }
-.col-item.drag-over { border-color: #1d9bf0; background: rgba(29,155,240,.06); }
+.col-item.drag-over { border-color: #1d9bf0; background: rgba(29,155,240,.06); box-shadow: inset 0 2px 0 #1d9bf0; }
+.col-item.drag-over.drag-after { box-shadow: inset 0 -2px 0 #1d9bf0; } /* 第十六轮 C：落点指示线区分插前/插后 */
+.col-item .grip:focus-visible { outline: 2px solid #1d9bf0; outline-offset: 1px; border-radius: 4px; }
 .col-item .grip { color: #c3ced4; font-size: 11px; letter-spacing: -1px; flex: 0 0 auto; cursor: grab; padding: 2px 1px; }
 .col-item .grip:active { cursor: grabbing; }
 .col-item input { accent-color: #1d9bf0; margin: 0; width: 14px; height: 14px; cursor: pointer; }
@@ -609,3 +611,9 @@ body[data-theme="dark"] .rule-row select:focus{border-color:#1d9bf0}
 .fld select,.rule-row select{transition:border-color .15s ease,background-color .15s ease}
 .fld select:hover,.rule-row select:hover{border-color:#b9cad3}
 @media (prefers-reduced-motion:reduce){.fld select,.rule-row select{transition:none}}
+
+/* 第十六轮 A：超长无空格串（长 URL/哈希/无空格英文）不撑版——
+   overflow-wrap:anywhere 在根上继承全子树且压 min-content；
+   用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
+   RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
+body{overflow-wrap:anywhere}

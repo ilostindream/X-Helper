@@ -3,17 +3,18 @@
 (function(root) {
   'use strict';
   const xp=root.XAM ||= {};
+  const capG = (s, n) => { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (T && T.capGraphemes) return T.capGraphemes(s, n); const str = String(s == null ? '' : s); return str.length <= n ? str : [...str].slice(0, n).join(''); }; // 第十六轮 A：封顶按字素簇，slice 劈 emoji/ZWJ 留 � // 偏离原版：封顶口径
   const fields=['views','likes','retweets','replies'];
   const chart='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 18 7-8 5 4 8-10"/></svg>';
   const mailIcon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>';
   const stopIcon='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8" fill="none"/><rect x="8" y="8" width="8" height="8" rx="1.5" fill="currentColor"/></svg>';
   const css=`
-    :host{all:initial;--bg:white;--group:#f6f8fa;--input:white;--fg:#0f1419;--muted:#536471;--line:#d9e1e6;--blue:#1187d1;--warn:#c22842}
+    :host{all:initial;overflow-wrap:anywhere;/* 第十六轮 A 文本 */--bg:white;--group:#f6f8fa;--input:white;--fg:#0f1419;--muted:#536471;--line:#d9e1e6;--blue:#1187d1;--warn:#c22842}
     :host(.dark){--bg:#101419;--group:#1a1e23;--input:#13171c;--fg:#f0f2f4;--muted:#9caab8;--line:#343a41;--blue:#1d9bf0;--warn:#ff8394;color-scheme:dark}
     *{box-sizing:border-box}
-    dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 68px #0005;font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif}
-    dialog{width:min(610px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:20px 24px;margin:auto}
-    dialog::backdrop{background:#0009;backdrop-filter:blur(2px)}
+    dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:22px;box-shadow:var(--xam-scroll-shadow,0 18px 68px #0005); /* 第三十三轮 B 滚动期降大阴影 */font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif}
+    dialog{width:min(610px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:20px 24px;margin:auto}
+    dialog::backdrop{background:#0009;backdrop-filter:var(--xam-scroll-backdrop-off,blur(2px))} /* 第三十三轮 B 滚动期停毛玻璃 */
     header,footer,.preview,.channel,.hint,.steps,.steps span{display:flex;align-items:center;gap:10px}
     header{margin-bottom:13px}
     header svg{width:54px;height:44px;flex:none;overflow:visible}
@@ -36,7 +37,7 @@
     form{--shine:#edf2f6}
     :host(.dark) form{--shine:#495461}
     @media(prefers-reduced-motion:no-preference){
-      .ghost{animation:tracking-shimmer 1.35s ease-in-out infinite}
+      .ghost{animation:tracking-shimmer 1.35s ease-in-out infinite;animation-play-state:var(--xam-scroll-anim,running)} /* 第三十三轮 B 滚动期暂停骨架微光，spinner 不在此列 */
       @keyframes tracking-shimmer{from{background-position:120% 0}to{background-position:-120% 0}}
     }
     .preview .copy .ghost{height:13px;width:92%;margin:7px 0}
@@ -206,12 +207,16 @@
       }
       const ago=post.createdAt?' · '+V.fmtAgo(post.createdAt,Date.now()):'';
       const author=post.unavailable?L('暂时无法读取帖子','Post unavailable'):post.authorHandle?'@'+post.authorHandle+ago:'';
-      node.innerHTML='<div class="copy"><small>'+esc(author)+'</small><p>'+esc((post.articleTitle||post.articlePreview||post.text||'').slice(0,160))+'</p></div>';
+      node.innerHTML='<div class="copy"><small>'+esc(author)+'</small><p>'+esc(capG(post.articleTitle||post.articlePreview||post.text||'',160))+'</p></div>';
       const media=post.previewMedia || xp.trackingMedia.select(post);
       if(!post.observedCounts && !media) node.insertAdjacentHTML('afterbegin','<span class="pt-thumb ghost" aria-hidden="true"></span>');
       else xp.trackingMedia.mount(node,media,post.id);
     }
     function show({post,row,title,email,submit,cancel,ready,mailQuota}) {
+      // 第十九轮 C：记下打开前焦点，成功通知链（设置窗关→成功窗开→
+      // 自动关）结束后回焦触发钮，不掉 body。
+      const returnFocus=document.activeElement&&document.activeElement!==document.body
+        ?document.activeElement:null;
       notice?.close();
       active?.close();
       const box=mount('dialog');
@@ -273,7 +278,7 @@
         quotaBox.title=L('同一会员的所有设备和 X 账号共享额度，按 UTC 零点重置',
           'Shared across your devices and X accounts. Resets at midnight UTC.');
         if(info.resume) {
-          const time=new Date(info.resume).toLocaleString(L('zh-CN','en-US'),{timeZone:V.getTimezone?.(),month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); // 0.1.31 dialog.js:275 按设置时区
+          const time=new Date(info.resume).toLocaleString(L('zh-CN','en-US','ja-JP') /* 第二十轮 B：ja 此前回退 en-US 日期 */,{timeZone:V.getTimezone?.(),month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); // 0.1.31 dialog.js:275 按设置时区
           const note=document.createElement('div');
           note.className='low';
           note.textContent=L(`邮件额度已用完，${time} 恢复。插件通知不受影响`,
@@ -365,7 +370,8 @@
         if(error) return notify(error,null,{title:stop?L('未能停止追踪','Could not stop tracking'):L('未能保存追踪设置','Could not save tracking settings'),focus:button});
         dialog.close();
         const title=stop?L('已停止追踪','Tracking stopped'):row?L('追踪设置已保存','Tracking settings saved'):L('已开始追踪','Tracking started');
-        notify('',null,{title,success:true});
+        notify('',null,{title,success:true,
+          focus:returnFocus?.isConnected?returnFocus:null});
       }
       form.onsubmit=ev=>{
         ev.preventDefault();
@@ -391,7 +397,14 @@
       stop.onclick=ev=>{if(ev.isTrusted===false) return; send({action:'stop'},stop)}; // 合成 click 不停追踪
       form.querySelector('.close').onclick=form.querySelector('.cancel').onclick=()=>{cancel();dialog.close()};
       dialog.oncancel=ev=>{if(busy) ev.preventDefault();else cancel()};
-      dialog.onclose=()=>{box.querySelector('.pt-player[open]')?.close();box.host.remove();if(active===dialog) active=null};
+      dialog.onclose=()=>{
+        box.querySelector('.pt-player[open]')?.close();box.host.remove();
+        if(active===dialog) active=null;
+        // 取消/Esc 关闭后原生回焦失效（host 已摘）时手动回焦触发钮；
+        // 成功链由 notify 的 focus 接管，此处焦点在 notice 内不抢。
+        if(returnFocus?.isConnected&&(!document.activeElement||document.activeElement===document.body)
+          &&!notice?.open) returnFocus.focus({preventScroll:true});
+      };
       const warnMail=()=>{
         if(ready && row?.mailFailed) notify(L('请检查邮箱，或改用插件通知。','Check your mailbox or use in-app notifications.'),null,
           {title:L('上次邮件未能送达','Last email could not be delivered'),focus:input('mail')});

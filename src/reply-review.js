@@ -16,7 +16,8 @@
   // 链接 scheme 白名单：esc 挡不住 javascript:（crafted 备份导入可写进
   // repliedLog），渲染/落盘/读盘三处统一只认 https。
   const safeHttps = (u) => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' ? x.toString() : ''; } catch (e) { return ''; } };
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const firstG = (v) => (window.XAM && window.XAM.Text && window.XAM.Text.firstGrapheme) ? window.XAM.Text.firstGrapheme(v) : (Array.from(String(v || ''))[0] || ''); // 第十六轮 A：首字不劈 emoji
   const low = (s) => String(s || '').trim().replace(/^@+/, '').toLowerCase();
   const dayKey = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const nextMidnight = (ms) => { const d = new Date(ms); d.setHours(24, 0, 0, 0); return d.getTime(); };
@@ -166,28 +167,41 @@
           let lastErr = null;
           try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}
           if (lastErr || !r) { resolve(false); return; } // 读失败保留内存态，禁止按空数据重置后整包覆盖
-          const savedAll = (r && r[KEY]) || {};
+          const plainRR = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+          const savedAll = plainRR(r && r[KEY]) ? r[KEY] : {}; // 第十七轮 C：巡检账本畸形不下标键进内存被写回
           const data0 = r && r.xam_data_v1;
           const self0 = data0 && data0.self ? low(data0.self) : selfHandle;
           // 账号隔离：byAccount 已存在则只读本账号分账（无分账=新账号空账，
           // flat 是上一账号镜像不得继承）；byAccount 不存在才把 flat 作 legacy 迁移。
-          const saved = savedAll.byAccount ? ((self0 && savedAll.byAccount[self0]) || {}) : savedAll;
+          const saved = plainRR(savedAll.byAccount) ? (plainRR(self0 && savedAll.byAccount[self0]) ? savedAll.byAccount[self0] : {}) : savedAll;
           state = Object.assign({ handledIds: [], blacklist: [], stats: { reply: 0, ignore: 0, skip: 0, block: 0 }, repliedIds: [], repliedLog: [], unknownIds: [], mutedUntil: 0, lastPeekAt: 0, peekDay: '', peekCount: 0 }, saved);
           state._account = self0 || saved._account || '';
-          if (savedAll.byAccount) state.byAccount = savedAll.byAccount;
-          state.handledIds = Array.isArray(saved.handledIds) ? saved.handledIds : [];
+          if (plainRR(savedAll.byAccount)) state.byAccount = savedAll.byAccount;
+          // 第三十一轮 C：读账封顶+类型过滤（落盘口径 handled/replied
+          // 各 400），畸形巨账本不整表进内存/Set；repliedLog 只认对象行。
+          const idList = (v) => Array.isArray(v) ? Array.from(new Set(v.filter((x) => typeof x === 'string' || typeof x === 'number').map(String))).slice(-500) : [];
+          state.handledIds = idList(saved.handledIds);
           state.blacklist = R.normBlacklist ? R.normBlacklist(saved.blacklist) : (Array.isArray(saved.blacklist) ? saved.blacklist : []);
-          state.repliedIds = Array.isArray(saved.repliedIds) ? saved.repliedIds : [];
-          state.repliedLog = (Array.isArray(saved.repliedLog) ? saved.repliedLog.slice(-100) : []).map((x) => x && typeof x === 'object' ? Object.assign({}, x, { url: safeHttps(x.url), replyUrl: safeHttps(x.replyUrl) }) : x);
+          state.repliedIds = idList(saved.repliedIds);
+          state.repliedLog = (Array.isArray(saved.repliedLog) ? saved.repliedLog.slice(-100) : []).filter((x) => x && typeof x === 'object' && !Array.isArray(x)).map((x) => Object.assign({}, x, { url: safeHttps(x.url), replyUrl: safeHttps(x.replyUrl) }));
           state.unknownIds = Array.isArray(saved.unknownIds) ? Array.from(new Set(saved.unknownIds.map(String))).slice(-400) : [];
-          state.stats = Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, saved.stats || {});
+          state.stats = Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, plainRR(saved.stats) ? saved.stats : {});
+          for (const k of ['reply', 'ignore', 'skip', 'block']) {
+            const n = state.stats[k];
+            state.stats[k] = (typeof n === 'number' && isFinite(n) && n > 0) ? Math.floor(n) : 0;
+          }
+          // 第十七轮 C：mutedUntil/lastPeekAt/peekCount 畸形归一（canPeek 另有未来守卫）
+          state.mutedUntil = (typeof saved.mutedUntil === 'number' && isFinite(saved.mutedUntil) && saved.mutedUntil > 0) ? saved.mutedUntil : 0;
+          state.lastPeekAt = (typeof saved.lastPeekAt === 'number' && isFinite(saved.lastPeekAt) && saved.lastPeekAt > 0) ? saved.lastPeekAt : 0;
+          state.peekDay = typeof saved.peekDay === 'string' ? saved.peekDay.slice(0, 10) : '';
+          state.peekCount = (typeof saved.peekCount === 'number' && isFinite(saved.peekCount) && saved.peekCount > 0) ? Math.floor(saved.peekCount) : 0;
           // 被动捕获的本人回复可能先于首次 loadState 到达（UserRepliesTimeline
           // 等）：与落盘账本取并集，不整表覆盖冲掉（原版 rememberObservedReplies
           // 先查 existing 再 markReplied 落盘，main.js:6480-6497）。
           const memReplied = replied;
           replied = new Set(state.repliedIds.map(String));
           memReplied.forEach((x) => replied.add(x));
-          settings = (r && r[SETTINGS_KEY]) || {}; aiCfg = (r && r.xam_ai_cfg_v1 && typeof r.xam_ai_cfg_v1 === 'object') ? r.xam_ai_cfg_v1 : aiCfg;
+          settings = plainRR(r && r[SETTINGS_KEY]) ? r[SETTINGS_KEY] : {}; aiCfg = plainRR(r && r.xam_ai_cfg_v1) ? r.xam_ai_cfg_v1 : aiCfg;
           const data = r && r.xam_data_v1;
           const nextSelf = data && data.self ? low(data.self) : '';
           if (nextSelf && nextSelf !== selfHandle) {
@@ -457,7 +471,7 @@
       out.push({
         id: String(tw.id_str), authorHandle: author,
         authorName: String((tw.user && tw.user.name) || author).slice(0, 80),
-        authorAvatar: String((tw.user && (tw.user.profile_image_url_https || tw.user.profile_image_url)) || '').replace(/_normal(\.(?:png|jpe?g|webp))$/i, '_big$1'),
+        authorAvatar: String((tw.user && (tw.user.profile_image_url_https || tw.user.profile_image_url)) || '').replace(/_normal(\.(?:png|jpe?g|webp|gif))(\?.*)?$/i, '_bigger$1$2') /* 第十六轮 B：pbs 无 _big 规格（实测 404），原版 parse.js 用 _bigger */,
         text: txt, targetsMe: true, createdAt: ts, parentText,
         parentId, parentHandle: parentHandle0 || parentAuthor,
         replyToHandles, quoted,
@@ -632,6 +646,8 @@
       if (it.kind === 'rt') continue;
       if (!mentionsMe(it.txt, it.parentHandle, it.parentId)) continue;
       const prev = candidates.get(id);
+      // 同 id 作者冲突保留首见身份（同 core 去重口径），长文本不顶替收件人
+      if (prev && low(prev.authorHandle) && low(prev.authorHandle) !== author) continue;
       if (!prev || String(it.txt || '').length > String(prev.text || '').length) {
         candidates.set(id, {
           id, authorHandle: author, authorName: it.name || author, authorAvatar: it.avatar || it.authorAvatar || '',
@@ -869,10 +885,16 @@
     const ahTimers = new WeakMap();
     const ahReveal = (el) => {
       if (!el || !el.classList) return;
-      el.classList.add('xp-scrolling');
+      if (!el.classList.contains('xp-scrolling')) el.classList.add('xp-scrolling');
       const prev = ahTimers.get(el);
-      if (prev) clearTimeout(prev);
-      ahTimers.set(el, setTimeout(() => { ahTimers.delete(el); el.classList.remove('xp-scrolling'); }, 1100));
+      if (prev) { prev.until = Date.now() + 1100; return; }
+      const st = { until: Date.now() + 1100, timer: 0 };
+      const arm = () => { st.timer = setTimeout(() => {
+        const remain = st.until - Date.now();
+        if (remain > 0) { arm(); return; }
+        ahTimers.delete(el); el.classList.remove('xp-scrolling');
+      }, Math.max(0, st.until - Date.now())); };
+      ahTimers.set(el, st); arm();
     };
     const ahWheel = (sel) => (ev) => {
       if (ev && ev.isTrusted === false) return; // 合成 wheel 不露滚动条（商店版 main.js:6280 bindAutoHideScrollbars 在 rgShadow 内，咱们 light DOM 自守）
@@ -884,7 +906,7 @@
         cur = cur.parentElement;
       }
     };
-    root.addEventListener('scroll', (ev) => { if (ev.isTrusted !== false && ev.target && ev.target.nodeType === 1) ahReveal(ev.target); }, true); // 合成 scroll 不露滚动条
+    root.addEventListener('scroll', (ev) => { if (ev.isTrusted !== false && ev.target && ev.target.nodeType === 1) ahReveal(ev.target); }, { capture: true, passive: true }); // 合成 scroll 不露滚动条
     // 商店版 main.js:4162-4174 shadow error 委托 .cp-ava[data-initial]→
     // fallback span：审查卡头像图挂了换首字母占位（.rg-ava.fb 样式已备，
     // 此前只在无头像时用）；合成 error 不摘头像（light DOM 自守）。
@@ -1242,7 +1264,7 @@
     const wrap = host.querySelector ? host.querySelector('.xam-rv-peek-wrap') : null;
     if (wrap && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => wrap.classList.add('positioned'));
     stopPeekPos();
-    peekPosTimer = setInterval(() => positionPeek(host), 250);
+    peekPosTimer = setInterval(() => { if (host && host.isConnected === false) { positionPeek(host); return; } if (window.XAM && window.XAM.isScrolling && window.XAM.isScrolling()) return; positionPeek(host); }, 250); // 第三十二轮 D 滚动期跳过定位；第三十三轮 B 宿主已摘除先自停
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
       if (ev.isTrusted === false) return; // 商店版 main.js:7690/9076-9077 rg 动作在 shadow 内页面够不着，咱们 light DOM：合成 click 不发送/不巡检/不改设置
       const act = b.getAttribute('data-rv');
@@ -1272,7 +1294,8 @@
     // Math.round；优先调 workbench-core ago 等价实现，未加载时同口径兜底。
     const WC = window.XAM && window.XAM.WorkbenchCore;
     if (WC && WC.ago) return WC.ago(ms, now, uiLang());
-    const s = Math.max(0, (Number(now) - Number(ms || 0)) / 1000);
+    const t0 = Number(ms) >= 1e9 && Number(ms) < 1e11 ? Number(ms) * 1000 : Number(ms || 0); // 第十五轮 A：秒级漂移
+    const s = Math.max(0, (Number(now) - t0) / 1000);
     if (!ms || s < 90) return t('刚刚');
     if (s < 3600) return Math.round(s / 60) + t(' 分钟前');
     if (s < 86400) return Math.round(s / 3600) + t(' 小时前');
@@ -1294,8 +1317,8 @@
       ? '<span class="rg-risk-chip is-' + esc(risk) + '" title="' + esc(riskTitle) + '">' + esc(riskLabelText) + (riskNote ? ' · ' + esc(riskNote) : '') + '</span>'
       : '';
     const avaHtml = c.authorAvatar && /^https?:\/\//i.test(c.authorAvatar)
-      ? '<img class="rg-ava" data-initial="' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '" src="' + esc(c.authorAvatar) + '" alt="">'
-      : '<span class="rg-ava fb">' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '</span>';
+      ? '<img class="rg-ava" data-initial="' + esc(firstG(c.authorName || c.authorHandle || '?').toUpperCase()) + '" src="' + esc(c.authorAvatar) + '" alt="">'
+      : '<span class="rg-ava fb">' + esc(firstG(c.authorName || c.authorHandle || '?').toUpperCase()) + '</span>';
     const parentLine = c.parentText
       ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(c.parentText) + '</span></div>'
       : '';
@@ -1900,7 +1923,7 @@
           const detailMs = Number(details.created_at_ms != null ? details.created_at_ms
             : details.createdAtMs != null ? details.createdAtMs : tweet.createdAtMs);
           const parsedTime = (Number.isFinite(detailMs) && detailMs > 0)
-            ? detailMs
+            ? (detailMs >= 1e9 && detailMs < 1e11 ? detailMs * 1000 : detailMs) // 第十五轮 A：秒级漂移
             : Date.parse(legacy.created_at || legacy.createdAt || tweet.createdAt || '');
           const parentId = String(legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr ||
             (tweet.reply_to_results && tweet.reply_to_results.rest_id) ||
@@ -1932,7 +1955,7 @@
           byId.set(id, Object.assign({}, prevNode || {}, {
             id, authorHandle: author,
             authorName: String(core.name || uLegacy.name || author).slice(0, 80),
-            authorAvatar: String((userRes && userRes.avatar && (userRes.avatar.image_url || userRes.avatar.imageUrl)) || uLegacy.profile_image_url_https || uLegacy.profileImageUrlHttps || '').replace(/_normal(\.(?:png|jpe?g|webp))$/i, '_big$1'),
+            authorAvatar: String((userRes && userRes.avatar && (userRes.avatar.image_url || userRes.avatar.imageUrl)) || uLegacy.profile_image_url_https || uLegacy.profileImageUrlHttps || '').replace(/_normal(\.(?:png|jpe?g|webp|gif))(\?.*)?$/i, '_bigger$1$2') /* 第十六轮 B：pbs 无 _big 规格（实测 404），原版 parse.js 用 _bigger */,
             text: prevNode && prevNode.text && prevNode.text.length > nodeText.length ? prevNode.text : nodeText,
             ...(photos.length ? { photos } : {}),
             createdAt: (Number.isFinite(parsedTime) && parsedTime > 0 ? parsedTime : 0) || R.snowflakeMs(id),
@@ -2134,8 +2157,8 @@
   }
   function uncertainCardHtml(c) {
     const avaHtml = c.authorAvatar && /^https?:\/\//i.test(c.authorAvatar)
-      ? '<img class="rg-ava" data-initial="' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '" src="' + esc(c.authorAvatar) + '" alt="">'
-      : '<span class="rg-ava fb">' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '</span>';
+      ? '<img class="rg-ava" data-initial="' + esc(firstG(c.authorName || c.authorHandle || '?').toUpperCase()) + '" src="' + esc(c.authorAvatar) + '" alt="">'
+      : '<span class="rg-ava fb">' + esc(firstG(c.authorName || c.authorHandle || '?').toUpperCase()) + '</span>';
     return '<div class="rg-card is-uncertain" data-rg-uncertain="1">' +
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml +
       '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle || c.author) + '</b><span>@' + esc(c.authorHandle || c.author) +
@@ -2181,6 +2204,18 @@
   function isLikeBlacklisted(handle) {
     const black = R && R.blacklistHandles ? R.blacklistHandles(state.blacklist) : [];
     return black.indexOf(low(handle)) >= 0;
+  }
+  /* 原版 0.1.45 pro/post-reply-all/index.js:21-30 replyAllSpirit 原样
+   * （此前误用 FEED_SPIRITS.post 的草稿铅笔道具，与原版白回复气泡不一致） */
+  function replyAllSpirit() {
+    return spiritAction(
+      '<g transform="translate(0 -1)">' +
+      '<path fill="#ffffff" stroke="#1176c7" stroke-width="2.5" stroke-linejoin="round" d="M47 16h25a8 8 0 0 1 8 8v15a8 8 0 0 1-8 8H59l-9 7v-7h-3a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8Z"/>' +
+      '<circle cx="53" cy="31.5" r="2.4" fill="#1d9bf0"/>' +
+      '<circle cx="60" cy="31.5" r="2.4" fill="#1d9bf0"/>' +
+      '<circle cx="67" cy="31.5" r="2.4" fill="#1d9bf0"/>' +
+      '</g>'
+    );
   }
   function likeAllSpirit() {
     return spiritAction(
@@ -2303,6 +2338,7 @@
     const scope = (typeof doc.querySelector === 'function' && doc.querySelector('main')) || doc.body || doc;
     const articles = [...scope.querySelectorAll('article')];
     const targets = [];
+    let firstReply = null; // 0.1.45 post-reply-all：首条回复锚点（结束后回滚）
     let skippedLiked = 0;
     let skippedBlacklist = 0;
     let totalSeen = 0;
@@ -2314,6 +2350,12 @@
       const meta = extractArticleMeta(article);
       if (!meta || !meta.id) return;
       if (pid && meta.id === pid) return;
+      if (!firstReply) {
+        // 第二十轮 A 对齐原版 readReplyAnchor：锚点存绝对 top，长帖虚拟
+        // 列表把首条回复卸载后仍能滚回存值（只存元素时回滚直接放弃）。
+        const r = typeof article.getBoundingClientRect === 'function' ? article.getBoundingClientRect() : null;
+        firstReply = { id: meta.id, article, top: r && Number.isFinite(r.top) ? readScrollY() + r.top : null };
+      }
       totalSeen++;
       if (visited && visited.has(meta.id)) return;
       const authorLow = meta.authorHandle.toLowerCase();
@@ -2341,7 +2383,7 @@
     });
 
     targets.sort((a, b) => (a.top - b.top) || (a.order - b.order));
-    return { targets, skippedLiked, skippedBlacklist, totalSeen };
+    return { targets, skippedLiked, skippedBlacklist, totalSeen, firstReply };
   }
 
   function getLastArticleRect(doc) {
@@ -2793,6 +2835,39 @@
     }
   }
 
+  // 0.1.45 post-reply-all/index.js REPLY_TOP_INSET/readReplyAnchor/returnToReply 照搬适配：
+  // 内联回复栏（咱们 replyAllBar 所在槽）之后首条回复为锚，滚回其顶部下方 56px。
+  const REPLY_TOP_INSET = 56;
+  function readReplyAnchor(firstReply) {
+    const bar = replyAllBar && replyAllBar.isConnected ? replyAllBar : null;
+    const scope = document.querySelector('main') || document.body;
+    if (!scope) return null;
+    for (const article of scope.querySelectorAll('article')) {
+      if (article.closest && article.closest('[role="dialog"], [inert], [aria-hidden="true"]')) continue;
+      if (article.parentElement && article.parentElement.closest && article.parentElement.closest('article, [role="link"]')) continue;
+      if (bar && !(bar.compareDocumentPosition(article) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      if (firstReply && firstReply.id) {
+        const meta = extractArticleMeta(article);
+        if (!meta || meta.id !== firstReply.id) continue;
+      }
+      return article;
+    }
+    return firstReply && firstReply.article && firstReply.article.isConnected ? firstReply.article : null;
+  }
+  function returnToReplyTop(firstReply) {
+    const article = readReplyAnchor(firstReply);
+    // 原版 returnToReply：现读锚点优先，首条已被虚拟列表卸载时用捕获存值
+    const anchorTop = article && typeof article.getBoundingClientRect === 'function'
+      ? readScrollY() + article.getBoundingClientRect().top
+      : (firstReply && Number.isFinite(firstReply.top) ? firstReply.top : null);
+    if (anchorTop == null) return;
+    const top = Math.max(0, anchorTop - REPLY_TOP_INSET);
+    if (Math.abs(readScrollY() - top) < 2) return; // 原版同口径：已在目标位不滚
+    try {
+      window.scrollTo({ top, behavior: (likeAnimMs === 0 || isReducedMotion()) ? 'auto' : 'smooth' });
+    } catch (_) { window.scrollTo(0, top); }
+  }
+
   async function runDomLikeShow(info, owner, runValid) {
     // Dismiss any leftover finished stage cleanly before starting a fresh run
     document.querySelectorAll('[' + LIKE_STAGE_ATTR + '="1"]').forEach((n) => n.remove());
@@ -2837,6 +2912,7 @@
     let totalScrolls = 0;
     let lastSeenCount = -1;
     let shallowEndProbed = false;
+    let firstReply = null;
     const canScroll = typeof window !== 'undefined' && typeof window.scrollBy === 'function';
 
     try {
@@ -2848,6 +2924,7 @@
           visitedIds,
         });
 
+        if (!firstReply && scanRes.firstReply) firstReply = scanRes.firstReply;
         if (!scanRes.targets.length) {
           const vp = viewportSize();
           const lastArt = getLastArticleRect(document);
@@ -2873,6 +2950,7 @@
         bottomStallScrolls = 0;
         shallowEndProbed = false;
         lastSeenCount = scanRes.totalSeen;
+        if (!firstReply && scanRes.firstReply) firstReply = scanRes.firstReply;
         const target = scanRes.targets[0];
         if (!target.button?.isConnected || isLikeButtonLiked(target.button)) {
           visitedIds.add(target.id);
@@ -2945,6 +3023,7 @@
     if (likedCount === 0) {
       stage.destroy();
       showToast(t('当前帖子评论已全部点赞，暂无可赞新评论。'));
+      if (runValid()) returnToReplyTop(firstReply); // 0.1.45：0 赞也回滚首条回复
       return;
     }
 
@@ -2962,7 +3041,15 @@
       const ax = finishAnchor ? finishAnchor.x : (lastArtRect.left + lastArtRect.width * 0.72);
       finishAnchor = { x: ax, y: lastArtRect.bottom + 104 };
     }
+    // 0.1.45 finishLikeShow：完成气泡期间用户滚动/触摸/按键则取消回滚；达上限不回滚。
+    // 咱们舞台 finish 自带喊话停留（3.4s），回滚在其后执行（与原版 1050ms 气泡口径的适配偏离）。
+    let returnCancelled = false;
+    const cancelReturn = () => { returnCancelled = true; };
+    const cancelEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    if (!hitLimit) cancelEvents.forEach((n) => addEventListener(n, cancelReturn, { passive: true, once: true }));
     await stage.finish(finishAnchor, { count: likedCount, hitLimit });
+    cancelEvents.forEach((n) => removeEventListener(n, cancelReturn));
+    if (!hitLimit && !returnCancelled && runValid()) returnToReplyTop(firstReply);
   }
   function renderLikeLabel() {
     if (!likeBtnEl) return;
@@ -2989,7 +3076,7 @@
     if (likeRun.stage) likeRun.stage.destroy();
   }
 
-  /* 一键全部回复/点赞操作条（照搬 0.1.26 pro/post-reply-all locateSlot/CSS，去 Pro 徽章） */
+  /* 一键全部回复/点赞操作条（照搬 0.1.45 pro/post-reply-all locateSlot/CSS，去 Pro 徽章） */
   function isOwnStatusPath(pathname, owner) {
     // 对齐原版 post-reply-all/index.js:141 isOwnStatusPath：标准路径 $ 锚（子路由不出条）；
     // /i/web/status/ 必须靠 focal 帖作者==本人判定，他人帖不出条
@@ -3007,40 +3094,68 @@
     } catch (e) {}
     return null;
   }
+  /* 挂载定位照搬原版 0.1.45 pro/post-reply-all/index.js:311-379
+   * isVisibleControl/nextNonBarSibling/locateSlot（数值/分支顺序原样），
+   * 仅类名映射：data-xguru-inline-reply-btn→.xam-inline-reply-btn
+   * （content.js 内联回复钮）、data-xguru-write-btn→.xam-ai-btn、
+   * data-xguru-polish→.xam-polish-btn、BAR_ATTR→data-xam-reply-all。
+   * 落点：回复编辑器所在 cellInnerDiv 末尾（append）；无 cell 时
+   * form 之后首个非本条兄弟之前；再无 form 时含编辑器信号的祖先之后。 */
+  function isVisibleReplyAllControl(el) {
+    if (!el || el.closest('[role="dialog"], [inert], [aria-hidden="true"]')) return false;
+    if (el.closest('article, [role="article"]') && !el.closest('form')) return false;
+    if (typeof el.getClientRects === 'function' && !el.getClientRects().length) return false;
+    return true;
+  }
+  function nextNonReplyAllBarSibling(node) {
+    let next = node ? node.nextSibling : null;
+    while (next && next.nodeType === 1 && next.getAttribute && next.getAttribute('data-xam-reply-all') === '1') {
+      next = next.nextSibling;
+    }
+    return next || null;
+  }
   function locateReplyAllSlot() {
     const scope = document.querySelector('main') || document.body;
     if (!scope) return null;
-    const visible = (el) => !!(el && el.offsetParent !== null || (el && el.getClientRects && el.getClientRects().length));
-    const candidates = scope.querySelectorAll('[data-testid="tweetButtonInline"], .xam-inline-reply-btn');
+    const candidates = Array.from(scope.querySelectorAll('[data-testid="tweetButtonInline"], .xam-inline-reply-btn')).filter((el) => {
+      if (!isVisibleReplyAllControl(el)) return false;
+      if (el.getAttribute('data-testid') === 'tweetButtonInline' && /^(?:Post|发帖|發佈|发布)$/i.test(String(el.textContent || '').trim())) {
+        return false;
+      }
+      return true;
+    });
     for (const btn of candidates) {
-      if (!visible(btn)) continue;
-      if (btn.closest('[role="dialog"], [aria-hidden="true"]')) continue;
-      const label = String(btn.textContent || '').trim();
-      if (/^(Post|发帖|發佈|发布)$/.test(label)) continue;
-      const form = btn.closest('form');
-      const cell = btn.closest('[data-testid="cellInnerDiv"]');
-      if (cell && !cell.querySelector('article')) return { parent: cell, before: null };
-      if (form && form.parentElement) return { parent: form.parentElement, before: form.nextSibling };
-      let p = btn.parentElement;
-      for (let i = 0; i < 6 && p; i++) {
-        if (p.querySelector && p.querySelector('[data-testid="tweetTextarea_0"], [data-testid="tweetTextarea_0_label"], [contenteditable="true"], textarea')) {
-          return { parent: p.parentElement || p, before: p.nextSibling };
+      const cell = btn.closest ? btn.closest('[data-testid="cellInnerDiv"]') : null;
+      if (cell && !cell.closest('article, [role="article"], [role="dialog"]')) {
+        return { parent: cell, before: null };
+      }
+      const form = btn.closest ? btn.closest('form') : null;
+      if (form && !form.closest('[role="dialog"], [inert], [aria-hidden="true"]') && form.parentElement) {
+        return { parent: form.parentElement, before: nextNonReplyAllBarSibling(form) };
+      }
+      let cur = btn.parentElement;
+      while (cur && cur !== scope) {
+        if (/^(?:MAIN|SECTION|BODY|HTML)$/.test(cur.tagName || '')) break;
+        const hasSignal = cur.querySelector && cur.querySelector('[contenteditable="true"][data-testid^="tweetTextarea_"], [data-testid="tweetTextarea_0_label"], textarea');
+        if (hasSignal && cur.parentElement && cur.parentElement !== scope) {
+          return { parent: cur.parentElement, before: nextNonReplyAllBarSibling(cur) };
         }
-        p = p.parentElement;
+        cur = cur.parentElement;
       }
     }
-    // 原版 locateSlot form 兜底：带编辑器 + 回复提交钮的 form
     for (const form of scope.querySelectorAll('form')) {
-      if (!form || (form.closest && form.closest('[role="dialog"], [aria-hidden="true"], [data-testid="tweetText"], [role="group"]'))) continue;
-      if (form.getClientRects && !form.getClientRects().length) continue;
+      if (!form || (form.closest && form.closest('[role="dialog"], [inert], [aria-hidden="true"], [data-testid="tweetText"], [role="group"]'))) continue;
+      if (typeof form.getClientRects === 'function' && !form.getClientRects().length) continue;
       const hasEditor = form.querySelector && form.querySelector('textarea, [contenteditable="true"], [data-testid="tweetTextarea_0_label"], .xam-inline-reply-btn');
       const hasReplyBtn = form.querySelector && Array.from(form.querySelectorAll('button, [role="button"]')).some((b) =>
-        !(b.closest && b.closest('.xam-inline-reply-btn')) &&
+        !(b.closest && b.closest('.xam-ai-btn, .xam-polish-btn, .xam-inline-reply-btn')) &&
         /^(?:回复|回覆|回復|Reply)$/i.test(String(b.textContent || '').trim()));
       if (hasEditor && hasReplyBtn && form.parentElement) {
         const cell = form.closest ? form.closest('[data-testid="cellInnerDiv"]') : null;
-        if (cell && !cell.querySelector('article')) return { parent: cell, before: null };
-        return { parent: form.parentElement, before: form.nextSibling };
+        if (cell && !cell.closest('article, [role="article"], [role="dialog"]')) {
+          return { parent: cell, before: null };
+        }
+        return { parent: form.parentElement, before: nextNonReplyAllBarSibling(form) };
       }
     }
     return null;
@@ -3065,9 +3180,7 @@
         btn.type = 'button';
         btn.className = 'xam-reply-all-btn';
         btn.setAttribute('data-xam-post-reply-all', '1');
-        const core = window.XAM && window.XAM.aiSpriteCore;
-        btn.innerHTML = (core && core.FEED_SPIRITS ? core.FEED_SPIRITS.post : '')
-          + '<span></span>';
+        btn.innerHTML = replyAllSpirit() + '<span></span>'; // 原版 ensureBar: spirit + span + Pro 角标（去角标）
         bindPressIsolation(btn);
         btn.addEventListener('click', (ev) => {
           if (!ev.isTrusted) return;
@@ -3114,8 +3227,12 @@
       replyAllBar.classList.toggle('dark', document.documentElement.getAttribute('data-xam-theme') === 'dark'
         || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
           && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'));
-      if (slot.before !== replyAllBar && (replyAllBar.parentElement !== slot.parent || replyAllBar.nextSibling !== slot.before)) { // slot.before===bar 即已归位，不反复 insertBefore
-        slot.parent.insertBefore(replyAllBar, slot.before || null);
+      // 原版 scan 插入守卫（index.js:1311-1314）：cell 落点 before=null 时
+      // 已在 cell 内即不挪位（X 后加节点不把操作条顶到其后）；form/祖先
+      // 落点则强制紧贴目标兄弟之前。
+      const targetBefore = slot.before === replyAllBar ? replyAllBar.nextSibling : (slot.before || null);
+      if (replyAllBar.parentElement !== slot.parent || (targetBefore && replyAllBar.nextSibling !== targetBefore)) {
+        slot.parent.insertBefore(replyAllBar, targetBefore);
       }
     } catch (e) {}
   }

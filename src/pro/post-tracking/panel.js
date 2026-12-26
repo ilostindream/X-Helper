@@ -3,6 +3,7 @@
 (function(root) {
   'use strict';
   const xp=root.XAM ||= {};
+  const capG = (s, n) => { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (T && T.capGraphemes) return T.capGraphemes(s, n); const str = String(s == null ? '' : s); return str.length <= n ? str : [...str].slice(0, n).join(''); }; // 第十六轮 A：封顶按字素簇，slice 劈 emoji/ZWJ 留 � // 偏离原版：封顶口径
   const css=`
   .pt-nav,.pt-filters,.pt-header,.pt-stat,.pt-actions{display:flex;align-items:center;gap:8px}
   .pt-nav{flex:none;margin:5px 14px;gap:18px}
@@ -12,7 +13,7 @@
   .pt-nav span{font-size:11px;margin-left:5px;font-variant-numeric:tabular-nums}
   .pt-filters button[aria-pressed=true]{color:var(--blue);background:#1d9bf01c}
   .pt-open>:not(.pt-list){display:none}
-  .pt-list{padding:0 13px 12px;overflow:auto;overscroll-behavior:contain;color:var(--fg);font-variant-numeric:tabular-nums}
+  .pt-list{padding:0 3px 12px 13px;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;color:var(--fg);font-variant-numeric:tabular-nums}
   .pt-filters{background:var(--bg);position:sticky;top:0;padding:6px 0 9px;gap:3px;z-index:1}
   .pt-filters button[data-kind]{padding:4px 9px;border-radius:15px;font-size:12px;color:var(--mute);font-weight:600}
   .pt-filters [data-load]{margin-left:auto}
@@ -36,13 +37,27 @@
   .pt-loading .pt-filters .sk:last-child{margin-left:auto}
   .pt-loading .sk-pill{width:48px}
   @media(prefers-reduced-motion:reduce){.pt-list .sk{animation:none}}
-  .pt-title{flex:1;min-width:0;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance;font-size:14px;font-weight:650}
-  .pt-stat{color:var(--mute);font-size:12px;flex-wrap:wrap;gap:3px}
-  .pt-stat strong{color:var(--fg);font-weight:600;margin-left:auto;overflow-wrap:anywhere}
-  .pt-stat .pt-met{color:var(--ok)}
+  .pt-copy{min-width:0;flex:1}
+  .pt-title{color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance;font-size:14px;font-weight:650}
+  .pt-counts{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;max-width:216px;
+    margin-top:4px;color:var(--mute);font-size:11px;line-height:16px;font-weight:500}
+  .pt-counts span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+  .pt-counts svg{width:14px;height:14px;flex:none}
+  .pt-stat{color:var(--mute);font-size:12px;flex-wrap:wrap;row-gap:3px}
+  .pt-stat strong{color:var(--fg);font-weight:600;overflow-wrap:anywhere}
+  .pt-stat .pt-met{color:var(--ok);margin-left:auto;white-space:nowrap}
   .pt-progress{background:var(--line);height:4px;border-radius:4px;overflow:hidden;margin:4px 0 8px}
   .pt-progress i{display:block;background:var(--blue);height:100%;border-radius:4px}
   .pt-progress i.pt-met{background:var(--ok)}
+  .pt-trend{color:var(--blue);cursor:crosshair;margin:3px 0 10px;border-radius:4px}
+  .pt-trend.pt-met{color:var(--ok)}
+  .pt-trend:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  .pt-trend svg{width:100%;height:36px;display:block}
+  .pt-axis{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:6px;font-size:11px;line-height:16px}
+  .pt-axis span{color:var(--mute)}
+  .pt-axis b{font-weight:600}
+  .pt-trend[data-inspecting] .pt-axis b{color:var(--fg)}
+  .pt-waiting{font-size:11px;color:var(--mute)}
   .pt-actions{margin-top:11px;font-size:12px}
   .pt-actions button,.pt-message button:not(.ins-refresh){border-radius:18px;font-weight:650;border:1px solid var(--line);padding:4px 12px;background:var(--bg)}
   .pt-actions button:hover,.pt-message button:hover{color:var(--blue);border-color:var(--blue)}
@@ -51,15 +66,121 @@
   .pt-message>.peek-spirit{position:static;flex:none;width:54px;height:46px}
   `;
   const authorSkeleton='<span class="sk sk-dot"></span><span class="sk sk-l1 w50"></span>';
-  const summarySkeleton='<div class="skel-lines"><span class="sk sk-l1"></span><span class="sk sk-l1 w60"></span></div><span class="sk pt-cover-skel"></span>';
+  const titleSkeleton='<div class="skel-lines"><span class="sk sk-l1"></span><span class="sk sk-l1 w60"></span></div>';
+  const coverSkeleton='<span class="sk pt-cover-skel"></span>';
+  // 0.1.45 panel.js renderCounts/renderTrend/bindTrends 照搬（本地趋势历史+四计数行）
+  const glyph=path=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const reply=glyph('M8 1.75c3.75 0 6.25 2.4 6.25 5.6S11.75 13 8 13c-.7 0-1.4-.1-2-.27L2 14l1.1-3.15a5.3 5.3 0 0 1-1.35-3.5c0-3.2 2.5-5.6 6.25-5.6Z');
+  const repost=glyph('M1 5.5 3.5 3 6 5.5M3.5 3v7a2 2 0 0 0 2 2H8m7-1.5L12.5 13 10 10.5M12.5 13V6a2 2 0 0 0-2-2H8');
+  const bookmark=glyph('M4.5 1.75h7a1 1 0 0 1 1 1v11.5L8 11l-4.5 3.25V2.75a1 1 0 0 1 1-1Z');
+  const exact=n=>Number.isSafeInteger(n)?n.toLocaleString('en-US'):'—';
+  function renderCounts(values,preview,labels) {
+    const {L,ICONS,fmtCount}=xp.view;
+    const counts=[['views',ICONS.tabMe],['replies',reply],['retweets',repost],['bookmarks',bookmark]];
+    return '<div class="pt-counts">'+counts.map(([key,icon])=>{
+      const n=values[key] ?? preview?.[key];
+      const label=(key==='bookmarks'?L('收藏数','Bookmarks'):labels[key])+' '+exact(n);
+      return `<span role="img" aria-label="${label}" title="${label}">${icon}${fmtCount(n)}</span>`;
+    }).join('')+'</div>';
+  }
+  function trendPoints(row,key) {
+    const points=[];
+    // 第二十轮 A：畸形 history（对象/数字）此前 for-of 抛错拖垮整个追踪列表
+    for(const sample of Array.isArray(row?.history) ? row.history : []) {
+      if(!Number.isSafeInteger(sample?.at) || sample.at>8640000000000000 || sample.at<=(points.at(-1)?.at ?? 0) ||
+          !Number.isSafeInteger(sample[key]) || sample[key]<0) continue;
+      points.push({at:sample.at,value:sample[key]});
+    }
+    if(points.length<2) return [];
+    const start=points[0].at, duration=points.at(-1).at-start;
+    const values=points.map(p=>p.value);
+    const low=Math.min(...values),high=Math.max(...values);
+    for(const p of points) {
+      p.x=3+274*(p.at-start)/duration;
+      p.y=high===low?18:31-26*(p.value-low)/(high-low);
+    }
+    return points;
+  }
+  function trendTime(at,date,seconds=false) {
+    const d=xp.tz.partsInTz(at,xp.view.getTimezone());
+    return (date?d.month+'/'+d.day+' ':'')+(seconds?d.full.slice(-8):d.hm);
+  }
+  function pointText(p) {return trendTime(p.at,true,true)+' · '+exact(p.value)}
+  function renderTrend(row,key,label) {
+    const points=trendPoints(row,key);
+    if(!points.length) return '';
+    const {L,cubicSmoothPath}=xp.view;
+    const first=points[0],last=points.at(-1);
+    const day=at=>xp.tz.dayKey(at,xp.view.getTimezone());
+    const date=day(first.at)!==day(last.at) || day(last.at)!==day(Date.now());
+    const seconds=last.at-first.at<60000;
+    const range=trendTime(first.at,date,seconds)+' ～ '+trendTime(last.at,date,seconds);
+    const delta=last.value-first.value;
+    const change=delta===0?L('持平','No change'):(delta>0?'+':'')+exact(delta);
+    const line=cubicSmoothPath(points);
+    const id='pt-wave-'+row.id+'-'+key;
+    return `<div class="pt-trend${row.done?.includes(key)?' pt-met':''}" data-series="${key}" role="slider" tabindex="0"
+      aria-label="${label} ${range} ${change}" aria-valuemin="1" aria-valuemax="${points.length}" aria-valuenow="${points.length}" aria-valuetext="${pointText(last)}">
+      <svg viewBox="0 0 280 36" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="${id}" x2="0" y2="1">
+          <stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/>
+        </linearGradient></defs>
+        <path fill="url(#${id})" d="${line} L277,36 H3 Z"/>
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" d="${line}"/>
+        <path class="pt-marker" stroke="currentColor" stroke-dasharray="2 2" opacity=".7"/>
+        <circle cx="277" cy="${last.y}" r="3" fill="currentColor"/>
+      </svg>
+      <div class="pt-axis"><span>${range}</span><b>${change}</b></div>
+    </div>`;
+  }
+  function bindTrend(el,points,inspectAt) {
+    const time=el.querySelector('span'),count=el.querySelector('b');
+    const range=time.textContent,change=count.textContent;
+    const dot=el.querySelector('circle'),marker=el.querySelector('.pt-marker');
+    let index=points.length-1;
+    el.onpointermove=event=>{
+      const box=el.getBoundingClientRect();
+      const x=(event.clientX-box.left)*280/box.width;
+      const i=points.reduce((best,p,j)=>Math.abs(p.x-x)<Math.abs(points[best].x-x)?j:best,0);
+      if(i!==index || !el.hasAttribute('data-inspecting')) inspectAt(points[i].at);
+    };
+    el.onpointerleave=el.onblur=()=>inspectAt(null);
+    el.onkeydown=event=>{
+      const next={ArrowLeft:index-1,ArrowRight:index+1,ArrowDown:index-1,ArrowUp:index+1,Home:0,End:points.length-1};
+      if(!Object.hasOwn(next,event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      inspectAt(points[Math.max(0,Math.min(points.length-1,next[event.key]))].at);
+    };
+    return at=>{
+      // A partially reported sample must never borrow a nearby count.
+      const i=points.findIndex(p=>p.at===at);
+      index=i<0?points.length-1:i;
+      const p=points[index];
+      el.toggleAttribute('data-inspecting',at!=null);
+      el.setAttribute('aria-valuenow',index+1);
+      el.setAttribute('aria-valuetext',at!=null && i<0?trendTime(at,true,true)+' · —':pointText(p));
+      time.textContent=at!=null?trendTime(at,true,true):range;
+      count.textContent=at==null?change:exact(points[i]?.value);
+      dot.setAttribute('cx',p.x);
+      dot.setAttribute('cy',p.y);
+      dot.setAttribute('opacity',at!=null && i<0?'0':'1');
+      marker.setAttribute('d',i>=0?'M'+p.x+',0 V36':'');
+    };
+  }
+  function bindTrends(node,row) {
+    const inspectAt=at=>charts.forEach(draw=>draw(at));
+    const charts=Array.from(node.querySelectorAll('.pt-trend'),el=>
+      bindTrend(el,trendPoints(row,el.dataset.series),inspectAt));
+  }
   function previewAuthor({authorHandle,authorName,authorAvatar}) {
     const allowed=/^https:\/\/(?:pbs\.twimg\.com\/profile_images|(?:abs|pbs)\.twimg\.com\/sticky\/default_profile_images)\//i;
     return {authorHandle,authorName,authorAvatar:allowed.test(authorAvatar)?authorAvatar:''};
   }
   function previewPost(post) {
-    return {author:previewAuthor(post),title:(post.articleTitle||post.articlePreview||post.text||'').slice(0,140),
+    return {author:previewAuthor(post),title:capG(post.articleTitle||post.articlePreview||post.text||'',140),
       kind:post.isArticle?'article':'post',isQuote:!!(post.quotedStatusId || post.isQuote),createdAt:post.createdAt,
-      media:xp.trackingMedia.select(post)};
+      counts:post.observedCounts,media:xp.trackingMedia.select(post)};
   }
   function create(api) {
     const {L,esc}=xp.view;
@@ -81,21 +202,27 @@
       const loading=info===undefined;
       const title=info?.title || (info?L('查看原帖','View post'):L('暂时读不到原文','Preview unavailable'));
       const author=loading?authorSkeleton:info?xp.view.renderPostAuthor(info.author):'';
-      const summary=loading?xp.view.MASCOT_MINI_SVG+summarySkeleton:
+      const headline=loading?titleSkeleton:
         `<a class="pt-title" target="_blank" rel="noopener noreferrer" href="${url}">${esc(title)}</a>`;
       const labels=controller.labels();
+      let waiting=false;
       const metrics=xp.trackingDialog.fields.filter(k=>row.targets[k]).map(k=>{
         const done=row.done.includes(k);
         const n=row.values[k], target=row.targets[k];
         const percent=done?100:Math.min(100,Math.floor((n||0)*100/target));
-        return `<div class="pt-stat">${labels[k]}<strong>${n==null?'—':n.toLocaleString('en-US')} / ${target.toLocaleString('en-US')}</strong>
-          ${done?'<b class="pt-met">'+L('已达标','Met')+'</b>':''}</div>
-          <div class="pt-progress" aria-hidden="true"><i class="${done?'pt-met':''}" style="width:${percent}%"></i></div>`;
+        const trend=renderTrend(row,k,labels[k]);
+        if(!trend && !done) waiting=true;
+        const chart=trend || `<div class="pt-progress" aria-hidden="true"><i class="${done?'pt-met':''}" style="width:${percent}%"></i></div>`;
+        return `<div class="pt-stat">${labels[k]}<strong>${exact(n)} / ${exact(target)}</strong>
+          ${done?'<b class="pt-met">'+L('已达标','Met')+'</b>':''}</div>${chart}`;
       }).join('');
       return `<div class="pt-post" data-id="${row.id}">
         <div class="pt-header"><b class="pt-kind-${kind||'unknown'}">${label}</b>${author}</div>
-        <div class="pt-summary"${loading?' role="status" aria-busy="true" aria-label="'+L('正在加载原文','Loading preview')+'"':''}>${summary}</div>
+        <div class="pt-summary"${loading?' role="status" aria-busy="true" aria-label="'+L('正在加载原文','Loading preview')+'"':''}>
+          ${loading?xp.view.MASCOT_MINI_SVG:''}<div class="pt-copy">${headline}${renderCounts(row.values,info?.counts,labels)}</div>${loading?coverSkeleton:''}
+        </div>
         ${metrics}
+        ${waiting?'<div class="pt-waiting">'+L('本机记录两次后显示趋势','Trends appear after two readings on this device')+'</div>':''}
         ${row.mailLimited?'<small>'+L('上次达标时邮件额度已用完，未发送邮件','Last alert skipped because the email limit was reached')+'</small>':''}
         ${row.mailFailed?'<small>'+L('上次邮件未能送达','Last email failed')+'</small>':''}
         <div class="pt-actions"><a target="_blank" rel="noopener noreferrer" href="${url}">${L('查看原文 ↗','View on X ↗')}</a>
@@ -107,7 +234,7 @@
         <div class="pt-filters">${'<span class="sk sk-pill"></span>'.repeat(4)}</div>
         <div class="pt-post">
           <div class="pt-header"><span class="sk sk-pill"></span>${authorSkeleton}</div>
-          <div class="pt-summary">${summarySkeleton}</div>
+          <div class="pt-summary">${titleSkeleton}${coverSkeleton}</div>
           <div class="skel-row"><span class="sk sk-l2 w50"></span><span class="sk sk-l2 w50"></span></div>
           <div class="pt-progress"></div>
           <div class="skel-row"><span class="sk sk-pill"></span><span class="sk sk-pill"></span></div>
@@ -151,6 +278,7 @@
         for(const node of list.querySelectorAll('.pt-post[data-id]')) {
           const {id}=node.dataset;
           xp.trackingMedia.mount(node.querySelector('.pt-summary'),previews.get(id)?.media,id);
+          bindTrends(node,rows.find(r=>r.id===id));
         }
         if(rows.length) list.scrollTop=top;
       }
@@ -193,14 +321,16 @@
         // Serialize missing previews, including records created before kind existed.
         for(const row of rows) {
           if(!valid()) break;
-          if(previews.has(row.id) && (background || previews.get(row.id))) continue;
+          // 0.1.45：旧行缺收藏数时仅显式刷新才重读预览
+          const retryCounts=interactive && row.values.bookmarks==null;
+          if(previews.has(row.id) && (background || (previews.get(row.id) && !retryCounts))) continue;
           const node=list.querySelector('[data-id="'+row.id+'"]');
           if(row.kind && (!node || node.getBoundingClientRect().top>list.getBoundingClientRect().bottom+180)) continue;
           let post;
           try {post=await result.preview(row.id)} catch {}
           if(!valid()) break;
           if(post) remember(post);
-          else previews.set(row.id,null);
+          else if(!previews.has(row.id)) previews.set(row.id,null);
           render();
         }
       } catch(error) {
@@ -318,7 +448,7 @@
     xp.trackingPanel=panel;
     return panel;
   }
-  if(typeof module!=='undefined' && module.exports) module.exports={create,previewAuthor};
+  if(typeof module!=='undefined' && module.exports) module.exports={create,previewAuthor,renderCounts,renderTrend,trendPoints};
   else {
     xp.styles+=xp.trackingMedia.css+css;
     (xp.panelTools ||= []).push(create);

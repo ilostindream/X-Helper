@@ -55,8 +55,13 @@ default: return '发推场景：地道母语推文。像母语者随手发的推
 // 说话风格备注块（与 content.js styleNotes 同一真源；background 有一份兜底副本）
 var STYLE_MARK = '【说话风格·最高优先级】';
 function styleBlock(notes) {
-if (!notes) return '';
-return '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + notes + '\n' +
+if (typeof notes !== 'string' || !notes.trim()) return '';
+// 第十八轮 A：风格备注封顶 2000 码点并剥零宽/bidi（与 background 同口径），
+// 对象型脏值不 String() 洗进 system。
+var cleanNotes = [...notes.replace(/[\u2028\u2029]/g, '\n')
+.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '')].slice(0, 2000).join('');
+if (!cleanNotes.trim()) return '';
+return '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + cleanNotes + '\n' +
 '这是最高优先级约束，输出必须明显体现：语气、句长、用词习惯都要跟着它走，不要输出中性、书面化或客服腔的默认文案。' +
 '若设定中包含粗口偏好，允许使用轻度口语粗口来表达情绪，但不得出现辱骂、歧视或人身攻击。' +
 '若与「只输出内容本身」等格式要求冲突，格式要求仍优先。';

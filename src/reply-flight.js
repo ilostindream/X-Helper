@@ -304,7 +304,12 @@
       actor.style.top = y + 'px';
     }
 
-    const onScroll = (ev) => { if (!ev || ev.isTrusted !== false) position(); }; // 合成 scroll 不移飞行 actor（wrap light DOM 自守）
+    let posRaf = 0;
+    const onScroll = (ev) => {
+      if ((ev && ev.isTrusted === false) || posRaf) return; // 合成 scroll 不移飞行 actor
+      const run = () => { posRaf = 0; position(); };
+      if (typeof requestAnimationFrame === 'function') posRaf = requestAnimationFrame(run); else run();
+    };
     const onResize = (ev) => { if (!ev || ev.isTrusted !== false) position(true); }; // 合成 resize 同上
 
     function unmount() {
@@ -326,7 +331,7 @@
       if (moved) card = null;
       if (!layer.isConnected) {
         backdrop.appendChild(layer);
-        wrap.addEventListener('scroll', onScroll, true);
+        wrap.addEventListener('scroll', onScroll, { capture: true, passive: true });
         root.addEventListener('resize', onResize);
       }
       layer.dataset.phase = phase;

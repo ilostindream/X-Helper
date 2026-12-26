@@ -16,6 +16,60 @@
   const changed = {ok:false,code:'account_changed'};
   const running = new Map();
   const chains = new Map();
+  // 0.1.45 post-tracking/background.js 本地趋势历史照搬：首点+最近 32 点全分辨率，
+  // 更早点抽稀不虚构中间值；只有成功写入（save/sample）加点，list/重试/预览不造平段。
+  const counters=['views','replies','retweets','likes'];
+  const historyLimit=96;
+
+  function appendPoint(history,values,at) {
+    const point={at};
+    for(const k of counters) if(Number.isSafeInteger(values[k]) && values[k]>=0) point[k]=values[k];
+    if(Object.keys(point).length===1) return;
+    if(history.at(-1)?.at===at) history.pop();
+    if(history.at(-1)?.at>at) return;
+    history.push(point);
+    // 第二十轮 A：原版每加点只抽稀 1 个，存量已超限（畸形/导入）时
+    // 上限永不收敛；循环抽稀至 96，首点+最近 32 点口径不变。
+    while(history.length>historyLimit) {
+      const span=i=>history[i+1].at-history[i-1].at;
+      let drop=1;
+      for(let i=2;i<history.length-32;i++) if(span(i)<span(drop)) drop=i;
+      history.splice(drop,1);
+    }
+  }
+
+  // 第二十轮 A：畸形 history（非数组/坏点）归一自愈，此前抛错被
+  // updateHistory 的 catch 吞掉，趋势永久失效且坏记录永不覆盖。
+  const cleanHistory=h=>Array.isArray(h)?h.filter(p=>p && Number.isSafeInteger(p.at) && p.at>0 &&
+    counters.some(k=>Number.isSafeInteger(p[k]) && p[k]>=0)):[];
+  function attachHistory(row,record) {
+    if(!record || typeof record!=='object' || record.revision && record.revision!==row.revision) return;
+    record={...record,history:cleanHistory(record.history)};
+    const latest=record.history.at(-1);
+    if(!latest) return;
+    row.history=record.history;
+    if(record.bookmarks!=null && counters.every(k=>latest[k]===row.values[k])) row.values.bookmarks=record.bookmarks;
+  }
+
+  async function updateHistory(local,key,input,data,at) {
+    const prefix=key+':trend:';
+    if(input.action==='list' && data.rows?.length) {
+      const records=await local.get(data.rows.map(row=>prefix+row.id));
+      for(const row of data.rows) attachHistory(row,records[prefix+row.id]);
+      return;
+    }
+    if(!input.id) return;
+    const name=prefix+input.id;
+    if(input.action==='stop') return local.remove(name);
+    if(!['save','sample'].includes(input.action) || !input.values) return;
+    const previous=(await local.get([name]))[name];
+    const editing=input.revision && (!previous?.revision || input.revision===previous.revision);
+    const history=(input.action==='sample' || editing) && previous ? cleanHistory(previous.history) : [];
+    appendPoint(history,input.values,at);
+    const record={revision:data.row?.revision || previous?.revision,history,bookmarks:input.values.bookmarks};
+    await local.set({[name]:record});
+    if(data.row) attachHistory(data.row,record);
+  }
 
   // 同 owner+email 串行：多标签页并发 save/stop 时响应乱序会让本地
   // active 标记停在旧值（stop 已生效、标记仍 true 反之亦然），
@@ -46,24 +100,37 @@
     const state=()=>local.get(['xam_active_account_v1','xam_settings_v1',key,legacy]);
     // email 非空：原版口径（绑定邮箱须一致）；email 空：license 身份，
     // settings.proEmail 须为空/未设（防已绑邮箱账号被空 email 串号）。
+    // 第十七轮 C 存储损坏恢复
+    // （非字符串真值此前让空 email 的 license 身份被误拒），proActive
+    // 只认 true（'false' 字符串不冒充已激活），proPeriodEnd 只认可解析
+    // 日期字符串（畸形真值此前 Date.parse=NaN 把合法激活误判过期）。
+    const proEmailOf=s=>typeof s.xam_settings_v1?.proEmail==='string'?s.xam_settings_v1.proEmail:'';
+    const proActiveOf=s=>s.xam_settings_v1?.proActive===true;
+    const proPeriodOk=s=>{const v=s.xam_settings_v1?.proPeriodEnd;return!(typeof v==='string'&&v.trim())||Date.parse(v)>Date.now();};
     const valid=s=>String(s.xam_active_account_v1 || '').toLowerCase()===owner &&
-      (email ? s.xam_settings_v1?.proEmail===email : !s.xam_settings_v1?.proEmail);
+      (email ? proEmailOf(s)===email : !proEmailOf(s));
     const before=await state();
     if(!valid(before)) return changed;
-    if(!email && !(before.xam_settings_v1?.proActive || licensed()))
+    if(!email && !(proActiveOf(before) || licensed()))
       return {ok:false,code:'subscription_inactive'};
-    if(before.xam_settings_v1?.proPeriodEnd && !(Date.parse(before.xam_settings_v1.proPeriodEnd)>Date.now()))
+    if(!proPeriodOk(before))
       return {ok:false,code:'subscription_inactive'};
     const automatic=input.action==='next';
     if(automatic && (!(before[key] ?? before[legacy]) || running.get(key)>Date.now())) return {ok:true,job:null};
     if(automatic) running.set(key,Date.now()+45000);
     const token=''; // 令牌由 callXamProApi 注入，见文件头适配注
     try {
-      const data=await api('/api/pro/post-tracking',{method:'POST',token,timeoutMs:16000,
-        body:{...input,owner,lang:msg.lang==='en'?'en':'zh'}});
+      const at=Date.now();
+      const body={...input,owner,lang:msg.lang==='en'?'en':'zh'};
+      // 0.1.45：收藏数只是本地展示计数，永不作追踪目标上送服务端
+      if(input.values?.bookmarks!=null) {
+        body.values={...input.values};
+        delete body.values.bookmarks;
+      }
+      const data=await api('/api/pro/post-tracking',{method:'POST',token,timeoutMs:16000,body});
       const after=await state();
       if(!valid(after)) return changed;
-      if(!email && !(after.xam_settings_v1?.proActive || licensed())) return {ok:false,code:'subscription_inactive'};
+      if(!email && !(proActiveOf(after) || licensed())) return {ok:false,code:'subscription_inactive'};
       if(typeof data?.active!=='boolean') return {ok:false,code:'connection'};
       // active 标记只是 automatic 轮询的本地闸：配额压满写不进去时
       // 不拖垮已成功的服务端请求（旧口径整请求误报 connection，
@@ -72,6 +139,8 @@
         if((after[key] ?? after[legacy] ?? false)!==data.active) await local.set({[key]:data.active});
         if(legacy in after) await local.remove(legacy); // 迁移完成清 legacy 键，不只增不减
       } catch (e) {}
+      // 本地趋势写失败不把已成功的服务端保存变成重试（0.1.45 同口径）
+      if(data.ok) await updateHistory(local,key,input,data,at).catch(()=>{});
       return data;
     } catch(e) {
       if(e?.status>=500 || e?.status===408 || e?.reason==='invalid_response') return {ok:false,code:'connection'};
@@ -81,7 +150,7 @@
     }
   }
 
-  if(typeof module!=='undefined' && module.exports) module.exports={request};
+  if(typeof module!=='undefined' && module.exports) module.exports={request,appendPoint,attachHistory,updateHistory};
   else (xp.bgHandlers ||= []).push((msg,sender,reply)=>{
     if(msg.type!=='xam:post-tracking') return;
     request(msg,sender,chrome,xp.background.callXamProApi).then(reply,()=>reply({ok:false,code:'connection'}));
