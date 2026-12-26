@@ -643,7 +643,7 @@ html[data-xam-theme="dark"]{
 .xf-src-name{font-size:11.5px;font-weight:700;color:var(--xf-fg);line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xf-src-verified{width:13px;height:13px;flex:none;align-self:center}
 .xf-src-handle{font-size:10.5px;color:var(--xf-muted);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xf-src-art-badge{padding:1px 6px;border-radius:999px;background:var(--xf-bg);border:1px solid var(--xf-line);color:var(--xf-muted);font-size:10px;font-weight:600;line-height:14px}
+.xf-src-art-badge{flex:none;white-space:nowrap;padding:1px 6px;border-radius:999px;background:var(--xf-bg);border:1px solid var(--xf-line);color:var(--xf-muted);font-size:10px;font-weight:600;line-height:14px}
 .xf-src-open{font-size:11px;font-weight:600;color:var(--xf-blue);white-space:nowrap;text-decoration:none}
 .xf-src-copy{position:relative}
 .xf-src-body-text{font-size:12px;line-height:1.48;color:var(--xf-fg);word-break:break-word;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -666,7 +666,6 @@ a.xf-quote-card:is(:hover,:focus-visible){border-color:var(--xf-blue);text-decor
 .xf-quote-origin-card{margin-top:8px;padding:9px 10px;border-radius:10px;background:var(--xf-soft);border:1px solid var(--xf-line)}
 .xf-q-origin-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;min-width:0}
 .xf-q-origin-l{display:flex;align-items:center;gap:5px;min-width:0;flex:1}
-.xf-q-tag.is-origin{background:rgba(29,155,240,.12);border-color:rgba(29,155,240,.28);color:var(--xf-blue)}
 .xf-q-origin-body{display:flex;align-items:flex-start;gap:8px}
 .xf-q-origin-main{flex:1;min-width:0}
 .xf-q-origin-txt{font-size:11.5px;line-height:1.45;color:var(--xf-fg);word-break:break-word;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -959,3 +958,7 @@ html[data-xam-theme="dark"] .xf-style-ava.fb{background:rgba(29,155,240,.18);col
    .xf-mascot-cloud display:block 压过 UA [hidden]，
    云精灵此前与工作精灵叠显 */
 .xf-mascot .xf-mascot-cloud[hidden]{display:none}
+
+/* 第十六轮 A 文本：超长无空格串不撑版（根上 overflow-wrap:anywhere 继承全子树）；用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，RTL 昵称/帖文不翻乱同行 handle/数字 */
+.xf-root{overflow-wrap:anywhere}
+.xf-src-name,.xf-src-body-text,.xf-q-txt,.xf-q-name,.xf-v-name,.xf-src-txt{unicode-bidi:plaintext}

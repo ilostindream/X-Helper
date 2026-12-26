@@ -8,7 +8,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存归档」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、推文归档与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，版本更新检查每 6 小时只读 GET 一次版本号（无独立开关），AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.282** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.283** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -28,6 +28,8 @@
 | 0.1.30 新增 | 通知人物卡/父帖上下文（含隐藏/屏蔽等原生菜单聚焦）为本地功能可用；帖子追踪（服务端账本/达标邮件）依赖服务端接口，未上线、诚实降级，不计入已解锁权益 |
 | 0.1.31 新增 | 收益/作者卡/帖子追踪等时间口径统一到设置里的统计时区（默认 auto：中文界面 Asia/Shanghai、英文界面 America/New_York、其他系统时区；时间线活跃徽章仍按本地自然日） |
 | 0.1.38 选择性对齐（v1.9.282） | 帖子深度解读（BYOK 免费生成、思维导图/长图/历史，长图与历史属 Pro）、通知升级（流速徽章/父帖摘要/四类提醒开关）、分享高光、粉丝洞察（免费、默认折叠，本地关键词分类、AI 选题 BYOK）；0.1.38 再跟 8 项：引用帖专属风格（感谢好评/走心互动）、发布后直达详情、reply/quote 新精灵图、文章阅读器排除动作按钮、通知卡粉丝在前、粉丝洞察只显时间与错误状态条、desk-nav 横滚、video stream。年度报告已完整移除，节日/合伙人邀请/作者话题/post-export/post-markdown/粉丝洞察 Pro 门控等不跟随、不接原版服务端 |
+| 整合面板设置（v1.9.283） | 「今日活跃 + 本页热点」整合面板六项设置：按页面类型生效范围、热点最低浏览量门槛、暖色/蓝白配色与透明度（60–100%）/紧凑密度、发帖回复时自动收起、可改可关的开关面板快捷键、热点定时刷新间隔（关/5/10/30/60 秒）；另有默认打开页签（记住上次/今日活跃/本页热点）、页签数字徽章、头部账号行、隐藏自己一行、热点手动刷新钮；贴边按就近边隐藏。默认值保原有行为，设置页与弹窗口径一致 |
+| 0.1.45 选择性对齐（v1.9.283） | 老帖新互动提醒（免费本地功能：近 7 天互动事件仅存本机、按账号分账、上限 3000 条，不外传）、帖子追踪本地趋势历史与趋势图（计数采样点仅存本机，收藏数不随追踪请求上送；服务端账本/邮件仍未上线诚实降级）、热点卡浏览量徽章。每日限流检测（visibility）、mini-metrics 自定义指标、发布后自动追踪、Studio IA 重构不跟随/待拍板；已删模块不恢复，不接原版服务端 |
 | 会员 | AI 自备 Key 免费不限量（也可切 X Grok 引擎（仅文本对话；Grok 生图待 Stone 拍板、未移植）；Pro 云端出稿服务端未上线、当前降级报错）；Pro 月 ¥18/$3.9 / 季 ¥45/$9.9 / 年 ¥128/$29（定价已定，购买通道以官网为准），许可密钥本地验签（主动用 Pro 云端功能时密钥作鉴权发往 xhelper.pages.dev，服务端未上线时降级报错），免费层限额见下方功能目录 |
 
 <!-- GEN:features -->
@@ -91,7 +93,7 @@
 - **翻译提速（v1.9.57）**：修掉「点『译』等很久」——Chrome 内置翻译在语言包未下载时会阻塞几十 MB 下载，旧逻辑卡满 20 秒超时才回退 AI；现在 `auto` 模式先探测 `availability()`，只有 `available` 才走本地，未就绪立即用 AI。同时复用本地翻译实例（不再每次 `create`+`destroy`）、输出预算按原文长度估算（不再固定 1500）、中转站转发 DeepSeek 也关闭思考模式；扫描循环改用 `textContent` 判断正文，滚动不再触发强制布局。译文脚注会显示实际耗时
 - **推文内联翻译（v1.9.56）**：时间线每条有正文的推文下方出现「🌐 译」小按钮，点一下才翻译（按需、省 token），译文以双语对照插在原文下方，原文不动；译文块可复制 / 重译 / 收起。引擎双通道——优先浏览器内置 Translator API（本地免费，Chrome 138+ / Edge 148+），不支持或失败时回退到「AI 助手」里配置的接口；结果按「推文ID|目标语言」缓存到本机，已是目标语言的推文不重复翻译。设置页「推文翻译」可切引擎与目标语言（简/繁/英/日/韩）
 - **「昨发」（v1.9.40）**：位于今日发帖数旁边，显示该账号**昨天**在你时间线里刷到的原创帖数，方便和「今发」对比发帖频率。口径与今日完全一致（见下方「统计口径」），零额外请求；数据来自扩展跨天时自动保存的本地快照，昨天没开过扩展会显示 `–`，不会猜 0。设置页「时间线 → 时间线情报卡」里可单独关掉，关掉后徽章回到 `发 N 评 X` 的旧样式
-- 「今日活跃」与「本页热点」已整合为一个面板（工作台式选项卡切换，记住上次页签；两开关各管一个页签，关一个只剩另一个）：默认右上，标题栏可拖动、拖到屏幕边缘贴边收起（悬停滑入展开，› 按钮可手动贴边/展开）、四边拉伸（右/底可见手柄，左/上隐形热区，宽度 260~560px、高度可调且跨页记忆）、头部 ⋮⋮ + › + ▾ 收起（最小化）+ ✕ 关闭，热点页签头部带返回/热榜设置按钮，设置页有「贴边隐藏」开关
+- 「今日活跃」与「本页热点」已整合为一个面板（工作台式选项卡切换，记住上次页签；两开关各管一个页签，关一个只剩另一个）：默认右上，标题栏可拖动、拖到屏幕边缘贴边收起（悬停滑入展开，› 按钮可手动贴边/展开）、四边拉伸（右/底可见手柄，左/上隐形热区，宽度 260~560px、高度可调且跨页记忆）、头部 ⋮⋮ + › + ▾ 收起（最小化）+ ✕ 关闭，热点页签头部带返回/热榜设置按钮，设置页有「贴边隐藏」开关。v1.9.283 续增：贴边改按就近边隐藏（箭头随方向、把手露在边缘条内、设置开关可强制唤回）；六项设置（生效范围/热点最低浏览量门槛/暖色蓝白配色与透明度紧凑密度/发帖回复自动收起/可改可关快捷键/热点定时刷新间隔）与默认打开页签、页签徽章、头部账号行、隐藏自己一行、热点手动刷新钮，设置页与弹窗同步、默认值保原有行为
 - **AI 报错提示（v1.9.44）**：失败时按 HTTP 状态码给出对症建议 —— 500 / 502 / 503 / 504 / 529 是服务端或网关临时故障，与 Key、余额、模型名无关，扩展会自动退避重试最多 2 次；401 是 Key、402 是余额、429 是限流、400 / 404 / 422 才是模型名或参数问题。注意设置页「测试连接」只校验 `/models`，聊天接口报 500 时它仍可能显示正常；报错里的 `request_id` 可提供给服务商排查
 - 完整设置页：扩展管理页 → 「详细信息」→「扩展选项」（或点面板底部的「设置」）
 
@@ -113,7 +115,7 @@
 | 分组 | 可自定义项 |
 |---|---|
 | 时间线 | 时间线情报卡（作者动态/流速热度）；互关标记（七种关系独立开关与配色、位置、已识别计数）；账号情报（粉丝徽标/悬停卡/质量与方向标签/自定义词典）；只看未关注；流速过滤；内容屏蔽；广告过滤；账号备注 |
-| 排行榜 | 今日活跃面板（开/关、位置、宽度、主题、条数、排序）；本页热门榜；X 全站榜单（来源/海外榜/缓存） |
+| 排行榜 | 整合面板两页签（今日活跃/本页热点各自开/关、默认打开页签、生效范围、配色/透明度/密度、自动收起、快捷键、热点门槛与定时刷新、显示列与条数、贴边与位置重置）；X 全站榜单（来源/海外榜/缓存） |
 | 关系梳理 | 启用开关（默认关）；开始检测与六页签结果、筛选、批量取关；同步回关结果到网站 |
 | 发帖工具 | 文章导入（地址/图片/封面）；粘贴保留排版、撤销按钮、复制原文、转发到微博、回车发送回复 |
 | 推文归档 | 原创推文收集与 HTML / Markdown / CSV 导出（日期/handle 筛选、滚动节奏、敏感内容显示） |
@@ -130,19 +132,19 @@
 <!-- 本段由 tools/gen_readme_sections.js 从 src/options.js 与 src/settings.js 生成，勿手改 -->
 
 - 设置页分组（13 组，与侧栏同序）：时间线 / 排行榜 / 关系梳理 / 发帖工具 / 推文归档 / AI 助手 / 评论巡检 / 推文翻译 / 数据管理 / 其他设置 / 创作者收益 / 注册许可 / 关于
-- 设置项共 127 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
+- 设置项共 140 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
 <!-- /GEN:settings -->
 
 ## 时间线增强（v1.6.0 起）
 
-- **流速热度**（v1.9.19 起，v1.9.25 阈值与样式可调）：推文右上角 `N/h` = 发布以来平均每小时浏览量，三档图标（v1.9.28）：`🔥`（≥ 爆款阈值，默认 10k，红）`🚀`（≥ 飙升阈值，默认 1k，橙）`🌱`（正常，灰）。两个阈值与**徽章样式**（胶囊实底 / 经典文字）都在弹窗「流速榜」页签的「徽章阈值与样式」卡片或设置页里改，即时生效。**鼠标悬停**弹出详情卡：浏览量、点赞、转推、回复、书签、速度、**爆帖指数**（0~100 = 速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15）、发布时间。数据全部来自页面自己的响应（`views.count` 与 `counts`），零额外请求
-- **本页热门排行榜**（v1.9.20 大幅增强，**v1.9.29 数据管道全量重写，v1.9.31 面板 UI 全面重做**）：浮动小面板（标题「🔥 本页热点」）按「每小时浏览量」列出**当前页面**增长最快的推文，`🔥/🚀/🌱` 分档、带正文预览与速度值。速度 = 浏览量 ÷ 存在时长（**0.1h 下限**，新帖不再被砍速）；数据主通道为 API 截获（**v1.9.31 修复：引用推文/转推原文也会入库、浏览量更新不再被去重拦截**，长下拉后榜上条数完整）、辅以 DOM 兜底（analytics 链接 aria-label 读精确浏览量 + `time[datetime]` 读时间），推文 id 以 analytics 链接为准（修复引用卡串号）；刷新节奏（滚动 250ms 节流 + 每 2s 兜底）；数字格式（`16.3k/h`）。**点任意一行滚动到该推文并画一条橙色连线**（infinite-canvas 风格，跟随滚动实时重算；再点一次、点空白处或按 Esc 取消），标题栏出现 **↺ 返回之前的滚动位置** 按钮（只记跳转前第一个位置，点按平滑滚回并清连线）；推文被虚拟列表回收时按采集时记忆的页面坐标滚回并最多等 12s 重新连线。**标题栏可按住自由拖动**（⋮⋮ 握把 + › 贴边开关 + 标题 + ↺ 返回 + ⚙ 设置 + ✕ 关闭），拖到屏幕边缘（面板距边 ≤14px 或指针贴边 8px）才贴边收起成 34px 小条（悬停时沿该边滑入展开、位置必然盖住指针，点过面板转为固定展开，点面板外收回），位置与贴边状态跨页记忆。标题栏 **⚙ 设置面板**：显示条数（3~20）、生效范围（首页/列表/个人主页/推文详情页）、贴边隐藏开关、显示列（排名/等级图标/用户名/推文预览/浏览量/流速，弹窗里可拖拽排序），改动自动保存立即生效。**面板可拉伸**（v1.9.31：右缘 3×28 竖条 + 底缘 28×3 横条手柄在面板内，悬停浮橙；左/上保留隐形热区），列表高度恒定（条目少时面板不缩水），尺寸跨页记忆。**面板视觉**：暖沙奶油底 `#fffcf6`、14px 圆角、暖棕描边与字色、24px 密排行高（v1.9.25）。设置页四角位置仍在（拖动后以拖动位置为准，重新选四角会清除拖动记忆）。回复/发帖弹窗打开时 X 会临时把地址改成 `/compose/post` 等浮层路由，面板沿用底层页面类型继续显示（v1.9.27）。列表滚动条 5px 常显。只统计已加载到当前页面的推文，不发额外请求
-- **X 榜单（全站热点，v1.9.52）**：在 X **右栏**加一个独立的「📊 X 榜单」组件，三个页签 —— **话题榜**（AI 聚类出的中文热门话题，点 `+` 展开可看代表推文与标签）、**增速榜**（按 `浏览/h` 排）、**热贴榜**（按总浏览量排）。后两榜支持 **分类**（全部 / AI / 财经 / 创作者）与 **时间窗**（3/6/12/24 小时）筛选，点任意一行在新标签打开原帖；顶部显示更新时间与模型，可一键刷新或收起，配色自动跟随 X 明暗主题。**与上面的「本页热门排行榜」是两个东西**：那个只排当前页面已加载的推文、纯本地零请求；这个是全站热点，数据来自第三方公开只读榜单 —— 默认取 GitHub 上 `ai-catcher/ai-data-server` 的 `feed_complete.json`（AI 汇总），可切到 `xbangdan.com` 的 `words/` 页面 + `hot.json`（官网原始榜）。扩展只发 **GET 拉取**，不带 Cookie、不上传任何本机数据、**不向 X 多发一个请求、不接 X API**；后台 10 分钟缓存，失败自动回退本地副本并显示「缓存」。设置页「排行榜 → X 榜单」可开关、切来源、清空缓存，弹窗「流速榜」页签顶部也有快捷开关。**榜单内容由第三方维护，可能延迟或临时不可用；关闭开关后组件立即移除且不再发起任何请求。** 实现上用独立的 `x-rank-parse.js`（纯函数归一化 + 链接白名单）与 `x-rank.js`（Shadow DOM 组件），不改动 `content.js` 的已验证链路
+- **流速热度**（v1.9.19 起，v1.9.25 阈值与样式可调）：推文右上角 `N/h` = 发布以来平均每小时浏览量，三档图标（v1.9.28）：`🔥`（≥ 爆款阈值，默认 10k，红）`🚀`（≥ 飙升阈值，默认 1k，橙）`🌱`（正常，灰）。两个阈值与**徽章样式**（胶囊实底 / 经典文字）都在弹窗「整合面板」页签的「徽章阈值与样式」卡片或设置页里改，即时生效。**鼠标悬停**弹出详情卡：浏览量、点赞、转推、回复、书签、速度、**爆帖指数**（0~100 = 速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15）、发布时间。数据全部来自页面自己的响应（`views.count` 与 `counts`），零额外请求
+- **本页热门排行榜**（v1.9.20 大幅增强，**v1.9.29 数据管道全量重写，v1.9.31 面板 UI 全面重做**）：浮动小面板（标题「🔥 本页热点」）按「每小时浏览量」列出**当前页面**增长最快的推文，`🔥/🚀/🌱` 分档、带正文预览与速度值。速度 = 浏览量 ÷ 存在时长（**0.1h 下限**，新帖不再被砍速）；数据主通道为 API 截获（**v1.9.31 修复：引用推文/转推原文也会入库、浏览量更新不再被去重拦截**，长下拉后榜上条数完整）、辅以 DOM 兜底（analytics 链接 aria-label 读精确浏览量 + `time[datetime]` 读时间），推文 id 以 analytics 链接为准（修复引用卡串号）；刷新节奏（滚动 250ms 节流 + 每 2s 兜底）；数字格式（`16.3k/h`）。**点任意一行滚动到该推文并画一条橙色连线**（infinite-canvas 风格，跟随滚动实时重算；再点一次、点空白处或按 Esc 取消），标题栏出现 **↺ 返回之前的滚动位置** 按钮（只记跳转前第一个位置，点按平滑滚回并清连线）；推文被虚拟列表回收时按采集时记忆的页面坐标滚回并最多等 12s 重新连线。**标题栏可按住自由拖动**（⋮⋮ 握把 + › 贴边开关 + 标题 + ↺ 返回 + ⚙ 设置 + ✕ 关闭），拖到屏幕边缘（面板距边 ≤14px 或指针贴边 8px）才贴边收起成 34px 小条（悬停时沿该边滑入展开、位置必然盖住指针，点过面板转为固定展开，点面板外收回），位置与贴边状态跨页记忆。标题栏 **⚙ 设置面板**：显示条数（3~20）、生效范围（首页/列表/个人主页/推文详情页）、贴边隐藏开关、显示列（排名/等级图标/用户名/推文预览/浏览量/流速，弹窗里可拖拽排序），改动自动保存立即生效。**面板可拉伸**（v1.9.31：右缘 3×28 竖条 + 底缘 28×3 横条手柄在面板内，悬停浮橙；左/上保留隐形热区），列表高度恒定（条目少时面板不缩水），尺寸跨页记忆。**面板视觉**：暖沙奶油底 `#fffcf6`、14px 圆角、暖棕描边与字色、24px 密排行高（v1.9.25）。设置页四角位置仍在（拖动后以拖动位置为准，重新选四角会清除拖动记忆）。回复/发帖弹窗打开时 X 会临时把地址改成 `/compose/post` 等浮层路由，面板沿用底层页面类型继续显示（v1.9.27）。列表滚动条 5px 常显。只统计已加载到当前页面的推文，不发额外请求。**现行形态注**：本榜已并入「今日活跃 + 本页热点」整合面板的热点页签（见上方整合面板条与功能总览），拖动/贴边/拉伸/关闭归整合外壳，生效范围、最低浏览量门槛、定时刷新等在整合面板设置里；本段其余为该榜自身排序与交互口径
+- **X 榜单（全站热点，v1.9.52）**：在 X **右栏**加一个独立的「📊 X 榜单」组件，三个页签 —— **话题榜**（AI 聚类出的中文热门话题，点 `+` 展开可看代表推文与标签）、**增速榜**（按 `浏览/h` 排）、**热贴榜**（按总浏览量排）。后两榜支持 **分类**（全部 / AI / 财经 / 创作者）与 **时间窗**（3/6/12/24 小时）筛选，点任意一行在新标签打开原帖；顶部显示更新时间与模型，可一键刷新或收起，配色自动跟随 X 明暗主题。**与上面的「本页热门排行榜」是两个东西**：那个只排当前页面已加载的推文、纯本地零请求；这个是全站热点，数据来自第三方公开只读榜单 —— 默认取 GitHub 上 `ai-catcher/ai-data-server` 的 `feed_complete.json`（AI 汇总），可切到 `xbangdan.com` 的 `words/` 页面 + `hot.json`（官网原始榜）。扩展只发 **GET 拉取**，不带 Cookie、不上传任何本机数据、**不向 X 多发一个请求、不接 X API**；后台 10 分钟缓存，失败自动回退本地副本并显示「缓存」。设置页「排行榜 → X 榜单」可开关、切来源、清空缓存，弹窗「整合面板」页签顶部也有快捷开关。**榜单内容由第三方维护，可能延迟或临时不可用；关闭开关后组件立即移除且不再发起任何请求。** 实现上用独立的 `x-rank-parse.js`（纯函数归一化 + 链接白名单）与 `x-rank.js`（Shadow DOM 组件），不改动 `content.js` 的已验证链路
 - **🌍 海外英文榜（v1.9.53）**：X 榜单新增第四页签「🌍 海外榜」，数据取自 `xbangdan.com/global/`（与官网原始榜同域名，**不新增站点授权**）。该页内嵌海外热推（v1.9.53 时实测 755 条、其中约 377 条英文，第三方页面内容会随时间变化），每条带英文原文 + 中文机翻、浏览量、点赞与分类；支持 12 类筛选和浏览 / 点赞 / 最新排序。默认只显示英文，设置页可关闭「仅显示英文推文」看日语、西语等其他语种，也可关闭中文机翻。页面约 1 MB，**只在切到该页签时才拉取**（10 分钟缓存 + 失败回退），中文三榜完全不受影响。切换「启用 X 榜单」后会立刻刷新已打开的 X 页面，开关旁直接显示当前生效状态。
 - **页签图标统一（v1.9.54）**：四个页签统一为「图标 + 名称」——💬 话题榜 / 📈 增速榜 / 🔥 热贴榜 / 🌍 海外榜。图标用独立 span 控制字号与字重，页签字号与左右内边距同步收窄，窄右栏不换行；第四页签由「海外」改名为「海外榜」。纯 UI 改动，数据源、缓存策略与站点权限均不变。
 - **快捷弹窗**（v1.9.24 起，v1.9.28 并为四个页签，**v1.9.47 把「过滤」调到首位、与「互关标记」互换位置，v1.9.48 把「只看未关注」提到「过滤」页签最顶部，v1.9.49 把「全部设置」入口移到弹窗右上角（「关于」页签上方），v1.9.50 页脚版权可点击跳转 X 主页，v1.9.51 起「更新说明」只展开最近 3 版、完整历史见 `CHANGELOG.md`**）：点工具栏图标即弹，页签通过 `data-tab` 关联面板、顺序可调，上次打开的页签会被记住——
   - **过滤**：**只看未关注** 一键开关（v1.9.48 起置于本页签最顶部）+ 流速过滤完整设置（**短推 / 长文** 子页签 × 速率阈值 + 总浏览量阈值、四个作用域、恢复默认）+ 内容屏蔽（宽松/标准/严格、我关注的人豁免、白名单/黑名单、自定义规则增删，正则先校验）+ 广告过滤
-  - **流速榜**：**v1.9.52 起顶部新增「X 榜单 · 全站热点」快捷卡片**（右栏组件开关 + 榜单来源切换）+「徽章阈值与样式」卡片（档位图例框、飙升/爆款阈值、徽章样式、重置/保存）+「流速榜详情」卡片（开关、显示前 N 条、**显示列拖拽排序 + 勾选**、贴边隐藏、重置流速榜位置）
+  - **整合面板**：**v1.9.52 起顶部新增「X 榜单 · 全站热点」快捷卡片**（右栏组件开关 + 榜单来源切换）+「徽章阈值与样式」卡片（档位图例框、飙升/爆款阈值、徽章样式、重置/保存）+「整合面板」卡片（今日活跃/本页热点两页签开关、默认打开页签、显示前 N 条、**显示列拖拽排序 + 勾选**、生效范围、热点最低浏览量门槛、配色/透明度/密度、发帖回复自动收起、快捷键录制、热点定时刷新、贴边隐藏、重置整合面板位置，与设置页口径一致）
   - **互关标记**：标记位置、七种关系的开关与配色
   - **关于**：弹窗主题（浅色 / 深色）、附加功能开关（关系梳理 / 书签文件夹菜单 / 粘贴长文保留排版 / 显示书签数 / 回车发送回复 / 转发到微博）、更新说明、版本号
 
@@ -288,12 +290,19 @@
 - **分享高光**：收益分享海报与文案里自动带高光句，按本地日数据算近 7/14/30/3 天曝光或认证曝光增长；无完整窗口不编数。海报模板现保留 shock + flex 两套。
 - **通知升级**：通知页的通知流速徽章、父帖摘要、通知人物卡（粉丝在前）与四类提醒开关（数据变化/回复守护/版本更新等，工作台提醒设置里逐项开关）；人物卡的隐藏/屏蔽等菜单只聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成，不读取私信。帖子追踪的服务端账本与达标邮件未上线、诚实降级，不计入已解锁权益。
 
+## 老帖新互动 / 追踪本地趋势（0.1.45 选择性对齐，v1.9.283）
+
+- **老帖新互动提醒**：免费本地功能。仅在本机按账号保存近 7 天互动事件（帖子 id、互动者 id、类型、时间，上限 3000 条）与已引用/已展示标记，提醒你早前帖子收到新互动；不外传、不接原版服务端。
+- **帖子追踪本地趋势**：追踪计数采样点与趋势图仅存本机；收藏数不随追踪请求上送。帖子追踪服务端账本与达标邮件仍未上线、诚实降级，不计入已解锁权益。
+- **热点卡浏览量徽章**：本页热点卡片带浏览量徽章，与流速口径同源（页面已加载响应），不发额外请求。
+- 不跟随/待拍板：每日限流检测（visibility）、mini-metrics 自定义指标、发布后自动追踪、Studio IA 重构；已删模块不恢复。
+
 ## 数据与隐私
 
 - 数据主要保存在浏览器本地（`chrome.storage.local`，另有少量页面 localStorage 偏好与 queryId 缓存，卸载扩展不一定清除后者）。**网络请求按默认状态分三组（与 STORE.md、docs/privacy.html 同一口径）**：
-- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET 通知 All+Mentions 双路接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）；版本更新检查（每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号，不带 Cookie、不含账号与本机数据，无独立开关）。
-- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话并向 grok.com 查询额度、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿、深度解读的原帖与引用评论、粉丝洞察选题的新粉分类计数与公开简介样本等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开 service.weibo.com 官方分享弹窗，正文发往微博、首图以 pbs.twimg.com 公开直链经 pic= 传递，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；通知父帖上下文为本地渲染，不发请求。
-- **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对时除版本检查 GET、以及你手动触发的帖子追踪/Pro 云端功能请求外零请求）。
+- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET 通知 All+Mentions 双路接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；作者主页洞察（打开作者主页时带登录态只读拉取该作者近期帖子，通道同对标拉取，本地计算近 30 天表现、5 分钟内存缓存不落盘，可在设置关闭；点「与我相关」时把候选帖与本人近期帖/简介发往你配置的 AI 接口 BYOK）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）；版本更新检查（每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号，不带 Cookie、不含账号与本机数据，无独立开关）。
+- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话，并自动向 grok.com 查询周额度（打开 AI 面板、切到 Grok 或生成成功后触发，自动查询 60 秒节流、手动刷新 5 秒节流；先带 X 登录态向 x.com 取 Grok 令牌，再向 grok.com 额度接口发送该令牌，结果存本机）、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿、深度解读的原帖与引用评论、粉丝洞察选题的新粉分类计数与公开简介样本等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；一键全部点赞（你点击后带登录态向 X 同源 GraphQL POST FavoriteTweet 逐条点赞当前帖评论，可暂停）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开 service.weibo.com 官方分享弹窗，正文发往微博、首图以 pbs.twimg.com 公开直链经 pic= 传递，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；限流检测（点「限流检测」或开启每日自动检测后到期时，带登录态向 X 搜索建议与最新搜索接口查询本人账号，回复可见性与排序本地不判定，结果与近 30 天记录只存本机、不发往服务端，邮件提醒不可用）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；通知父帖上下文为本地渲染，不发请求；Pro 自动云同步（开通 Pro 后，对标库、风格卡、persona 与引擎/语言/时区偏好在改动后约 4 秒自动 PUT 到 xhelper.pages.dev 的 /api/pro/sync，许可密钥作 Authorization 鉴权，服务端未上线时请求失败降级、本地数据不受影响；未开通 Pro 不发送）；会员中心（打开时向 xhelper.pages.dev 查询 Pro 状态/额度与官方分身包目录，许可密钥作 Authorization 鉴权，未开通时只拉公开预览目录，服务端未上线时失败降级）；老帖新互动事件与帖子追踪趋势采样仅存本机，不发请求；twimg 媒体加载（面板、通知卡、设置页等界面显示头像、帖子配图与视频封面时，浏览器直接向 pbs.twimg.com / abs.twimg.com 加载图片，对方能看到 IP 等常规请求信息，多数图片带 no-referrer、不附带本机数据；手动选图配草稿/生成分享海报时还会把所选 twimg 图片取到本机处理）。
+- **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对且未开通 Pro 时除版本检查 GET、以及你手动触发的帖子追踪/Pro 云端功能请求外零请求；开通 Pro 后改动约 4 秒自动云同步）。
 - 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 2.5–4.5 秒、可停止），不点不发；「一键发布」同理需你点击。
 - 会话口径：上述同源请求仅在内存中读取页面会话的 ct0 与请求认证头并复用页面自己的请求模板；不落盘、不发送给 X 以外任何方。无遥测、无第三方 SDK、无开发者远程代码（签名需在页面 MAIN world 加载 X 自身第一方模块 abs.twimg.com/x-web/*startup-dynamic-*.js 计算 x-client-transaction-id，与页面自身加载同源，不加载开发者托管代码）。
 - 官网购买页：点购买时打开 xhelper.yoxp.com（仅带 plan 参数打开页面），购买通道以官网为准；扩展不向该页发送账号或本机数据。
@@ -359,6 +368,7 @@ src/
   author-card-format.js
   author-card.js
   author-insights.js
+  author-profile-insights.js
   background.js
   benchmarks-core.js
   benchmarks-ui.js
@@ -489,6 +499,11 @@ tests/
   test_align_0138_quote.js
   test_align_0138_round10_b.js
   test_align_0140_assessment.js
+  test_align_0142_round16.js
+  test_align_0142_round17a.js
+  test_align_0145_round19a.js
+  test_align_0145_round20a.js
+  test_align_0146_round27a.js
   test_article_image_caption.js
   test_article_import_code_block.js
   test_article_import_panel_collapse.js
@@ -510,9 +525,11 @@ tests/
   test_bm_drawer_align.js
   test_broom_flight_align.js
   test_c_reference_recent_wiring.js
+  test_cache_poison_round14c.js
   test_cbatch_core.js
   test_cbatch_studio_share.js
   test_cbatch_ui.js
+  test_clipboard_drag_round16c.js
   test_composer_icons_row.js
   test_copilot_blue_quote_align.js
   test_creator_card_removed.js
@@ -522,6 +539,8 @@ tests/
   test_e_since_payout_align.js
   test_earnings_eye_toggle.js
   test_expo_card_align.js
+  test_export_integrity_round15c.js
+  test_export_poster_boundary_round.js
   test_exposure_poster_followers_align.js
   test_followers_head_trend_merge.js
   test_formula_stats_line.js
@@ -533,18 +552,29 @@ tests/
   test_hot_peek_align.js
   test_hot_radar_visible_fallback.js
   test_hot_row_btn_align.js
+  test_hot_term_quality.js
   test_hot_velocity_pool.js
   test_i18n_coverage_audit.js
   test_inline_reply_align.js
   test_layout_tip_src_hidden.js
   test_like_all_cupid_align.js
+  test_live_follower_top.js
+  test_media_round16b.js
+  test_mini_grip_hover.js
   test_monetization_config.js
+  test_net_round17b.js
   test_notif_reply_scroll_overlap.js
+  test_numparse_round14b.js
   test_options_esc_scope.js
   test_options_group_nesting.js
+  test_panel_a11y_round13c.js
   test_panel_consistency_r11c.js
+  test_panel_data_round13b.js
+  test_panel_grip_hover.js
   test_panel_merge.js
+  test_panel_route_account_round13d.js
   test_panel_route_align.js
+  test_panel_scroll_zoom_round14d.js
   test_panel_section_separation.js
   test_panel_settings.js
   test_patrol_auto_peek.js
@@ -560,6 +590,47 @@ tests/
   test_r10_e_clock_tz.js
   test_r10_f_ai_menu_first_click.js
   test_r11_d_panel_leaks.js
+  test_r18b_permissions.js
+  test_r18c_b_diag_tpl_redact.js
+  test_r18c_privacy_disclosure.js
+  test_r18c_probe_redaction.js
+  test_r19c_error_keyboard.js
+  test_r20b_i18n.js
+  test_r22a_hotpeek_set_regress.js
+  test_r22b_account_isolation.js
+  test_r23a_regression.js
+  test_r23d_profile_insights.js
+  test_r23f_visibility.js
+  test_r24a_visibility_header.js
+  test_r24c_insights_visibility.js
+  test_r24d_motion_interrupt_ai_recovery.js
+  test_r24e_workbench_foot_align.js
+  test_r25a_visibility_header_foot.js
+  test_r25b_hotkey_archive_export.js
+  test_r26a_regression.js
+  test_r26b_popup_settings_sync.js
+  test_r27b_regression.js
+  test_r27c_article_import_md.js
+  test_r28b_regression.js
+  test_r28c_qr_scannability.js
+  test_r29b_workbench_data.js
+  test_r29c_error_recovery.js
+  test_r31b_poster_share.js
+  test_r31c_notification_patrol.js
+  test_r32a_hot_term_poster.js
+  test_r32b_translate.js
+  test_r33c_bookmark_folders.js
+  test_r34b_scroll_bookmark.js
+  test_r35b_scroll_bookmark.js
+  test_r35c_onboarding.js
+  test_r36b_regression.js
+  test_r36c_analytics_range.js
+  test_r37b_i18n_slim_regression.js
+  test_r37c_paste_format.js
+  test_r38b_jank_regression.js
+  test_r38c_follower_lens.js
+  test_r54a_timers_observers_scroll.js
+  test_r54c_scroll_visual.js
   test_r8_c_malformed_data.js
   test_race_quota_round3.js
   test_rel_pos_default_avatar.js
@@ -582,10 +653,12 @@ tests/
   test_round18_css.js
   test_round18_d_workbench.js
   test_round18_settings.js
+  test_round18a_prompt_injection.js
   test_round19_content.js
   test_round19_core.js
   test_round19_d_workbench.js
   test_round19_settings.js
+  test_round19b_perf.js
   test_round20_a_css.js
   test_round20_b_core.js
   test_round20_c_content.js
@@ -597,11 +670,13 @@ tests/
   test_round22_c_content.js
   test_round22_d_panel.js
   test_round22_e_settings.js
+  test_round22d_risk_fragment.js
   test_round23_a_css.js
   test_round23_b_core.js
   test_round23_c_native_grok.js
   test_round23_d_panel.js
   test_round23_e_settings.js
+  test_round23_g_reply_all_bar_align.js
   test_round24_align.js
   test_round25_b_core.js
   test_round25_c_content.js
@@ -681,8 +756,15 @@ tests/
   test_round9_a_security.js
   test_round9_d_release_userpath.js
   test_screenshot_align_counts.js
+  test_scroll_degrade_r33b.js
+  test_scroll_jank_r29a.js
+  test_scroll_jank_r32d.js
+  test_scroll_jank_r42.js
+  test_scroll_jank_r54b.js
   test_security_audit_round2.js
+  test_set_reminders_align_0145.js
   test_settings_store_align.js
+  test_sort_dedupe_round15b.js
   test_source_rich_card.js
   test_spirit_menu_analysis.js
   test_sprite_entry_position.js
@@ -691,6 +773,7 @@ tests/
   test_sprite_hands_align.js
   test_sprite_panel_align.js
   test_sprite_panel_overflow.js
+  test_storage_corruption_round17c.js
   test_store_0_1_22_align.js
   test_store_0_1_24_align_batch1.js
   test_store_0_1_24_align_batch2.js
@@ -754,9 +837,12 @@ tests/
   test_store_0_1_26_align_round9_e_manifest_bg_settings_i18n.js
   test_store_0_1_29_align.js
   test_store_0_1_29_round2_part2.js
+  test_text_round16a.js
   test_timeline_pingpong_partial_scan.js
   test_timeline_scroll_jump.js
+  test_timeparse_round15a.js
   test_tooltip_black_bubble.js
+  test_tpl_icons_complete.js
   test_trend_insight_motion.js
   test_unpushed_refs_audit.js
   test_update_peek_align.js
@@ -965,6 +1051,7 @@ tests/
   test_v1_9_96_postexport.js
   test_v1_9_97_archive_backend.js
   test_v1_9_99_arc_section.js
+  test_workbench_collapse_motion.js
   test_writing_panel_align.js
   test_xguru021_align.js
   test_xguru021_gapfill.js
@@ -1058,8 +1145,6 @@ icons/
   icon32.png
   icon48.png
   loading-spirits.png
-  mood-flex.png
-  mood-shock.png
   tpl-surprise.png
 assets/
   banner.png
@@ -1093,7 +1178,7 @@ x-helper-plugin/
 ├── src/content.js           # 隔离世界：计数 / 徽章 / 面板 / AI / 爆帖灵感
 ├── src/archive-collect.js   # 原创推文归档收集
 ├── src/options.html|css|js  # 设置页（工作台风格）
-├── src/popup.html|css|js    # 快捷弹窗（四页签：过滤 / 流速榜 / 互关标记 / 关于）
+├── src/popup.html|css|js    # 快捷弹窗（四页签：过滤 / 整合面板 / 互关标记 / 关于）
 ├── src/settings.js          # 设置读写与归一化
 ├── src/background.js        # Service Worker：AI 代理
 ├── assets/banner.png        # README 顶图（1280x420）

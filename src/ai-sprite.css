@@ -193,3 +193,9 @@ html[data-xam-theme="dark"] .as-task.on:hover{background:#1a8cd8;color:#fff}
    此前无 focus 态 */
 .as-field textarea:focus{outline:none;border-color:var(--as-blue);box-shadow:0 0 0 2px rgba(29,155,240,.12)}
 .as-lang select:focus{outline:2px solid rgba(29,155,240,.15);border-color:var(--as-blue)}
+
+/* 第十六轮 A：超长无空格串（长 URL/哈希/无空格英文）不撑版——
+   overflow-wrap:anywhere 在根上继承全子树且压 min-content；
+   用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
+   RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
+.as-invite{overflow-wrap:anywhere}

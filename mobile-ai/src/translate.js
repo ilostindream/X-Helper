@@ -38,7 +38,7 @@
     if (typeof v.trEnabled === 'boolean') d.trEnabled = v.trEnabled;
     if (typeof v.trReplyBtn === 'boolean') d.trReplyBtn = v.trReplyBtn;
     if (v.trEngine === 'auto' || v.trEngine === 'builtin' || v.trEngine === 'ai') d.trEngine = v.trEngine;
-    if (LANG_NAME[v.trTarget]) d.trTarget = v.trTarget;
+    if (Object.prototype.hasOwnProperty.call(LANG_NAME, v.trTarget)) d.trTarget = v.trTarget; // 第三十二轮 B：'constructor' 等原型键不冒充语言
     return d;
   }
 
@@ -110,6 +110,16 @@
       .replace(/\u00a0/g, ' ').replace(/\s+/g, '');
   }
 
+  // 第三十二轮 B（同桌面端）：全文去空白哈希，'n' 前缀区分新旧记录。
+  // 此前只比 normSrc 前 400 字：多行长文 innerText/textContent 空白
+  // 占位不同使 400 字边界错位、自动回显误判失效，400 字后编辑也检不出。
+  function srcHash(t){const x=String(t==null?'':t).replace(/\u00a0/g,' ').replace(/\s+/g,'');let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))>>>0;return 'n'+h.toString(36)+':'+x.length;}
+  function srcMatches(rec, text) {
+    if (typeof rec.hash === 'string' && rec.hash.charAt(0) === 'n') return rec.hash === srcHash(text);
+    if (typeof rec.src === 'string') return normSrc(rec.src) === normSrc(text);
+    return !rec.hash;
+  }
+
   function cacheInvalidate(key) {
     if (!memCache.delete(key)) return;
     cacheDirty = true;                 // 覆盖写盘，避免刷新后旧译文从盘里复活
@@ -123,7 +133,7 @@
   function cacheHit(key, text, strict) {
     const rec = memCache.get(key);
     if (!rec || !rec.dst) return null;
-    if (typeof rec.src === 'string' && normSrc(rec.src) !== normSrc(text)) {
+    if (!srcMatches(rec, text)) {
       if (strict) cacheInvalidate(key);
       return null;
     }
@@ -135,8 +145,8 @@
     const key = wrap.getAttribute('data-tr-id') + '|' + ((s && s.trTarget) || 'zh-Hans');
     const rec = memCache.get(key);
     const body = wrap.querySelector('.xam-tr-body');
-    if (!rec || typeof rec.src !== 'string' || !body || body.style.display === 'none') return;
-    if (normSrc(rec.src) === normSrc(cheapText)) return;
+    if (!rec || (typeof rec.src !== 'string' && typeof rec.hash !== 'string') || !body || body.style.display === 'none') return;
+    if (srcMatches(rec, cheapText)) return; // 第三十二轮 B：与 cacheHit 同口径
     hideBody(wrap);
   }
 
@@ -174,13 +184,53 @@
   const RE_HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/;
   const RE_HAN = /[\u3400-\u9fff]/;
 
+  // 第三十二轮 B：按文字占比判定，不再「出现一个字符就定性」。此前英文
+  // 长推尾巴带一句「谢谢/ありがとう/감사합니다」就被判 zh/ja/ko：目标 ja
+  // 时 looksTarget 直接早退不译，目标 zh 时内置引擎源=目标报错、auto
+  // 跳过本地走 AI。少数派文字（拉丁字母 > 其 3 倍，或汉字 > 假名/谚文
+  // 2 倍——中文引用一句日文）不夺判定；短文本（人々/招待コード）占比
+  // 仍成立。拉丁语系靠停用词强信号识别法/德/西/葡/意：无重音符号的
+  // 法文此前被 looksTarget(en) 误判「已是英文」拒绝翻译。
+  const LATN_STOP = {
+    en: 'the and for you your with this that from have are was will would can all our out get has her his one day use man new now way may say too any is it in on to of we they be not but what when there if do does did just like more than then them these those over under about after before',
+    fr: 'le la les des une est dans que qui pour pas sur plus par au aux ce il ne se son sa ses nous vous ils elle merci beaucoup votre vos avec mais comme tout',
+    de: 'der die das und ist ein eine ich nicht es von zu den mit sich des auf fuer ist im dem nicht einen als auch es an werden aus er hat dass sie nach wird bei einer um am sind noch wie einem ueber einen so zum haben nur oder aber vor einer bis mehr durch man sein war ich vielen dank eure',
+    es: 'el la los las una unos unas es en y de que los del se las por un para con no una su al lo como mas pero sus le ya o este si porque esta muchas gracias todos vuestro',
+    pt: 'o a os as um uma uns umas e de do da dos das em no na nos nas por pelo pela para com sem que se como mais mas ao aos muito obrigado todos voce',
+    it: 'il lo la i gli le un uno una di a da in con su per tra fra che e non si piu anche come ma se ne ci mi ti vi grazie molto tutti vostro'
+  };
+  function latinLang(t) {
+    const words = String(t || '').toLowerCase().match(/[a-z\u00e0-\u00ff]+/g) || [];
+    if (words.length < 4) return 'en';
+    let best = 'en', bestN = 0, enN = 0;
+    for (const lang in LATN_STOP) {
+      const set = LATN_STOP[lang].split(' ');
+      let n = 0;
+      for (const w of words) if (set.indexOf(w) >= 0) n++;
+      if (lang === 'en') enN = n;
+      else if (n > bestN) { bestN = n; best = lang; }
+    }
+    // 强信号才改判：至少 4 个停用词命中且超过英文命中 2 倍，
+    // 英文夹一句外文问候不误判，内置引擎源语言不喂错。
+    return (bestN >= 4 && bestN > enN * 2) ? best : 'en';
+  }
   function detectLang(t) {
-    if (RE_KANA.test(t)) return 'ja';
-    if (RE_HANGUL.test(t)) return 'ko';
-    if (RE_HAN.test(t)) return 'zh';
-    if (/[\u0400-\u04ff]/.test(t)) return 'ru';
-    if (/[\u0600-\u06ff]/.test(t)) return 'ar';
-    return 'en';
+    const str = String(t || '');
+    const cnt = (re) => (str.match(re) || []).length;
+    const kana = cnt(/[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f\u3005]/g);
+    const hangul = cnt(/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/g);
+    const han = cnt(/[\u3400-\u9fff]/g);
+    const latn = cnt(/[A-Za-z\u00c0-\u00ff]/g);
+    if (kana && latn <= (kana + han) * 3 && han <= kana * 2) return 'ja';
+    if (hangul && latn <= (hangul + han) * 3 && han <= hangul * 2) return 'ko';
+    if (han && latn <= han * 3) return 'zh';
+    const cyr = cnt(/[\u0400-\u04ff]/g);
+    if (cyr && latn <= cyr * 3) return 'ru';
+    const arab = cnt(/[\u0600-\u06ff]/g);
+    if (arab && latn <= arab * 3) return 'ar';
+    const thai = cnt(/[\u0e00-\u0e7f]/g); // 原版 main.js textNeedsTranslationHint 非CJK文字集含泰文
+    if (thai && latn <= thai * 3) return 'th';
+    return latinLang(str);
   }
 
   function hasOnlyLatn(t) {
@@ -197,8 +247,9 @@
     }
     if (lang === 'ja') return detectLang(t) === 'ja';
     if (lang === 'ko') return detectLang(t) === 'ko';
-    // en 不复用 detectLang：法/德/西等拉丁字母语言会被它归为 en，反而误判「已是英文」。
-    return /^[\x00-\x7F\s]*$/.test(t) && /[A-Za-z]/.test(t);
+    // en：纯 ASCII + 含字母，且停用词强信号不是法/德/西等拉丁语系
+    // （第三十二轮 B；无重音符号的外文此前被误判「已是英文」）。
+    return /^[\x00-\x7F\s]*$/.test(t) && /[A-Za-z]/.test(t) && latinLang(t) === 'en';
   }
 
   /* ---------- 引擎 1：Chrome 内置 Translator API（安卓浏览器多半没有） ---------- */
@@ -299,8 +350,9 @@
       '只输出译文本身：不要解释、不要加引号、不要保留原文、不要输出“译文：”之类的标签。' +
       '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构。' +
       '不要输出任何思考过程或分析。';
-    // 输出预算按原文长度估算：上限 1200 / 下限 192
-    const budget = Math.min(1200, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
+    // 输出预算按原文长度估算：下限 192
+    // 第三十二轮 B：上限 1200→4096（同桌面端），长帖译文不再截断半句入缓存
+    const budget = Math.min(4096, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage(
@@ -463,7 +515,7 @@
     try {
       const out = await runEngine(text, target, (msg) => showNote(wrap, msg, 0));
       if (!out || !out.text) throw new Error('翻译结果为空');
-      const rec = { src: text.slice(0, 400), dst: out.text, by: out.by, ms: Date.now() - t0, ts: Date.now() };
+      const rec = { hash: srcHash(text), src: text.slice(0, 400), dst: out.text, by: out.by, ms: Date.now() - t0, ts: Date.now() };
       cachePut(key, rec);
       renderWrap(wrap, rec);
     } catch (e) {
@@ -599,7 +651,8 @@
     const t = String(text == null ? '' : text).trim();
     if (!t) return Promise.reject(new Error('内容为空'));
     // 中译英按钮等外部调用方只认这里的抛错：失效上下文在这里就换成中文指引
-    return runEngine(t, target || 'en', null).catch((e) => { throw friendlyErr(e); });
+    const tgt = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'].indexOf(target) >= 0 ? target : 'en'; // 第三十二轮 B：白名单，原型键不冒充语言
+    return runEngine(t, tgt, null).catch((e) => { throw friendlyErr(e); });
   }
 
   // 逐属性挂载，不整体覆盖 window：content.js 或后续模块可能持有别的全局引用

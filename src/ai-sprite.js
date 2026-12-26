@@ -8,6 +8,8 @@
   if (!C) return;
   const t = (s) => (typeof G.XAM.t === 'function' ? G.XAM.t(s) : s);
   const $ = (id) => document.getElementById(id);
+  // 第十六轮 C：统一复制通道（text-core copyText：拒绝降级 execCommand、空文本不覆盖剪贴板）
+  const copyTextShared = (txt) => { const T = G.XAM && G.XAM.Text; if (T && T.copyText) return T.copyText(txt); try { return navigator.clipboard.writeText(String(txt || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
   let activeTask = 'write';
   let busy = false;
   let lastFocus = null;
@@ -141,12 +143,23 @@
     if (!text) { setStatus(t('请先输入内容'), true); if (input) input.focus(); return; }
     busy = true;
     const run = $('asRun');
+    const runWasFocused = run && document.activeElement === run;
     if (run) run.disabled = true;
     setStatus(t('小精灵正在处理…'));
-    const p = C.buildPrompt(activeTask, text, ($('asLang') || {}).value, t);
-    const res = await callAI({ system: p.system, user: p.user, useStyle: true, maxTokens: 900 });
-    busy = false;
-    if (run) run.disabled = false;
+    let res;
+    try {
+      const p = C.buildPrompt(activeTask, text, ($('asLang') || {}).value, t);
+      res = await callAI({ system: p.system, user: p.user, useStyle: true, maxTokens: 900 });
+    } catch (e) {
+      res = { ok: false, error: t('生成失败，请检查 AI 接口配置') };
+    } finally {
+      // 第十九轮 C：抛错也恢复 busy/按钮/焦点，不卡死
+      busy = false;
+      if (run) {
+        run.disabled = false;
+        if (runWasFocused && (!document.activeElement || document.activeElement === document.body)) run.focus({ preventScroll: true });
+      }
+    }
     if (!res || !res.ok) {
       setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true);
       return;
@@ -158,16 +171,9 @@
   async function copyOutput() {
     const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(($('asOutput')||{}).value):(($('asOutput')||{}).value||'').trim());
     if (!text) { setStatus(t('还没有可复制的内容'), true); return; }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
-      else {
-        const ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select(); const okCopy = document.execCommand('copy'); ta.remove();
-        if (!okCopy) throw new Error('copy failed');
-      }
-      setStatus(t('已复制，可粘贴到 X 的编辑框；不会自动发送'));
-    } catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }
+    // 第十六轮 C：writeText 被拒也降级（此前只在 API 缺失时降级）
+    if (await copyTextShared(text)) setStatus(t('已复制，可粘贴到 X 的编辑框；不会自动发送'));
+    else setStatus(t('复制失败，请手动选中内容'), true);
   }
 
   function clearAll() {

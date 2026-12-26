@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
   "short_name": "__MSG_appShortName__",
-  "version": "1.9.282",
+  "version": "1.9.283",
   "default_locale": "zh_CN",
   "homepage_url": "https://xhelper.yoxp.com/",
   "action": {
@@ -39,7 +39,8 @@
     "https://xarticle.pages.dev/*",
     "https://*/*",
     "http://localhost/*",
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "http://[::1]/*"
   ],
   "background": {
     "service_worker": "src/background.js"
@@ -145,6 +146,8 @@
         "src/store/notification-people/actions.js",
         "src/store/notification-people/index.js",
         "src/store/notification-parent/velocity.js",
+        "src/store/notification-parent/resurface-rules.js",
+        "src/store/notification-parent/resurface.js",
         "src/store/notification-parent/index.js",
         "src/pro/post-tracking/media.js",
         "src/pro/post-tracking/notice.js",
@@ -155,6 +158,11 @@
         "src/pro/post-deep-read/share.js",
         "src/pro/post-deep-read/index.js",
         "src/store/follower-insights/index.js",
+        "src/author-profile-insights.js",
+        "src/store/visibility/text.js",
+        "src/store/visibility/panel.js",
+        "src/pro/visibility/settings.js",
+        "src/store/visibility/index.js",
         "src/workbench.js"
       ],
       "css": [
@@ -222,16 +230,12 @@
     {
       "resources": [
         "src/x-rank.css",
-        "icons/icon32.png",
-        "icons/icon48.png",
         "icons/icon128.png",
-        "icons/mood-flex.png",
-        "icons/mood-shock.png",
         "src/assets/ai-wizard.svg",
         "src/pro/post-tracking/goal-spirits.webp",
         "icons/tpl-surprise.png",
-        "icons/draft-spirits.png",
-        "icons/loading-spirits.png"
+   "icons/loading-spirits.png",
+   "icons/draft-spirits.png"
       ],
       "matches": [
         "https://x.com/*",

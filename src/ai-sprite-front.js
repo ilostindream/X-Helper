@@ -12,6 +12,10 @@
   const C = G.XAM.aiSpriteCore;
   if (!C || G.__xamAiSpriteFront) return;
   G.__xamAiSpriteFront = true;
+  // 第十六轮 C：统一复制通道（text-core copyText：拒绝降级 execCommand、空文本不覆盖剪贴板）
+  const copyTextShared = (txt) => { const T = window.XAM && window.XAM.Text; if (T && T.copyText) return T.copyText(txt); try { return navigator.clipboard.writeText(String(txt || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
+  // 第十六轮 A：头像首字按字素簇取，emoji 开头昵称 slice(0,1) 劈代理对成 �
+  const firstG = (v) => (window.XAM && window.XAM.Text && window.XAM.Text.firstGrapheme) ? window.XAM.Text.firstGrapheme(v) : (Array.from(String(v || ''))[0] || '');
 
   const STATE_KEY = 'xam_ai_sprite_state_v1';
   const SETTINGS_KEY = 'xam_settings_v1';
@@ -166,6 +170,7 @@
   // 账号隔离（缺陷#11）：persona/draftCache/免打扰/任务风格按 handle 分账，
   // flat 字段保留当前账号镜像兼容旧读法；旧全局数据首次归到当前账号。
   let stateByAccount = {};
+  const plainSprite = (v) => !!v && typeof v === 'object' && !Array.isArray(v); // 第十七轮 C 存储损坏恢复
   function saveState(cb) {
     try {
       const acct = selfHandle || '_';
@@ -177,10 +182,11 @@
           if (cb) cb(false, String(chrome.runtime.lastError.message || chrome.runtime.lastError));
           return;
         }
-        const disk = (r && r[STATE_KEY]) || {};
+        const disk = plainSprite(r && r[STATE_KEY]) ? r[STATE_KEY] : {};
         let merged = Object.assign({},
-          (disk.byAccount && typeof disk.byAccount === 'object') ? disk.byAccount : {},
+          plainSprite(disk.byAccount) ? disk.byAccount : {},
           stateByAccount);
+        for (const k of Object.keys(merged)) if (!plainSprite(merged[k])) delete merged[k]; // 第十七轮 C：坏分账只丢坏的
         // 第七轮 B 存储增长：精灵分账封顶 20 账号（同 copilot LRU 20 口径；
         // 当前账号刷新到末尾必留，余按键序淘汰最旧）
         if (acct in merged) { const curAcctState = merged[acct]; delete merged[acct]; merged[acct] = curAcctState; }
@@ -203,8 +209,8 @@
       chrome.storage.local.get([STATE_KEY, 'xam_data_v1', 'xam_ai_cfg_v1', 'xam_account_profile_v1'], (r) => {
         // 读失败保留内存态，禁止按空状态重置后整包覆盖存量
         if (!(chrome.runtime && chrome.runtime.lastError)) {
-          const saved = (r && r[STATE_KEY]) || {};
-          const data = (r && r.xam_data_v1) || {};
+          const saved = plainSprite(r && r[STATE_KEY]) ? r[STATE_KEY] : {};
+          const data = plainSprite(r && r.xam_data_v1) ? r.xam_data_v1 : {};
           selfHandle = String(data.self || '').replace(/^@+/, '').toLowerCase();
           // 原版传 acct.displayName（main.js myDisplayName）；咱们等价来源：
           // authors[self].name（buildAccount 同源），缺失时账号资料快照
@@ -217,7 +223,8 @@
           const authorName = String(meAuthor.name || '').trim();
           selfDisplayName = (authorName && authorName.toLowerCase() !== selfHandle) ? authorName
             : (snapName && snapName.toLowerCase() !== selfHandle) ? snapName : '';
-          stateByAccount = (saved.byAccount && typeof saved.byAccount === 'object') ? saved.byAccount : {};
+          stateByAccount = plainSprite(saved.byAccount) ? saved.byAccount : {};
+          for (const k of Object.keys(stateByAccount)) if (!plainSprite(stateByAccount[k])) delete stateByAccount[k];
           const acct = selfHandle || '_';
           // '_' 暂存账认领：handle 未识别时存的旧账，首次确认账号且该账号
           // 无分账时整账迁入，不再永久滞留 '_'（persona/draftCache 不丢）。
@@ -226,7 +233,7 @@
             delete stateByAccount._;
           }
           if (stateByAccount[acct]) state = stateByAccount[acct];
-          else if (saved.byAccount && typeof saved.byAccount === 'object') {
+          else if (plainSprite(saved.byAccount)) {
             // byAccount 已存在：flat 是上一账号镜像，新账号空账起步不继承
             state = {};
             stateByAccount[acct] = state;
@@ -242,7 +249,7 @@
           if (state.persona == null && !state.personaCleared && notes) {
             state.persona = C.normalizePersona(notes);
           }
-          draftCache = (state.draftCache && typeof state.draftCache === 'object') ? state.draftCache : {};
+          draftCache = plainSprite(state.draftCache) ? state.draftCache : {};
           refreshBlueState();
           if (state.activeTask) activeTask = C.normalizeTask(state.activeTask);
           const savedStyle = activeTask === 'reply' ? state.activeStyleReply : state.activeStylePost;
@@ -268,7 +275,7 @@
       chrome.storage.local.get(SETTINGS_KEY, (r) => {
         const getErr = chrome.runtime && chrome.runtime.lastError;
         if (getErr) { if (cb) cb(null, String(getErr.message || getErr)); return; } // 读失败禁止整包写回
-        const next = Object.assign({}, (r && r[SETTINGS_KEY]) || {}, patch);
+        const next = Object.assign({}, plainSprite(r && r[SETTINGS_KEY]) ? r[SETTINGS_KEY] : {}, plainSprite(patch) ? patch : {}); // 第十七轮 C：盘上设置畸形不下标键写回
         chrome.storage.local.set({ [SETTINGS_KEY]: next }, () => {
           const setErr = chrome.runtime && chrome.runtime.lastError;
           if (cb) cb(setErr ? null : next, setErr ? String(setErr.message || setErr) : null);
@@ -304,7 +311,7 @@
     const r = card.getBoundingClientRect();
     return r.width >= 40 && r.height >= 40 ? r : null;
   }
-  let entryTimer = 0;
+  let entryTimer = 0, entryScrollRaf = 0;
   let spriteLastPath = location.pathname;
   function syncEntry(ev) {
     if (ev && ev.isTrusted === false) return; // 合成 scroll/resize 不关写作面板/不藏引用气泡（路由消息/700ms 轮询无参调用不受影响）
@@ -328,9 +335,11 @@
     }
     if (!root || root.hidden) return;
     const peek = $('xfPeek'), quote = $('xfQuote'), panel = $('xfPanel');
+    // r42/r54a 气泡全隐早退，不读 workbenchRect；路由已在上方处理
+    if ((!quote || quote.hidden) && (!peek || peek.hidden)) return;
     const wr = workbenchRect();
     const panelOpen = !!(panel && !panel.hidden);
-    if (peek) {
+    if (peek && !peek.hidden) {
       // 原版无面板外常驻入口精灵（copilot 靠发帖框/推文旁按钮打开，精灵只在
       // 气泡内 top:-44 探头）。257 的左侧常驻探头与原版不一致，永不常驻显示；
       // 元素保留作飞入动画的兜底锚点（hidden 时 openWriting 自动改走工作台精灵）。
@@ -348,7 +357,7 @@
     if (entryTimer) return;
     entryTimer = onTick800(syncEntry, 700); // 第十一轮 B：700ms 落 800ms 网格（路由消息即时同步仍在，轮询只兜底）
     window.addEventListener('resize', syncEntry);
-    window.addEventListener('scroll', syncEntry, true);
+    window.addEventListener('scroll', (ev) => { if (entryScrollRaf) return; entryScrollRaf = requestAnimationFrame(() => { entryScrollRaf = 0; syncEntry(ev); }); }, { capture: true, passive: true }); // 滚动卡顿修复：原每 scroll 事件 capture 同步跑 syncEntry（含 getBoundingClientRect 强制布局），改 passive+rAF 合并一帧一次
     // 商店版 main.js:3376 路由消息即时 handleRouteChange（copilot 收层
     // :3640-3644）：此前只靠 700ms 轮询感知，SPA 换页后写作面板最多滞留
     // 700ms 且 quote/composer 保留判定晚一拍；路由消息到即同步，轮询兜底。
@@ -380,7 +389,7 @@
           ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(avaUrl) + '" alt="" referrerpolicy="no-referrer"><i>✦</i></span>'
           : cv
             ? '<span class="xf-style-ic xf-style-ava fb">' + voicePortrait(cv.look, 26) + '<i>✦</i></span>'
-            : '<span class="xf-style-ic xf-style-ava fb">' + escapeHtml(String(curVoice().name || '?').slice(0, 1).toUpperCase()) + '<i>✦</i></span>';
+            : '<span class="xf-style-ic xf-style-ava fb">' + escapeHtml(firstG(curVoice().name || '?').toUpperCase()) + '<i>✦</i></span>';
       } else {
         const tpl = C.TPL_ICONS && C.TPL_ICONS[id];
         ic = tpl
@@ -506,7 +515,7 @@
     if (ava) {
       if (v.bench && /^https?:\/\//i.test(v.bench.avatar || '')) ava.innerHTML = '<img src="' + escapeHtml(v.bench.avatar) + '" alt="" referrerpolicy="no-referrer">';
       else if (v.custom) ava.innerHTML = voicePortrait(v.custom.look, 28);
-      else ava.innerHTML = '<span class="xf-cc-ava-fb">' + escapeHtml(String(v.name || '?').slice(0, 1).toUpperCase()) + '</span>';
+      else ava.innerHTML = '<span class="xf-cc-ava-fb">' + escapeHtml(firstG(v.name || '?').toUpperCase()) + '</span>';
     }
     card.hidden = v.kind === 'mine';
   }
@@ -585,7 +594,7 @@
         const on = benchVoice.mode === 'benchmark' && String(benchVoice.handle).toLowerCase() === String(b.handle).toLowerCase();
         const ava = /^https?:\/\//i.test(b.avatar || '')
           ? '<span class="xf-avatar"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"></span>'
-          : '<span class="xf-avatar bm"><i aria-hidden="true">' + escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) + '</i></span>';
+          : '<span class="xf-avatar bm"><i aria-hidden="true">' + escapeHtml(firstG(b.name || b.handle).toUpperCase()) + '</i></span>';
         return '<button type="button" class="xf-persona-ava' + (on ? ' on' : '') +
           '" data-xf-avatar="bm:' + escapeHtml(b.handle) + '" title="@' + escapeHtml(b.handle) + '" aria-pressed="' + on + '">' +
           chip(ava, b.name || b.handle, cached.has(String(b.handle).toLowerCase())) + '</button>';
@@ -694,8 +703,8 @@
     const name = String((o && (o.authorName || o.name)) || '').trim() || (handle ? '@' + handle : '');
     const ava = srcSafeUrl(o && (o.authorAvatar || o.avatar));
     return ava
-      ? '<img class="' + cls + '" data-initial="' + escapeHtml((name || handle || '?').slice(0, 1).toUpperCase()) + '" src="' + escapeHtml(ava) + '" alt="" referrerpolicy="no-referrer">'
-      : '<span class="' + cls + ' fb" aria-hidden="true">' + escapeHtml((name || handle || '?').slice(0, 1).toUpperCase()) + '</span>';
+      ? '<img class="' + cls + '" data-initial="' + escapeHtml(firstG(name || handle || '?').toUpperCase()) + '" src="' + escapeHtml(ava) + '" alt="" referrerpolicy="no-referrer">'
+      : '<span class="' + cls + ' fb" aria-hidden="true">' + escapeHtml(firstG(name || handle || '?').toUpperCase()) + '</span>';
   }
   function srcExpandBtn(text, threshold, lineThreshold) {
     const raw = String(text || '');
@@ -705,7 +714,8 @@
   function srcQuotedHtml(q) {
     if (!q || (!srcTextOf(q) && !srcMediaItems(q).length)) return '';
     const handle = srcHandleOf(q);
-    const name = String(q.authorName || q.name || '').trim() || (handle ? '@' + handle : '');
+    const rawName = String(q.authorName || q.name || '').trim();
+    const name = rawName && rawName.replace(/^@/, '').toLowerCase() !== handle.toLowerCase() ? rawName : ''; // 无昵称时不与 @handle 重复印两遍
     const url = srcSafeUrl(q.url) || (/^\d+$/.test(String(q.id || q.quotedStatusId || '')) ? 'https://x.com/i/status/' + (q.id || q.quotedStatusId) : '');
     const body = '<div class="xf-q-head"><span class="xf-q-tag">' + escapeHtml(t('引用')) + '</span>' + srcAvaHtml(q, 'xf-q-ava') +
       (name ? '<span class="xf-q-name">' + escapeHtml(name) + '</span>' : '') +
@@ -744,21 +754,23 @@
     const q = src || {};
     const text = srcTextOf(q);
     const handle = srcHandleOf(q);
-    const name = String(q.authorName || q.name || '').trim() || (handle ? '@' + handle : '');
+    const rawName = String(q.authorName || q.name || '').trim();
+    const name = rawName && rawName.replace(/^@/, '').toLowerCase() !== handle.toLowerCase() ? rawName : '';
     const url = srcSafeUrl(q.url) || srcSafeUrl((quotePublishTarget() || {}).quoteUrl) || '';
     const verified = (q.verified || q.authorVerified) ? SRC_VERIFIED_SVG : '';
     const bodyText = text
       ? '<div class="xf-src-copy"><div class="xf-q-origin-txt' + (srcExpanded ? ' is-expanded' : '') + '">' + escapeHtml(text) + '</div>' +
         srcExpandBtn(text, 95, 4) + '</div>'
       : '<div class="xf-q-origin-empty">' + escapeHtml(t('已识别引用原帖，点击「生成引用贴」即可开始')) + '</div>';
-    return '<div class="xf-quote-origin-card"><div class="xf-q-origin-head"><div class="xf-q-origin-l">' +
-      '<span class="xf-q-tag is-origin">' + escapeHtml(t('引用原帖')) + '</span>' +
+    const headInner = (q.isArticle ? '<span class="xf-src-art-badge">' + escapeHtml(t('长文')) + '</span>' : '') +
       ((name || handle) ? srcAvaHtml(q, 'xf-q-ava') : '') +
       (name ? '<span class="xf-q-name">' + escapeHtml(name) + '</span>' + verified : '') +
-      (handle ? '<span class="xf-q-handle">@' + escapeHtml(handle) + '</span>' : '') +
-      (q.isArticle ? '<span class="xf-src-art-badge">' + escapeHtml(t('长文')) + '</span>' : '') + '</div>' +
-      (url ? '<a class="xf-src-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(t('原帖 ↗')) + '</a>' : '') +
-      '</div><div class="xf-q-origin-body"><div class="xf-q-origin-main">' + bodyText + '</div>' +
+      (handle ? '<span class="xf-q-handle">@' + escapeHtml(handle) + '</span>' : '');
+    const head = (headInner || url)
+      ? '<div class="xf-q-origin-head"><div class="xf-q-origin-l">' + headInner + '</div>' +
+        (url ? '<a class="xf-src-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(t('原帖 ↗')) + '</a>' : '') + '</div>'
+      : ''; // 去标签后无作者/无链接时不留空头行占位
+    return '<div class="xf-quote-origin-card">' + head + '<div class="xf-q-origin-body"><div class="xf-q-origin-main">' + bodyText + '</div>' +
       srcMediaHtml(q) + '</div>' + srcStatsHtml(q) + '</div>';
   }
   // 回复模式父帖 rail（原版 view.js:5292-5302）
@@ -1207,7 +1219,7 @@
       pager.querySelector('span').textContent = index + ' / ' + rail.childElementCount;
       pager.firstElementChild.disabled = rail.scrollLeft < 1;
       pager.lastElementChild.disabled = end;
-    }, true);
+    }, { capture: true, passive: true });
     root.addEventListener('click', (ev) => {
       if (ev.isTrusted === false) return; // 商店版 gallery.js:168 图块 click 在 shadow 内，咱们 light DOM：合成 click 不开灯箱/不翻页
       const tile = ev.target.closest && ev.target.closest(GAL_TILE);
@@ -1350,7 +1362,7 @@
   function refreshAiBar() {
     try {
       chrome.storage.local.get(['xam_settings_v1', 'xam_ai_cfg_v1'], (r) => {
-        if (r && r.xam_settings_v1) settings = Object.assign({}, settings, r.xam_settings_v1);
+        if (plainSprite(r && r.xam_settings_v1)) settings = Object.assign({}, settings, r.xam_settings_v1);
         aiCfgModel = String((r && r.xam_ai_cfg_v1 && r.xam_ai_cfg_v1.model) || '');
         renderAiBar();
         renderPhotoRail(); // 引擎设置异步到位后找图入口门控刷新
@@ -1554,25 +1566,35 @@
       panel.style.right = '16px'; panel.style.bottom = '16px';
     }
   }
-  let followTimer = 0;
+  let followTimer = 0, followLastAt = 0;
   function scheduleFollow(ev) {
     if (ev && ev.isTrusted === false) return; // 合成 scroll/resize 不触发面板跟随过渡/重定位（Mutation/ResizeObserver 回调参数无 isTrusted，不受影响）
-    // 原版机制：主面板拖动中写作面板不动，移动到位（静默 180ms）后
-    // 才平滑跟过来贴左侧，非逐帧实时跟随。
-    if (followTimer) clearTimeout(followTimer);
-    followTimer = setTimeout(() => {
-      followTimer = 0;
-      const panel = $('xfPanel');
-      if (panel && !reducedMotion()) {
-        panel.style.transition = 'left .38s cubic-bezier(.22,.8,.24,1),top .38s cubic-bezier(.22,.8,.24,1),right .38s ease,bottom .38s ease';
-        setTimeout(() => { panel.style.transition = ''; }, 420);
-      }
-      placeBesideWorkbench();
-    }, 180);
+    // 原版机制：静默 180ms 后跟随；r54a 截止模式只写时间戳
+    followLastAt = Date.now();
+    if (followTimer) return;
+    const arm = () => {
+      followTimer = setTimeout(() => {
+        const remain = 180 - (Date.now() - followLastAt);
+        if (remain > 0) { arm(); return; }
+        followTimer = 0;
+        const panel = $('xfPanel');
+        if (panel && !reducedMotion()) {
+          panel.style.transition = 'left .38s cubic-bezier(.22,.8,.24,1),top .38s cubic-bezier(.22,.8,.24,1),right .38s ease,bottom .38s ease';
+          setTimeout(() => { panel.style.transition = ''; }, 420);
+        }
+        placeBesideWorkbench();
+      }, Math.max(0, 180 - (Date.now() - followLastAt)));
+    };
+    arm();
   }
+  let followBoundCard = null, followBoundPanel = null, followBoundWb = null;
   function bindFollowCard(wb) {
-    if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
     const card = wb && wb.querySelector('.xwb-card');
+    const panel0 = $('xfPanel');
+    if (card && card === followBoundCard && panel0 === followBoundPanel && wb === followBoundWb
+        && (followCardObs || followResizeObs)) return;
+    followBoundCard = card; followBoundPanel = panel0; followBoundWb = wb;
+    if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
     if (card && typeof MutationObserver === 'function') {
       followCardObs = new MutationObserver(scheduleFollow);
       followCardObs.observe(card, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
@@ -1600,7 +1622,7 @@
       bindFollowCard(wb);
     }
     window.addEventListener('resize', scheduleFollow);
-    window.addEventListener('scroll', scheduleFollow, true);
+    window.addEventListener('scroll', scheduleFollow, { capture: true, passive: true }); // passive 防滚动阻塞
     scheduleFollow();
   }
   function stopFollow() {
@@ -1608,6 +1630,7 @@
     if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
     if (followResizeObs) { followResizeObs.disconnect(); followResizeObs = null; }
     followWb = null;
+    followBoundCard = null; followBoundPanel = null; followBoundWb = null;
     window.removeEventListener('resize', scheduleFollow);
     window.removeEventListener('scroll', scheduleFollow, true);
     if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
@@ -1862,7 +1885,8 @@
     // Math.round；优先调 workbench-core ago 等价实现，未加载时同口径兜底。
     const WC = G.XAM && G.XAM.WorkbenchCore;
     if (WC && WC.ago) return WC.ago(ts, Date.now(), uiLang());
-    const s = Math.max(0, (Date.now() - (Number(ts) || 0)) / 1000);
+    const t0 = Number(ts) >= 1e9 && Number(ts) < 1e11 ? Number(ts) * 1000 : Number(ts) || 0; // 第十五轮 A：秒级漂移
+    const s = Math.max(0, (Date.now() - t0) / 1000);
     if (!ts || s < 90) return t('刚刚');
     if (s < 3600) return Math.round(s / 60) + t(' 分钟前');
     if (s < 86400) return Math.round(s / 3600) + t(' 小时前');
@@ -2073,7 +2097,7 @@
       styleBusy = false;
       if (!res || !res.ok || !String(res.text || '').trim()) { refreshBenchInfo(); setStatus((res && res.error) || L3('风格卡没生成出来：稍后重试，或先检查 AI 接口配置', 'Style card was not generated: retry later, or check the AI settings', 'スタイルカードを生成できませんでした。後で再試行するか AI 設定を確認してください'), true); return; } // 第九轮 D：带出真实原因
       if (BC && BC.saveBenchmarkStyleCard && benchState) {
-        BC.saveBenchmarkStyleCard(benchState, b.handle, String(res.text).trim().slice(0, 800));
+        BC.saveBenchmarkStyleCard(benchState, b.handle, BC.normalizeStyleCard ? BC.normalizeStyleCard(res.text, uiLang()) : String(res.text).trim().slice(0, 800)); // 第十八轮 A：风格卡落盘前归一清洗（此前裸存 AI 输出）
         BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('风格卡已生成') : t('对标数据保存失败') + ': ' + (err || ''), !ok); });
       } else setStatus(t('风格卡已生成'));
     };
@@ -2362,7 +2386,7 @@
     const tc0 = $('xfTopicClear'); if (tc0) tc0.hidden = false;
     syncFoot();
     sourceCtx = null; srcExpanded = false;
-    syncSourceCard(text.replace(/\s+/g, ' ').slice(0, 160));
+    syncSourceCard((window.XAM && window.XAM.Text && window.XAM.Text.capGraphemes) ? window.XAM.Text.capGraphemes(text.replace(/\s+/g, ' '), 160) : [...text.replace(/\s+/g, ' ')].slice(0, 160).join('')); // 第十六轮 A：封顶不劈 emoji
     if (!silent) setStatus(t('已读取当前草稿'));
     return true;
   }
@@ -2440,6 +2464,9 @@
         selectAll();
         const dt = new DataTransfer();
         dt.setData('text/plain', text);
+        // 第十六轮 C：合成 paste 不经 inject 排版修复，多行补 text/html 防塌段落
+        const PF = window.XAM && window.XAM.PasteFormat;
+        if (PF && /\n/.test(text)) dt.setData('text/html', PF.toHtml(text));
         ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
       },
       () => { // 2) 全选后 beforeinput insertText
@@ -2495,13 +2522,21 @@
   function callAIStream(payload, onPartial) {
     return new Promise((resolve) => {
       let settled = false;
+      let gotPartial = false; // 已收到 partial = 生成已开始（可能已计费）
       const done = (res) => { if (!settled) { settled = true; resolve(res); } };
+      // 第十九轮 C：断开/超时后整单重发 callAI 会重复计费。已收到
+      // partial 时只报错请用户重试（重试与否由用户决定）；未收到任何
+      // partial 多为 SW 未接单，才走非流式兜底。
+      const fallback = () => {
+        if (gotPartial) done({ ok: false, error: L3('生成中断：连接已断开，未自动重试以免重复计费，请手动再试一次', 'Generation interrupted: connection lost. Not retried automatically to avoid double billing — please try again manually', '生成が中断しました：接続が切れたため、重複課金を避けて自動再試行していません。手動でもう一度お試しください') });
+        else callAI(payload).then(done);
+      };
       try {
         const port = chrome.runtime.connect({ name: 'xam_ai_stream' });
-        const guard = setTimeout(() => { try { port.disconnect(); } catch (e) {} callAI(payload).then(done); }, 200000);
+        const guard = setTimeout(() => { try { port.disconnect(); } catch (e) {} fallback(); }, 200000);
         port.onMessage.addListener((msg) => {
           if (!msg) return;
-          if (msg.type === 'partial') { if (onPartial) onPartial(String(msg.text || '')); return; }
+          if (msg.type === 'partial') { gotPartial = true; if (onPartial) onPartial(String(msg.text || '')); return; }
           if (msg.type === 'done') {
             clearTimeout(guard);
             try { port.disconnect(); } catch (e) {}
@@ -2511,7 +2546,7 @@
         });
         port.onDisconnect.addListener(() => {
           clearTimeout(guard);
-          if (!settled) callAI(payload).then(done);
+          if (!settled) fallback();
         });
         port.postMessage({ type: 'xam_ai', payload });
       } catch (e) {
@@ -2565,7 +2600,7 @@
     syncFoot();
   }
 
-  const escapeHtml = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const escapeHtml = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   function collectSelected() {
     const areas = document.querySelectorAll('[data-xf-draft]');
@@ -2699,7 +2734,15 @@
       if (drafts.length) renderDrafts();
       renderPhotoRail();
     };
-
+    // 第十九轮 C：主体任一 await/构建抛错都收尾 busy+loading，不卡死
+    // 在「生成中」；此前抛错后 busy 恒 true，面板再也生成不了。
+    try { await runInner(); } catch (e) {
+      if (seq === runSeq && busy) {
+        try { finishBusy('error'); } catch (e2) { busy = false; if (loading) loading.hidden = true; }
+        setStatus(L3('生成失败，请稍后重试', 'Generation failed, please retry', '生成に失敗しました。後で再試行してください'), true);
+      }
+    }
+    async function runInner() {
     // voice 与 template 两维度（缺陷#1）：选了分身就注入，与当前风格无关；
     // 无分身/无样本停止生成并明确报错（缺陷#2），不拿空样本硬生成。
     let voiceLines = '';
@@ -2836,7 +2879,9 @@
       }, WC0 && WC0.spaceChecklist));
       draftAngles = parsed.angles; draftReason = parsed.reason; unsupportedExp = !!parsed.unsupportedExperience;
     } else {
-      drafts = [String(res.text || '').trim()].filter(Boolean);
+      // 第十八轮 A：润色/翻译/总结/选题单输出此前裸进草稿区，统一 sanitizeDraft
+      drafts = [(window.XAM && window.XAM.Text && window.XAM.Text.sanitizeDraft
+        ? window.XAM.Text.sanitizeDraft(res.text) : String(res.text || '').trim())].filter(Boolean);
       draftAngles = []; draftReason = '';
     }
     if (!drafts.length) {
@@ -2863,6 +2908,7 @@
     setStatus(res.truncated || res.interrupted || incompleteDraft
       ? t('生成被截断/中断，以上为已收到部分，请核对后再用')
       : t('完成，内容可编辑；填入与发布都由你点击'));
+    }
   }
 
   // 一键发布/一键回复（遗漏#2，照原版 main.js:5357-5442 + share.js fillComposerText）：
@@ -3121,9 +3167,11 @@
       const copy = $('xfBdCopy');
       if (copy) copy.addEventListener('click', async (e) => {
         if (e.isTrusted === false) return; // 合成 click 不写剪贴板
-        const txt = ['[HOOK] ' + bd.hook, '[WHY] ' + bd.why, '[FORMULA] ' + bd.formula, '[REUSE] ' + bd.reuse].join('\n');
-        try { await navigator.clipboard.writeText(txt); setStatus(t('拆解已复制')); }
-        catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }
+        // 第十六轮 C：缺段不拼 '[HOOK] undefined' 进剪贴板
+        const txt = [['HOOK', bd.hook], ['WHY', bd.why], ['FORMULA', bd.formula], ['REUSE', bd.reuse]]
+          .filter(([, v]) => v).map(([k, v]) => '[' + k + '] ' + v).join('\n');
+        if (await copyTextShared(txt)) setStatus(t('拆解已复制'));
+        else setStatus(t('复制失败，请手动选中内容'), true);
       });
       const write = $('xfBdWrite');
       if (write) write.addEventListener('click', (e) => {
@@ -3146,7 +3194,14 @@
       (partial) => { if (seq === runSeq) renderBd(C.parseBreakdownResponse(partial), true); });
     if (seq !== runSeq) return;
     if (!res || !res.ok) {
-      box.innerHTML = '<div class="xf-bd-loading">' + escapeHtml((res && res.error) || L3('拆解失败，请稍后重试', 'Breakdown failed, please retry', '分解に失敗しました。後で再試行してください') /* 商店版 main.js:2182 */) + '</div>';
+      // 第十九轮 C：失败态补重试+关闭（此前只有文案，关闭钮被冲掉，
+      // 键盘用户无路可走）；按钮样式复用 xf-bd-acts，文案走三语词典。
+      box.innerHTML = '<div class="xf-bd-loading" role="status">' + escapeHtml((res && res.error) || L3('拆解失败，请稍后重试', 'Breakdown failed, please retry', '分解に失敗しました。後で再試行してください') /* 商店版 main.js:2182 */) + '</div>' +
+        '<div class="xf-bd-acts"><button type="button" id="xfBdRetry">' + t('重试') + '</button>' +
+        '<button type="button" id="xfBdClose2">' + t('关闭') + '</button></div>';
+      const retryBtn = $('xfBdRetry'), closeBtn2 = $('xfBdClose2');
+      if (retryBtn) retryBtn.addEventListener('click', (e) => { if (e.isTrusted === false) return; openBreakdown(breakdownCtx.source, breakdownCtx.insight, sourceEl); });
+      if (closeBtn2) closeBtn2.addEventListener('click', (e) => { if (e.isTrusted === false) return; box.hidden = true; });
       return;
     }
     const parsedBd = C.parseBreakdownResponse(res.text);
@@ -3165,16 +3220,9 @@
   async function copyResult() {
     const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
     if (!text) { setStatus(t('还没有可复制的内容'), true); return; }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
-      else {
-        const ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select(); const okCopy = document.execCommand('copy'); ta.remove();
-        if (!okCopy) throw new Error('copy failed');
-      }
-      setStatus(t('已复制，可粘贴到 X 的编辑框；不会自动发送'));
-    } catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }
+    // 第十六轮 C：writeText 被拒也降级（此前只在 API 缺失时降级）
+    if (await copyTextShared(text)) setStatus(t('已复制，可粘贴到 X 的编辑框；不会自动发送'));
+    else setStatus(t('复制失败，请手动选中内容'), true);
   }
 
   function togglePersona(force) {
@@ -3187,7 +3235,7 @@
     if (drawer) {
       drawer.classList.toggle('open', personaOpen);
       drawer.setAttribute('aria-hidden', personaOpen ? 'false' : 'true');
-      if (!personaOpen && drawer.contains(document.activeElement)) document.activeElement.blur();
+      if (!personaOpen && drawer.contains(document.activeElement) && bar) bar.focus({ preventScroll: true }); // 第十九轮 C：关抽屉焦点回切换条，不 blur 掉 body
     }
     syncPersonaDrawer();
     if (personaOpen) { const ta = $('xfPersona'); if (ta) ta.focus(); }
@@ -3359,10 +3407,20 @@
     const ahTimers = new WeakMap();
     const ahReveal = (el) => {
       if (!el || !el.classList) return;
-      el.classList.add('xp-scrolling');
+      if (!el.classList.contains('xp-scrolling')) el.classList.add('xp-scrolling');
+      /* r54a 截止模式 */
       const prev = ahTimers.get(el);
-      if (prev) clearTimeout(prev);
-      ahTimers.set(el, setTimeout(() => { ahTimers.delete(el); el.classList.remove('xp-scrolling'); }, 1100));
+      if (prev) { prev.until = Date.now() + 1100; return; }
+      const st = { until: Date.now() + 1100, timer: 0 };
+      const arm = () => {
+        st.timer = setTimeout(() => {
+          const remain = st.until - Date.now();
+          if (remain > 0) { arm(); return; }
+          ahTimers.delete(el); el.classList.remove('xp-scrolling');
+        }, Math.max(0, st.until - Date.now()));
+      };
+      ahTimers.set(el, st);
+      arm();
     };
     const ahWheel = (sel) => (ev) => {
       if (ev && ev.isTrusted === false) return; // 合成 wheel 不露滚动条（同上）
@@ -3391,6 +3449,19 @@
           img.replaceWith(fb);
         } else if (img.closest && img.closest('.xf-style-ava, .xf-avatar, #xfCastAva')) {
           img.remove();
+        } else if (img.classList.contains('cp-ava') || img.classList.contains('cp-v-ava')) {
+          // 第十六轮 B：cp 头像在此根内此前无委托，404 留破图
+          const fb = document.createElement('span');
+          fb.className = (img.classList.contains('cp-ava') ? 'cp-ava' : 'cp-v-ava') + ' fb';
+          fb.setAttribute('aria-hidden', 'true');
+          fb.textContent = img.getAttribute('data-initial') || '?';
+          img.replaceWith(fb);
+        } else if (img.closest && img.closest('.xf-gallery-item, .cp-gallery-item')) {
+          // 第十六轮 B：媒体图块 404 换既有占位（xf-media-ph），不留破图图标
+          const ph = document.createElement('span');
+          ph.className = 'xf-media-ph';
+          ph.setAttribute('aria-hidden', 'true');
+          img.replaceWith(ph);
         }
       }, true);
       root.addEventListener('scroll', (ev) => {
@@ -3399,7 +3470,7 @@
         // 商店版 main.js:5712-5714 copilotShadow scroll：草稿文本滚动更新渐隐
         const dt = ev.target;
         if (dt && dt.matches && dt.matches('.xf-carousel:not(.xf-carousel-stack) .xf-dc-text')) updateDraftFade(dt);
-      }, true);
+      }, { capture: true, passive: true });
       root.addEventListener('wheel', ahWheel('.xf-dc-text, .xf-persona-list, .xf-carousel, .cp-rail, textarea'), { passive: true });
     }
     // 商店版 view.js:6753-6763 guardImeDefaults + main.js:5669
@@ -3768,7 +3839,7 @@
       G.XAM.settings.getSettings((s) => { settings = s || {}; boot(); });
       G.XAM.settings.onSettings(applySettings);
     } else {
-      chrome.storage.local.get(SETTINGS_KEY, (r) => { if (!(chrome.runtime && chrome.runtime.lastError)) settings = (r && r[SETTINGS_KEY]) || {}; boot(); });
+      chrome.storage.local.get(SETTINGS_KEY, (r) => { if (!(chrome.runtime && chrome.runtime.lastError)) settings = plainSprite(r && r[SETTINGS_KEY]) ? r[SETTINGS_KEY] : {}; boot(); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', (e) => { if (!e || e.isTrusted !== false) boot(); }); // 合成 DOMContentLoaded 不抢跑写作面板 boot（同 content 口径）
     else boot();

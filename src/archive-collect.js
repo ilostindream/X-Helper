@@ -29,7 +29,11 @@
   }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
-  function fmtDate(ts) { const d = new Date(ts); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function fmtDate(ts) {
+    if (ts >= 1e9 && ts < 1e11) ts *= 1000; // 第十五轮 A：秒级漂移，归档日期范围过滤不落 1970
+    const d = new Date(ts);
+    return isNaN(d.getTime()) ? '' : d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
 
   // 脏集增量刷盘：只发变化条目，ack 后且 seq 未变才清脏；启动载入为干净基线
   const archiveDirty = new Map();
@@ -78,6 +82,7 @@
 
   function putArchive(tw) {
     if (!tw || !tw.id || !tw.handle) return;
+    tw.id = String(tw.id); // 第十五轮 B：归档键统一字符串，数字/字符串 id 不分裂两条
     const changed = !sameTw(archive.get(tw.id), tw);
     archive.delete(tw.id);
     archive.set(tw.id, tw);
@@ -106,18 +111,24 @@
 
   // 导出取数：按 handle 过滤（空=不过滤）、可选含回复、日期范围；按时间倒序。
   function archivePosts(handle, includeReply, from, to) {
-    const h = String(handle || '').toLowerCase().replace(/^@/, '');
+    const h = String(handle || '').toLowerCase().replace(/^@+/, '');
+    // 第二十五轮 B：秒/毫秒 ts 统一归一再比（此前混合存量排序把秒级
+    // 新帖排到毫秒级旧帖后面）；无有效时间不冒充今天进日期范围
+    const tsOf = (tw) => { const n = Number(tw.ts); return Number.isFinite(n) && n > 0 ? (n >= 1e9 && n < 1e11 ? n * 1000 : n) : 0; };
     const list = [];
     for (const tw of archive.values()) {
-      if (h && tw.h !== h) continue;
+      // 存量/导入条目 h 可能带大写或 @（putTweet 写入时已小写，载入
+      // 存量不归一），比较前同口径归一，否则按 handle 筛选恒为空
+      if (h && String(tw.h || tw.handle || '').toLowerCase().replace(/^@+/, '') !== h) continue;
       if (tw.kind === 'rt') continue;
       if (tw.kind === 'reply' && !includeReply) continue;
-      const day = fmtDate(tw.ts || Date.now());
+      const day = tsOf(tw) ? fmtDate(tsOf(tw)) : '';
+      if ((from || to) && !day) continue;
       if (from && day < from) continue;
       if (to && day > to) continue;
       list.push(tw);
     }
-    list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    list.sort((a, b) => tsOf(b) - tsOf(a) || String(b.id).localeCompare(String(a.id))); // 第十五轮 B：同刻定序
     return list;
   }
 
@@ -157,6 +168,7 @@
         const t = arc[id];
         if (t && t.id && t.h) {
           t.handle = t.handle || t.h;
+          t.id = String(t.id); // 第十五轮 B：存量数字 id 与 putTweet 字符串键同键
           archive.set(t.id, t);
         }
       }
@@ -305,7 +317,7 @@
       requestAnimationFrame(revealNsfw);
     }, 300);
   }
-  const nsfwObsCb = (muts) => { if (window.XAM && window.XAM.allOwnedMutations && window.XAM.allOwnedMutations(muts)) return; scheduleScan(); }; // 第四轮 A
+  const nsfwObsCb = (muts) => { if (S.bkNsfw !== true) return; if (window.XAM && window.XAM.allOwnedMutations && window.XAM.allOwnedMutations(muts)) return; scheduleScan(); }; // 第四轮 A；r54a 关时早退
   if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(nsfwObsCb);
   else new MutationObserver(nsfwObsCb).observe(document.documentElement, { childList: true, subtree: true });
 

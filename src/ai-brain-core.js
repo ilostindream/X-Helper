@@ -34,6 +34,11 @@
     '订阅支付与管理订阅页（xhelper.yoxp.com/pricing 与 /account/billing，含 7 天退款）',
   ];
   const HOSTED_DAILY_LIMIT = 100; // 原版口径：Pro 每日 100 次云端出稿（服务端回包为准，此为展示兜底）
+  // 第二十九轮 C：畸形数值只认有限数字/非空数字串——Number(null/'')=0、
+  // Number(true/[5])=1/5 此前把服务端/存量脏额度洗成「已用尽 0/0」假数据。
+  const strictNum = (v) => (typeof v === 'number' && Number.isFinite(v)) ? v
+    : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : NaN);
+  const strictStr = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
   // 订阅三档（与现行定价页一致：月 ¥18/$3.9、季 ¥45/$9.9、年 ¥128/$29）
   const PRICING_TIERS = [
@@ -162,7 +167,7 @@
     walkProtoFields(sub, (field, wire, val) => {
       if (field === 1 && wire === 0 && Number.isFinite(val)) sec = val;
     });
-    return sec > 1e9 ? Math.round(sec * 1000) : null;
+    return sec >= 1e11 ? Math.round(sec) : sec > 1e9 ? Math.round(sec * 1000) : null; // 第十五轮 A：已是毫秒不再 *1000 成公元 5 万年重置时间
   }
   function parseGrokCreditsConfig(input) {
     const fail = { ok: false };
@@ -201,10 +206,11 @@
   }
   // 额度盒展示模型：无数据不编造百分比，只给「未读取」态
   function grokQuotaModel(quota, now) {
-    const q = quota && Number.isFinite(Number(quota.remainingPct)) ? quota : null;
-    if (!q) return { state: 'unknown', remainingPct: null, resetAtMs: null, low: false, empty: false };
-    const rem = Math.max(0, Math.min(100, Math.round(Number(q.remainingPct))));
-    const resetAtMs = Number(q.resetAtMs) > 0 ? Number(q.resetAtMs) : null;
+    const pct = quota && typeof quota === 'object' ? strictNum(quota.remainingPct) : NaN;
+    if (!Number.isFinite(pct)) return { state: 'unknown', remainingPct: null, resetAtMs: null, low: false, empty: false };
+    const rem = Math.max(0, Math.min(100, Math.round(pct)));
+    const resetRaw = strictNum(quota.resetAtMs);
+    const resetAtMs = resetRaw > 0 && resetRaw <= 8.64e15 ? resetRaw : null;
     const stale = !!(resetAtMs && Number.isFinite(now) && resetAtMs <= now);
     return {
       state: stale ? 'stale' : rem === 0 ? 'empty' : rem <= 15 ? 'low' : rem <= 30 ? 'warn' : 'ok',
@@ -217,17 +223,18 @@
   function classifyProError(input) {
     const o = input || {};
     const code = String(o.code || o.error || '').trim();
-    const status = Number(o.status) || 0;
+    const status = strictNum(o.status) || 0; // 第二十九轮 C：[429]/true 不冒充状态码
     const table = {
       missing_pro_token: ['未连接 Pro：请先在会员中心激活，或切回免费 X Grok / 自定义 API', 'Pro not connected — activate in Membership, or switch to free X Grok / Custom API', 'Pro 未接続：会員センターで有効化するか、無料 X Grok / カスタム API に切り替えてください', 'grok'],
       not_paired: ['尚未配对网站联动：Pro 云端需要先配对 xhelper.pages.dev，或切回免费 X Grok', 'Not paired with xhelper.pages.dev yet — pair first, or switch to free X Grok', 'xhelper.pages.dev と未ペアリングです。先にペアリングするか無料 X Grok へ', 'grok'],
       permission: ['尚未授权访问 xhelper.pages.dev：请在设置页点「配对/同步」并允许站点访问，或切回免费 X Grok', 'Access to xhelper.pages.dev not authorized — allow it in Settings, or switch to free X Grok', 'xhelper.pages.dev へのアクセス許可が必要です。設定で許可するか無料 X Grok へ', 'grok'],
       hosted_ai_not_configured: ['云端托管 AI 正在配置中（待服务端开通），可先切回免费的 X Grok 或自定义 API', 'Hosted Pro AI is being provisioned (server pending) — switch to free X Grok or Custom API meanwhile', 'クラウド AI は準備中（サーバー待ち）です。無料 X Grok / カスタム API へ切り替えてください', 'grok'],
-      daily_quota_exceeded: ['今日 Pro 云端额度已用完，可先切回免费 X Grok 或明日重置后再用', 'Daily Pro AI quota reached — switch to free X Grok or try tomorrow', '本日の Pro クラウド枠を使い切りました。無料 X Grok へ切り替えるか明日お試しください', 'grok'],
+      daily_quota_exceeded: ['Pro 云端请求太频繁或今日额度已用完：稍等片刻再试，或先切回免费 X Grok', 'Pro cloud rate limited or daily quota reached — wait a moment, or switch to free X Grok', 'Pro クラウドがレート制限中か本日の枠を使い切りました。少し待つか無料 X Grok へ切り替えてください', 'grok'],
       pro_required: ['该功能需要开通 Pro，未开通时可先用免费 X Grok 或自定义 API', 'This needs Pro — free X Grok or Custom API works meanwhile', 'Pro が必要です。無料 X Grok / カスタム API が使えます', 'grok'],
       endpoint_missing: ['Pro 服务端接口尚未上线（待服务端），已降级：可先切回免费 X Grok 或自定义 API', 'Pro server endpoint not live yet (server pending) — switch to free X Grok or Custom API', 'Pro サーバー未公開（待ち）です。無料 X Grok / カスタム API へ', 'grok'],
       network: ['Pro 云端网络不可达，可先切回免费 X Grok 或自定义 API', 'Pro cloud unreachable — switch to free X Grok or Custom API', 'Pro クラウドに接続できません。無料 X Grok / カスタム API へ', 'grok'],
       timeout: ['Pro 云端请求超时，可重试或切回免费 X Grok', 'Pro cloud timed out — retry or switch to free X Grok', 'Pro クラウドがタイムアウトしました。再試行か無料 X Grok へ', 'grok'],
+      server_error: ['Pro 云端服务端临时故障（与额度、配对无关）：稍后再试，或先切回免费 X Grok', 'Pro cloud server error (not quota or pairing) — retry later, or switch to free X Grok', 'Pro クラウドのサーバー障害です（枠・ペアリングとは無関係）：後で再試行するか無料 X Grok へ', 'grok'],
     };
     let key = code;
     if (!table[key]) {
@@ -236,6 +243,7 @@
       else if (status === 402) key = 'pro_required';
       else if (status === 429) key = 'daily_quota_exceeded';
       else if (status === 503) key = 'hosted_ai_not_configured';
+      else if (status >= 500) key = 'server_error'; // 第十七轮 B：其余 5xx 不再误报「网络不可达」
       else key = 'network';
     }
     const row = table[key];
@@ -334,10 +342,19 @@
         en: 'Grok could not finish. Please retry.',
         ja: 'Grok の生成に失敗しました。しばらくしてから再試行してください' };
     }
+    // 第十七轮 B：私密对话等已人话化的 msg 保留；状态码/英文原文/内部码不直达用户
+    // 第二十轮 B：MAIN 世界抛的中文人话 msg（如未检测到登录会话）此前原样
+    // 落进 en/ja 裸露中文——含汉字无假名只给 zh，含假名只给 ja，其余语言
+    // 回退通用文案；纯英文人话 msg 同理不落进 zh/ja。
+    const rawCode = !msg || /HTTP\s*\d{3}|http_\d|Failed to fetch|NetworkError|AbortError|^[a-z][a-z0-9_]*$/i.test(msg);
+    const hasKana = /[぀-ヿ]/.test(msg), hasHan = /[一-鿿]/.test(msg);
+    const msgZh = !rawCode && hasHan && !hasKana ? msg : '';
+    const msgJa = !rawCode && hasKana ? msg : '';
+    const msgEn = !rawCode && !hasHan && !hasKana ? msg : '';
     return { code: 'grok_failed', kind: o.kind || '', needWarmup: false, degradeTo: 'custom',
-      zh: msg || 'Grok 调用失败，请稍后重试或切换自定义 API',
-      en: msg || 'Grok request failed — retry or switch to Custom API',
-      ja: msg || 'Grok 呼び出し失敗。再試行かカスタム API へ' };
+      zh: msgZh || 'Grok 调用失败，请稍后重试或切换自定义 API',
+      en: msgEn || 'Grok request failed — retry or switch to Custom API',
+      ja: msgJa || 'Grok 呼び出し失敗。再試行かカスタム API へ' };
   }
   function errorText(cls, lang) {
     if (!cls) return '';
@@ -401,18 +418,31 @@
     };
   }
   // 同步状态机：idle -> syncing -> ok|error|degraded；degraded=服务端缺失/未配对等明确降级
+  // 第二十九轮 C：存量同步状态自愈——phase 白名单、lastSyncAt 只认可解析
+  // 时间串/有限毫秒、note/code 只认短串；此前脏 lastSyncAt={} 即显示已同步。
+  function normSyncState(state) {
+    const raw = state && typeof state === 'object' && !Array.isArray(state) ? state : {};
+    const at = raw.lastSyncAt;
+    const atOk = (typeof at === 'string' && at.length <= 64 && Number.isFinite(Date.parse(at)))
+      || (typeof at === 'number' && Number.isFinite(at) && at > 0 && at <= 8.64e15);
+    return {
+      phase: ['idle', 'syncing', 'ok', 'error', 'degraded'].includes(raw.phase) ? raw.phase : 'idle',
+      lastSyncAt: atOk ? at : null,
+      note: strictStr(raw.note, 200), code: strictStr(raw.code, 64),
+    };
+  }
   function syncReducer(state, event) {
-    const s = Object.assign({ phase: 'idle', lastSyncAt: null, note: '', code: '' }, state || {});
-    const e = event || {};
+    const s = normSyncState(state);
+    const e = event && typeof event === 'object' ? event : {};
     if (e.type === 'start') return Object.assign({}, s, { phase: 'syncing', note: '', code: '' });
-    if (e.type === 'ok') return Object.assign({}, s, { phase: 'ok', lastSyncAt: e.at || new Date().toISOString(), note: e.note || '', code: '' });
-    if (e.type === 'degraded') return Object.assign({}, s, { phase: 'degraded', note: e.note || '', code: e.code || '' });
-    if (e.type === 'error') return Object.assign({}, s, { phase: 'error', note: e.note || '', code: e.code || '' });
+    if (e.type === 'ok') return normSyncState({ phase: 'ok', lastSyncAt: e.at || new Date().toISOString(), note: e.note, code: '' });
+    if (e.type === 'degraded') return Object.assign({}, s, { phase: 'degraded', note: strictStr(e.note, 200), code: strictStr(e.code, 64) });
+    if (e.type === 'error') return Object.assign({}, s, { phase: 'error', note: strictStr(e.note, 200), code: strictStr(e.code, 64) });
     if (e.type === 'reset') return { phase: 'idle', lastSyncAt: s.lastSyncAt, note: '', code: '' };
     return s;
   }
   function syncStripModel(state, ctx) {
-    const s = state || {};
+    const s = normSyncState(state);
     const c = ctx || {};
     if (!c.isPro) return { show: false, phase: 'locked', text: '' };
     if (s.phase === 'syncing') return { show: true, phase: 'syncing', text: '☁ 正在自动云同步…', textEn: '☁ Syncing to cloud…', textJa: '☁ クラウド同期中…' };
@@ -426,30 +456,33 @@
   function normalizeDailyQuota(raw) {
     const q = raw && typeof raw === 'object' ? raw : null;
     if (!q) return null; // 服务端没给就不编造
-    const limit = Number(q.limit);
-    const used = Number(q.used);
-    const remaining = Number(q.remaining);
-    if (![limit, used, remaining].some((n) => Number.isFinite(n))) return null;
+    const cap = (n) => Number.isFinite(n) ? Math.min(1000000000, Math.max(0, Math.round(n))) : null;
+    const limit = cap(strictNum(q.limit));
+    const used = cap(strictNum(q.used));
+    const remaining = cap(strictNum(q.remaining));
+    if (limit == null && used == null && remaining == null) return null;
+    const resetAt = q.resetAt != null ? q.resetAt : q.reset_at;
     return {
-      limit: Number.isFinite(limit) ? Math.max(0, Math.round(limit)) : HOSTED_DAILY_LIMIT,
-      used: Number.isFinite(used) ? Math.max(0, Math.round(used)) : null,
-      remaining: Number.isFinite(remaining) ? Math.max(0, Math.round(remaining)) : null,
-      resetAt: q.resetAt || q.reset_at || null,
+      limit: limit == null ? HOSTED_DAILY_LIMIT : limit,
+      used, remaining,
+      resetAt: typeof resetAt === 'string' ? resetAt.slice(0, 64)
+        : (typeof resetAt === 'number' && Number.isFinite(resetAt) ? resetAt : null),
     };
   }
   function normalizePacks(raw) {
     const data = raw && typeof raw === 'object' ? raw : {};
+    // 第二十九轮 C：字段只认字符串，对象型不洗成 '[object Object]' 进目录/风格卡
     const packs = (Array.isArray(data.packs) ? data.packs : []).slice(0, 50).map((p) => ({
-      id: String((p && p.id) || '').slice(0, 64),
-      title: String((p && (p.title || p.name)) || '').slice(0, 80),
-      version: String((p && p.version) || data.version || ''),
+      id: strictStr(p && p.id, 64),
+      title: strictStr(p && (typeof p.title === 'string' ? p.title : p.name), 80),
+      version: strictStr(p && p.version, 64) || strictStr(data.version, 64),
       creators: (Array.isArray(p && p.creators) ? p.creators : []).slice(0, 100).map((c) => ({
-        handle: String((c && c.handle) || '').replace(/^@+/, '').toLowerCase(),
-        name: String((c && c.name) || '').slice(0, 80),
-        styleCardText: String((c && (c.styleCardText || (c.styleCard && c.styleCard.text))) || '').slice(0, 4000),
+        handle: strictStr(c && c.handle, 32).replace(/^@+/, '').toLowerCase(),
+        name: strictStr(c && c.name, 80),
+        styleCardText: strictStr(c && (typeof c.styleCardText === 'string' ? c.styleCardText : (c.styleCard && c.styleCard.text)), 4000),
       })).filter((c) => /^[a-z0-9_]{1,15}$/.test(c.handle)),
     })).filter((p) => p.id && p.creators.length);
-    return { version: String(data.version || ''), packs };
+    return { version: strictStr(data.version, 64), packs };
   }
   /* 商店版 core/ai-brain.js:159-191 canStartPrivateChat/privateChatError：
    * Grok API 侧 bundle_not_ready/runtime_unavailable 且失败链为「若干
@@ -524,7 +557,7 @@
     normalizeEngine, resolveEngine, providerIdOf, isEngineReady,
     parseGrokCreditsConfig, grokQuotaModel,
     classifyProError, classifyGrokError, errorText,
-    buildSyncPayload, applySyncPayload, syncReducer, syncStripModel,
+    buildSyncPayload, applySyncPayload, syncReducer, syncStripModel, normSyncState,
     normalizeDailyQuota, normalizePacks,
     canStartPrivateChat, privateChatError,
     createBrain,
