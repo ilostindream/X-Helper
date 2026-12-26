@@ -1,6 +1,6 @@
 /* X助手 —— SW 国际化子集（0.1.30 round12 i18n 拆分，Stone 2026-12-20 拍板）
  * SW 不再 importScripts 全量词典（原 i18n-core.js 840KB），只带 SW 内
- * t()/tt() 字面量键的 28 键子集（background 20 + ai-brain-core 6 +
+ * t()/tt() 字面量键的 23 键子集（background 15 + ai-brain-core 6 +
  * license-core 2；Grok 调用失败 background/ai-brain 共用只计一次）。EN/JA 值从
  * src/i18n-en.json / src/i18n-ja.json 程序化抽取、一字不改；全量词典
  * 由内容脚本/扩展页按语言懒加载（见 src/i18n-core.js），SW 经
@@ -21,16 +21,11 @@
   var EN = {
     "尚未授权访问 ": "Not yet authorized to access ",
     "：请到扩展设置页点一次「保存」（网站联动点「配对/同步」）并允许站点访问": ": go to the extension settings and click “Save” once (or “Pair/Sync” for website linking) and allow site access",
-    "AI 接口返回错误": "AI API returned an error",
     "请求超过 180 秒未完成（超时）——可缩短输入后重试": "Request did not finish within 180s (timeout) — shorten the input and retry",
     "请求 30 秒无响应（超时）——多为网络或代理不通": "No response to the request in 30 seconds (timeout) — usually a network or proxy problem",
     "响应里没有内容（可能是模型名不存在或余额不足）": "No content in the response (the model name may not exist, or the balance may be insufficient)",
     "校验超时（15 秒无响应）：接口地址可能不对，或对方服务没有响应": "Validation timed out (no response in 15s): the API URL may be wrong, or the service isn't responding",
     "网络不可达（请先在设置页点「保存」并允许该域名的站点访问）": "Network unreachable (click “Save” in settings first and allow site access for that domain)",
-    "Key 无效或已被删除": "The key is invalid or has been deleted",
-    "Key 没有权限": "The key has no permission",
-    "接口地址不对（一般填 https://api.deepseek.com）": "The API URL looks wrong (usually https://api.deepseek.com)",
-    "校验失败": "Validation failed",
     "缺少站点访问权限，请在设置页重新开启 X 榜单": "Missing site-access permission — re-enable X Charts on the Settings page",
     "海外榜页面结构已变化": "The global chart page structure has changed",
     "话题榜页面结构已变化": "The trending page structure has changed",
@@ -51,16 +46,11 @@
   var JA = {
     "尚未授权访问 ": "まだアクセス許可がありません：",
     "：请到扩展设置页点一次「保存」（网站联动点「配对/同步」）并允许站点访问": "拡張機能の設定で「保存」を 1 回クリックし（ウェブサイト連携は「ペアリング／同期」）、サイトアクセスを許可してください",
-    "AI 接口返回错误": "AI API がエラーを返しました",
     "请求超过 180 秒未完成（超时）——可缩短输入后重试": "180秒以内に完了しませんでした（タイムアウト）。入力を短くして再試行してください",
     "请求 30 秒无响应（超时）——多为网络或代理不通": "リクエストに 30 秒応答がありません（タイムアウト）—— 多くはネットワークまたはプロキシの問題です",
     "响应里没有内容（可能是模型名不存在或余额不足）": "応答に内容がありません（モデル名が存在しないか、残高不足の可能性があります）",
     "校验超时（15 秒无响应）：接口地址可能不对，或对方服务没有响应": "検証がタイムアウトしました（15 秒応答なし）：API のアドレスが違うか、相手のサービスが応答していません",
     "网络不可达（请先在设置页点「保存」并允许该域名的站点访问）": "ネットワークに到達できません（先に設定で「保存」をクリックし、そのドメインへのサイトアクセスを許可してください）",
-    "Key 无效或已被删除": "キーが無効か、削除されています",
-    "Key 没有权限": "キーに権限がありません",
-    "接口地址不对（一般填 https://api.deepseek.com）": "API のアドレスが正しくありません（通常は https://api.deepseek.com）",
-    "校验失败": "検証に失敗しました",
     "缺少站点访问权限，请在设置页重新开启 X 榜单": "サイトアクセス権限が不足しています。設定ページで X ランキングを再度有効にしてください",
     "海外榜页面结构已变化": "海外ランキングのページ構造が変わりました",
     "话题榜页面结构已变化": "話題ランキングのページ構造が変わりました",

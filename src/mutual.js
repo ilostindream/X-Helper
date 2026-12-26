@@ -107,6 +107,12 @@
     if (!ST.diag || typeof ST.diag !== 'object' || Array.isArray(ST.diag)) ST.diag = {};
     if (typeof ST.lastScanAt !== 'number' || !isFinite(ST.lastScanAt) || ST.lastScanAt < 0) ST.lastScanAt = 0;
     if (typeof ST.lastCount !== 'number' || !isFinite(ST.lastCount) || ST.lastCount < 0) ST.lastCount = 0;
+    // 第十七轮 C：uiStatus/complete/scanning 等畸形不原样进运行态写回
+    ST.uiStatus = typeof ST.uiStatus === 'string' ? ST.uiStatus.slice(0, 500) : '';
+    ST.complete = ST.complete === true;
+    ST.scanning = ST.scanning === true;
+    ST.bulking = ST.bulking === true;
+    ST.deep = ST.deep === true;
     return ST;
   }
   function saveState() {
@@ -603,7 +609,12 @@
     // 第二十四轮：状态文案此前拼数字 user id（「已取关 @12345」），改显 handle；
     // everMutual 与批量取关同口径一并清（原版无关系梳理，此为自有功能一致性修复）。
     if (r.ok) { const who = (ST.following[id] && ST.following[id].handle) || (ST.followers[id] && ST.followers[id].handle) || ''; delete ST.following[id]; if (ST.everMutual) delete ST.everMutual[id]; const sv = await saveState(); setStatus(who ? t('已取关 @') + who : L3('已取关', 'Unfollowed', 'フォローを解除しました')); return { ok: !sv || sv.ok !== false, error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined }; }
-    const failMsg = r.error || L3('没取关成（原因不明）：刷新 X 页面后重试，或到对方主页手动取关', 'Unfollow did not go through (unknown reason): refresh X and retry, or unfollow from their profile', 'フォロー解除できませんでした（原因不明）：X を再読み込みして再試行するか、プロフィールから手動で解除してください'); // 第九轮 D：「未知错误」无下一步
+    // 第十七轮 B：inject 只回分类码，这里三语映射（429 等待/超时/断网/服务端）
+    const failMsg = r.error === 'rate_limited' ? L3('X 暂时限流，没取关成：过几分钟再试，不要连续点击', 'Rate limited by X — wait a few minutes and retry', 'X のレート制限中です。数分待って再試行してください')
+      : r.error === 'timeout' ? L3('取关请求超时，结果不确定：刷新页面确认是否已取关，再决定是否重试', 'Unfollow timed out — refresh to check before retrying', 'タイムアウトしました。再読み込みして結果を確認してください')
+      : r.error === 'network' ? L3('连不上 X，没取关成：检查网络后重试', 'Could not reach X — check your network and retry', 'X に接続できません。ネットワークを確認して再試行してください')
+      : r.error === 'server_error' ? L3('X 服务端临时故障，没取关成：稍后再试', 'X server error — retry later', 'X のサーバー障害です。後で再試行してください')
+      : (r.error && r.error !== 'rejected' ? r.error : L3('没取关成（原因不明）：刷新 X 页面后重试，或到对方主页手动取关', 'Unfollow did not go through (unknown reason): refresh X and retry, or unfollow from their profile', 'フォロー解除できませんでした（原因不明）：X を再読み込みして再試行するか、プロフィールから手動で解除してください')); // 第九轮 D：「未知错误」无下一步
     setStatus(t('取关失败：') + failMsg);
     return { ok: false, error: failMsg };
   }

@@ -157,3 +157,9 @@ html[data-xam-theme="dark"] .xwb-cele-pro:hover{background:linear-gradient(135de
    镜像，prefers-color-scheme 深色路径此前 hover 仍浅色 .18→.07/.52
    （本文件其余深色规则均为双镜像） */
 @media (prefers-color-scheme:dark){.xwb-cele-pro:hover{background:linear-gradient(135deg,rgba(245,179,1,.24) 0%,rgba(245,179,1,.09) 100%);border-color:rgba(245,179,1,.56)}}
+
+/* 第十六轮 A：超长无空格串（长 URL/哈希/无空格英文）不撑版——
+   overflow-wrap:anywhere 在根上继承全子树且压 min-content；
+   用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
+   RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
+.xwb-spotlight{overflow-wrap:anywhere}

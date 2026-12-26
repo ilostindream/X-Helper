@@ -46,17 +46,60 @@
   // 曾出现「某端点返回过一次显式 followed_by → 此后该端点所有精简对象都被
   // 当成可信、缺失字段一律补 false」的扩散，把互关的人标成「无关注」。
 
-  // 结构探针：开启调试后，把首个用户对象的真实结构打到控制台（用于现场排查字段位置）
+  // 结构探针：开启调试后，把首个用户对象的结构摘要打到控制台（用于现场
+  // 排查字段位置）。第十八轮 C：只打字段路径+类型/长度/计数与掩码 handle，
+  // 绝不打对象原文——用户对象含简介/位置/关系/计数等账号数据，此前整段
+  // JSON 还提示「发回给开发者」，等于引导用户外发账号原文。字段位置诊断
+  // 只需知道「哪个路径有什么类型」，不需要值本身（__typename 是结构枚举，
+  // 例外保留）。
   const DEBUG = (() => {
     try { return localStorage.getItem('xam:debug') === '1'; } catch (e) { return false; }
   })();
   let probed = false;
+  function probeUserShape(node) {
+    const fields = [];
+    const seen = new Set();
+    const maskKey = (k) => (/^\d{5,}$/.test(k) ? '***' : k.slice(0, 64));
+    // BFS 分层收集：浅层关键字段（core/legacy/relationship_*）先入列，
+    // 深层 entities 不吃光 160 条配额；最深 4 层。
+    const queue = [{ v: node, path: '$', depth: 0 }];
+    for (let qi = 0; qi < queue.length && fields.length < 160; qi++) {
+      const { v, path, depth } = queue[qi];
+      if (v === null || v === undefined) { fields.push(path + ':' + String(v)); continue; }
+      if (Array.isArray(v)) {
+        fields.push(path + ':array(len=' + v.length + ')');
+        if (v.length && depth < 4) queue.push({ v: v[0], path: path + '[]', depth: depth + 1 });
+        continue;
+      }
+      const ty = typeof v;
+      if (ty !== 'object') {
+        // 字符串只报长度；数字/布尔只报类型（计数与关系标记不外发）
+        const isTypename = path.endsWith('.__typename') && ty === 'string' && /^[A-Za-z]+$/.test(v);
+        fields.push(path + ':' + ty + (isTypename ? '=' + v : ty === 'string' ? '(len=' + v.length + ')' : ''));
+        continue;
+      }
+      if (seen.has(v)) { fields.push(path + ':object(cycle)'); continue; }
+      seen.add(v);
+      const keys = Object.keys(v);
+      fields.push(path + ':object(keys=' + keys.length + ')');
+      if (depth >= 4) continue;
+      for (const k of keys) {
+        if (queue.length >= 400) break; // 队列有界：畸形大对象不涨内存
+        queue.push({ v: v[k], path: path + '.' + maskKey(k), depth: depth + 1 });
+      }
+    }
+    const rawHandle = node && ((node.core && (node.core.screen_name || node.core.screenName)) ||
+      (node.legacy && (node.legacy.screen_name || node.legacy.screenName)) ||
+      node.screen_name || node.screenName);
+    const handle = typeof rawHandle === 'string' && rawHandle
+      ? rawHandle[0] + '***(len=' + rawHandle.length + ')' : '(none)';
+    return { handle, fieldCount: fields.length, truncated: fields.length >= 160, fields };
+  }
   function probeUserNode(node) {
     if (!DEBUG || probed) return;
     probed = true;
     try {
-      console.log('[XAM][probe] 首个用户对象结构（请整段发回给开发者）：');
-      console.log(JSON.stringify(node).slice(0, 4000));
+      console.log('[XAM][probe] 首个用户对象结构摘要（已脱敏，可整段发回给开发者）：', probeUserShape(node));
     } catch (e) {}
   }
 
@@ -273,6 +316,13 @@
       (u.verification && (u.verification.is_blue_verified || u.verification.isBlueVerified)))) ||
       (ul && ul.verified));
   }
+  // 第十六轮 A（偏离原版封顶口径）：bio/alt/引用文 slice 封顶劈 emoji/ZWJ
+  // 留 � 入库展示，按字素簇封顶（函数声明提升，引用文/alt 处在定义前调用）
+  let capSeg = null, capSegTried = false;
+  function capG(s, n) { const str = String(s == null ? '' : s); if (str.length <= n) return str;
+    if (!capSegTried) { capSegTried = true; try { if (typeof Intl !== 'undefined' && Intl.Segmenter) capSeg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (e) {} }
+    const parts = capSeg ? Array.from(capSeg.segment(str), (x) => x.segment) : [...str];
+    return parts.slice(0, n).join(''); }
   function noteTextOf(t) {
     return (t && t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text) ||
       (t && t.noteTweet && t.noteTweet.noteTweetResults && t.noteTweet.noteTweetResults.result && t.noteTweet.noteTweetResults.result.text) || '';
@@ -328,6 +378,7 @@
     const tsRaw = L.created_at || L.createdAt || t.created_at || t.createdAt;
     let ts = (isFinite(msRaw) && msRaw > 0) ? msRaw
       : typeof tsRaw === 'number' ? tsRaw : Date.parse(tsRaw || '');
+    if (ts >= 1e9 && ts < 1e11) ts *= 1000; // 第十五轮 A：秒级漂移换毫秒，此前热点帖龄读成 56 年
     // 缺创建时间用 snowflake ID 兜底（原版 radar.js:89-104 parseTweetCreatedAt）
     if (!isFinite(ts) || ts <= 0) ts = snowflakeCreatedAt(tweetId);
     if (!isFinite(ts) || ts <= 0) return null;
@@ -373,7 +424,7 @@
         const qText = qArticleTitle && qRaw && qRaw !== qArticleTitle && qRaw.indexOf(qArticleTitle) < 0
           ? qArticleTitle + ' — ' + qRaw : qRaw;
         const qId = idText(q.rest_id, q.restId, q.id_str, qL.id_str, qL.idStr);
-        if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: String(qText).slice(0, 300), isArticle: !!articleResultOf(q) }; // core/radar.js:362
+        if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: capG(String(qText), 300), isArticle: !!articleResultOf(q) }; // core/radar.js:362
       }
     } catch (e) { quoted = null; }
 
@@ -398,6 +449,9 @@
       parentId: rep.id,
       parentUserId: rep.uid,
       parentHandle: rep.handle,
+      // 0.1.45 core/parse.js quoteTargetId 口径：引用目标 id 多源（摘要缺失也透传，供老帖新互动判定已引用）
+      quotedStatusId: String((quoted && quoted.id) || L.quoted_status_id_str || L.quotedStatusIdStr ||
+        (t.details && (t.details.quotedStatusId || t.details.quoted_status_id_str)) || t.quotedStatusId || ''),
       quoted,
       lang: typeof L.lang === 'string' ? L.lang : '',
       sens: L.possibly_sensitive === true,
@@ -479,7 +533,7 @@
           const orig = m.original_info || m.originalInfo || {};
           if (!url && type === 'photo') continue;
           out.push({ t: type, thumb: url, u: type === 'photo' ? url : '',
-            alt: String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+            alt: capG(String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim(), 160),
             dur: Number.isFinite(Number(durRaw)) && Number(durRaw) > 0 ? Math.round(Number(durRaw) / 1000) : 0,
             w: Number(orig.width || orig.w) || 0, h: Number(orig.height || orig.h) || 0 });
         }
@@ -539,14 +593,14 @@
         const item = {
           t: type,
           thumb: mediaUrl,
-          alt: String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+          alt: capG(String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim(), 160),
           w: Number.isFinite(Number(orig.width || orig.w)) ? Math.max(0, Number(orig.width || orig.w)) : 0,
           h: Number.isFinite(Number(orig.height || orig.h)) ? Math.max(0, Number(orig.height || orig.h)) : 0,
           dur: Number.isFinite(rawDur) && rawDur > 0 ? Math.round(rawDur / 1000) : 0
         };
         if (type === 'photo') {
           // 原图：无参数补 ?name=orig；带 name= 则原位替换
-          item.u = /[?&]name=/.test(mediaUrl) ? mediaUrl.replace(/name=\w+/, 'name=orig') : mediaUrl + '?name=orig';
+          item.u = /[?&]name=/.test(mediaUrl) ? mediaUrl.replace(/([?&]name=)\w+/, '$1orig') : mediaUrl + (mediaUrl.includes('?') ? '&name=orig' : '?name=orig'); // 第十六轮 B：已有查询串（?format=jpg）此前拼出双 ? 坏链
         } else {
           const vs = (vInfo && vInfo.variants) || [];
           let best = null, bestB = -1;
@@ -685,7 +739,8 @@
       } catch { /* ignore malformed base64 node id */ }
     }
 
-    const rawCreatedMs = Number(core.created_at_ms ?? core.createdAtMs ?? legacy.created_at_ms ?? legacy.createdAtMs);
+    let rawCreatedMs = Number(core.created_at_ms ?? core.createdAtMs ?? legacy.created_at_ms ?? legacy.createdAtMs);
+    if (rawCreatedMs >= 1e9 && rawCreatedMs < 1e11) rawCreatedMs *= 1000; // 第十五轮 A：秒级漂移
     if (Number.isFinite(rawCreatedMs) && rawCreatedMs >= XAM_AUTHOR_MIN_CREATED_MS && rawCreatedMs <= Date.now() + 86400000) {
       record.createdAt = rawCreatedMs;
     } else {
@@ -713,7 +768,7 @@
       const bioEnt = deref(profileBio.entities || legacy.entities || node.entities) || {};
       const descEnt = deref(bioEnt.description) || {};
       const bioUrls = Array.isArray(descEnt.urls) ? descEnt.urls.map(deref) : null;
-      record.bio = readableAuthorBio(bioText, bioUrls).slice(0, 1200);
+      record.bio = capG(readableAuthorBio(bioText, bioUrls), 1200);
     }
 
     const locObj = deref(node.location) || {};
@@ -909,6 +964,7 @@
     const details = deref(rec.details) || {};
     const counts = deref(rec.counts) || {};
     let createdAt = Number(details.created_at_ms ?? details.createdAtMs ?? rec.createdAtMs);
+    if (createdAt >= 1e9 && createdAt < 1e11) createdAt *= 1000; // 第十五轮 A：秒级漂移
     if (!Number.isFinite(createdAt) || createdAt <= 0) {
       const rawDate = legacy.created_at || legacy.createdAt || rec.createdAt;
       const parsedMs = rawDate ? Date.parse(String(rawDate)) : NaN;
@@ -1279,46 +1335,80 @@
     // watchPost 捕获后直达详情（front 侧按本人 handle 校验）。原版
     // net-tap.js:758 仅 !parent 发：回复走 reply-created 通道，不透传，
     // 防回复 id 被误认成新帖直达目标。
-    if (!parent) post({ source: 'xam:native-post-id', id: String(id), authorHandle: String(handle) });
+    // 0.1.45 net-tap.js native-post-id 带 quotedStatusId（老帖新互动据此不再重复提醒已引用老帖）
+    const qRef = (tweet.quoted_status_result && tweet.quoted_status_result.result) ||
+      (tweet.quotedStatusResult && tweet.quotedStatusResult.result) || null;
+    const qTw = qRef && (qRef.tweet || qRef);
+    const quotedId = legacy.quoted_status_id_str || legacy.quotedStatusIdStr || details.quotedStatusId ||
+      details.quoted_status_id_str || tweet.quotedStatusId || (qTw && (qTw.rest_id || qTw.restId)) || '';
+    if (!parent) post({ source: 'xam:native-post-id', id: String(id),
+      ...(quotedId ? { quotedStatusId: String(quotedId) } : {}), authorHandle: String(handle) });
     push([{
       id: String(id), handle: String(handle), name: String(handle), avatar: '', uid: String(author.rest_id || author.restId || ''),
-      txt: String(bodyText), parentId: String(parent || ''),
+      txt: String(bodyText), parentId: String(parent || ''), quotedStatusId: String(quotedId || ''),
       parentUserId: '', parentHandle: String(legacy.in_reply_to_screen_name || legacy.inReplyToScreenName || ''),
-      ts: (isFinite(msRaw) && msRaw > 0) ? msRaw
-        : Date.parse(legacy.created_at || legacy.createdAt || tweet.createdAt || '') || Date.now(),
+      ts: (() => { const v = (isFinite(msRaw) && msRaw > 0) ? msRaw
+        : Date.parse(legacy.created_at || legacy.createdAt || tweet.createdAt || '') || Date.now();
+        return v >= 1e9 && v < 1e11 ? v * 1000 : v; })(), // 第十五轮 A：秒级漂移
       kind: parent ? 'reply' : 'post',
     }]);
   }
   // 0.1.36 通知流速徽章（原版 velocity.js captureNotifications 数据源）：
   // 只抽最小事件（时间/文案/通知链接/目标帖 id）透传 content，不带正文。
+  // 0.1.45 resurface（老帖新互动）另需图标类型与互动者 id/handle（原版
+  // resurface.js interactions 读 template.from_users/globalObjects.users）：
+  // 同样只抽最小字段（id+handle，封顶 100/条），不带简介/正文。
   function captureNotificationEvents(text, url) {
     if ((!/^Notifications/i.test(opName(url)) && !isNotifRest(url)) || text.length > 12 * 1024 * 1024) return;
     let json; try { json = JSON.parse(text); } catch (e) { return; }
     const events = [];
-    const remember = (time, message, link, objects) => {
+    const remember = (time, message, link, objects, icon, actors) => {
       if (!message || !time || events.length >= 200) return;
       const ids = [];
-      for (const object of objects || []) {
+      // 第三十一轮 C：objects/actors/instructions 畸形（变对象）此前
+      // for-of/.map 抛错、handleText catch 后整批通知事件全丢；
+      // 目标/互动者先封顶再扫，巨数组不整表遍历。
+      for (const object of (Array.isArray(objects) ? objects.slice(0, 100) : [])) {
+        if (ids.length >= 20) break;
         if (!object || typeof object !== 'object') continue;
         const result = object.tweet_results?.result || object.tweetResults?.result;
         const tweet = result?.tweet || result || object.tweet;
         const id = String(tweet?.rest_id || tweet?.restId || tweet?.id_str || tweet?.id || '');
         if (/^\d+$/.test(id) && ids.length < 20) ids.push(id);
       }
-      events.push({ time, message: String(message).slice(0, 2000), url: String(link || '').slice(0, 500), ids });
+      events.push({ time, message: String(message).slice(0, 2000), url: String(link || '').slice(0, 500), ids,
+        icon: String(icon || '').slice(0, 40),
+        actors: (Array.isArray(actors) ? actors : []).slice(0, 100) });
+    };
+    const actorOf = (user, fallbackId) => {
+      const id = String(user?.rest_id || user?.restId || user?.id_str || fallbackId || '');
+      const handle = String(user?.core?.screen_name || user?.core?.screenName ||
+        user?.legacy?.screen_name || user?.screen_name || '');
+      return /^\d+$/.test(id) && /^[A-Za-z0-9_]{1,15}$/.test(handle) ? { id, handle } : null;
     };
     const timeline = json.data?.viewer_v2?.user_results?.result?.notification_timeline?.timeline;
-    for (const instruction of timeline?.instructions || []) {
-      for (const entry of instruction.entries || []) {
-        const item = entry.content?.itemContent;
+    for (const instruction of (Array.isArray(timeline?.instructions) ? timeline.instructions : [])) {
+      if (events.length >= 200) break;
+      for (const entry of (Array.isArray(instruction?.entries) ? instruction.entries : [])) {
+        if (events.length >= 200) break;
+        const item = entry?.content?.itemContent;
         if (item?.itemType === 'TimelineNotification') {
-          remember(item.timestamp_ms, item.rich_message?.text, item.notification_url?.url, item.template?.target_objects);
+          const rawActors = item.template?.from_users || item.template?.fromUsers;
+          const actors = (Array.isArray(rawActors) ? rawActors.slice(0, 100) : [])
+            .map((a) => actorOf(a?.user_results?.result || a?.userResults?.result, a?.user?.id)).filter(Boolean);
+          remember(item.timestamp_ms, item.rich_message?.text, item.notification_url?.url,
+            item.template?.target_objects, item.notification_icon, actors);
         }
       }
     }
-    for (const item of Object.values(json.globalObjects?.notifications || {})) {
+    const legacyNotifs = json.globalObjects?.notifications;
+    for (const item of Object.values(legacyNotifs && typeof legacyNotifs === 'object' && !Array.isArray(legacyNotifs) ? legacyNotifs : {})) {
+      if (events.length >= 200) break;
       if (!item || typeof item !== 'object') continue;
-      remember(item.timestampMs, item.message?.text, item.url?.url, item.template?.aggregateUserActionsV1?.targetObjects);
+      const group = item.template?.aggregateUserActionsV1;
+      const actors = (Array.isArray(group?.fromUsers) ? group.fromUsers.slice(0, 100) : [])
+        .map((a) => actorOf(json.globalObjects?.users?.[a?.user?.id], a?.user?.id)).filter(Boolean);
+      remember(item.timestampMs, item.message?.text, item.url?.url, group?.targetObjects, item.icon?.id, actors);
     }
     if (events.length) post({ source: SRC, type: 'notifications', events });
   }
@@ -1342,6 +1432,31 @@
       if (respCount <= 6) post({ source: DIAG, type: 'resp', op, hasTweet: false, tweets: 0 });
       return;
     }
+    // r42 全局滚动卡顿：分页响应在页面主线程同步 JSON.parse+全图 walk，
+    // 正撞滚动帧造成间歇卡顿（时间线/个人页同理）。解析延到空闲帧
+    // 逐个处理（rIC 超时 400ms 兜底，数据最迟晚约 0.4s 入库）。
+    handleQueue.push({ text, op });
+    if (handleQueue.length > 12) handleQueue.splice(0, handleQueue.length - 12);
+    scheduleHandleQueue();
+  }
+  const handleQueue = [];
+  let handleQueueScheduled = false;
+  function scheduleHandleQueue() {
+    if (handleQueueScheduled) return;
+    handleQueueScheduled = true;
+    const run = () => {
+      handleQueueScheduled = false;
+      const job = handleQueue.shift();
+      if (!job) return;
+      // r29a：单条解析抛错不得堵死队列——此前异常后剩余 job 无人
+      // 调度，要等下一条响应 push 才恢复，期间数据迟迟不入库。
+      try { processHandleText(job.text, job.op); } catch (e) {}
+      if (handleQueue.length) scheduleHandleQueue();
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 400 });
+    else setTimeout(run, 0);
+  }
+  function processHandleText(text, op) {
     let data;
     try {
       data = JSON.parse(text);
@@ -2222,14 +2337,16 @@
       const url = location.origin + '/i/api/graphql/' + queryId + '/UserByScreenName?variables=' +
         encodeURIComponent(JSON.stringify(vars)) + '&features=' +
         encodeURIComponent(JSON.stringify(mutFeatures()));
+      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000); // 第十七轮 B：此前无超时，对标/关系链可永挂
       try {
-        const r = await origFetch(url, { credentials: 'include', headers: mutHeaders() });
+        const r = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
         if (!r.ok) return '';
         const j = await r.json();
         const u = xamUserResult(j);
         const id = u && u.userId;
         return id ? String(id) : '';
-      } catch (e) { return ''; }
+      } catch (e) { return ''; } finally { clearTimeout(timer); }
     };
     let id = await lookup(qid);
     if (id) return id;
@@ -2394,21 +2511,24 @@
     let res = null;
     try {
       res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
-    } catch (e) { res = null; } finally { clearInterval(watch); }
-    if (mutStop) return { stop: true };
-    if (!res) return { netErr: true };
+    } catch (e) { res = null; }
+    if (mutStop) { clearInterval(watch); return { stop: true }; }
+    if (!res) { clearInterval(watch); return { netErr: true }; }
     if (res.status === 429) {
+      clearInterval(watch);
       const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
       mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
       return { rate: true };
     }
     if (!res.ok) {
+      clearInterval(watch);
       const msg = 'HTTP ' + res.status;
       // 403/404/410 说明这条通道也被关了，别再来回重试
       return { err: msg, dead: res.status === 403 || res.status === 404 || res.status === 410 };
     }
     let j = null;
-    try { j = await res.json(); } catch (e) {}
+    try { j = await res.json(); } catch (e) {} finally { clearInterval(watch); } // 第十七轮 B：看门狗覆盖 body，慢网/停止能真 abort
+    if (mutStop) return { stop: true };
     const arr = (j && j.users) || [];
     const seen = {}, users = [];
     for (let i = 0; i < arr.length; i++) {
@@ -2452,16 +2572,19 @@
       res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
     } catch (e) {
       res = null;
-    } finally { clearInterval(watch); }
-    if (mutStop) return { stop: true };
-    if (!res) return { netErr: true };
+    }
+    if (mutStop) { clearInterval(watch); return { stop: true }; }
+    if (!res) { clearInterval(watch); return { netErr: true }; }
     if (res.status === 429) {
+      clearInterval(watch);
       const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
       mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
       return { rate: true };
     }
     let d = null;
     try { d = await res.json(); } catch (e) {}
+    clearInterval(watch); // 第十七轮 B：看门狗覆盖 body
+    if (mutStop) return { stop: true };
     if (!res.ok || !d || !d.data) {
       const msg = (d && d.errors && d.errors[0] && d.errors[0].message) || '';
       if (res.status === 400 || res.status === 404) {
@@ -2695,16 +2818,19 @@
       res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
     } catch (e) {
       res = null;
-    } finally { clearInterval(watch); }
-    if (mutStop) return { stop: true };
-    if (!res) return { netErr: true };
+    }
+    if (mutStop) { clearInterval(watch); return { stop: true }; }
+    if (!res) { clearInterval(watch); return { netErr: true }; }
     if (res.status === 429) {
+      clearInterval(watch);
       const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
       mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
       return { rate: true };
     }
     let d = null;
     try { d = await res.json(); } catch (e) {}
+    clearInterval(watch); // 第十七轮 B：看门狗覆盖 body
+    if (mutStop) return { stop: true };
     if (!res.ok || !d || !d.data) {
       const msg = (d && d.errors && d.errors[0] && d.errors[0].message) || '';
       if (res.status === 400 || res.status === 404) {
@@ -2783,16 +2909,19 @@
     let res = null;
     try {
       res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
-    } catch (e) { res = null; } finally { clearInterval(watch); }
-    if (mutStop) return { stop: true };
-    if (!res) return { netErr: true };
+    } catch (e) { res = null; }
+    if (mutStop) { clearInterval(watch); return { stop: true }; }
+    if (!res) { clearInterval(watch); return { netErr: true }; }
     if (res.status === 429) {
+      clearInterval(watch);
       const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
       mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
       return { rate: true };
     }
     let j = null;
     try { j = await res.json(); } catch (e) {}
+    clearInterval(watch); // 第十七轮 B：看门狗覆盖 body
+    if (mutStop) return { stop: true };
     if (!res.ok || !Array.isArray(j)) {
       const msg = (j && j.errors && j.errors[0] && j.errors[0].message) || '';
       return { err: 'HTTP ' + res.status + (msg ? ' · ' + String(msg).slice(0, 50) : ''),
@@ -2945,11 +3074,30 @@
       for (let i = 0; i < links.length; i++) {
         const a = links[i];
         if (!want.test(a.getAttribute('href') || '')) continue;
-        const t = (a.textContent || '').replace(/,/g, '').match(/(\d[\d.]*[kKmM]?)/);
+        // 第十四轮 B：中文界面链接文本是「3.4万 粉丝」，旧正则只认 k/m，
+        // 把 3.4万 读成 3——进度总数错位，且截断判定（读满总数 90%）恒真、
+        // 滚动补齐永不触发。口径照商店版 radar.js parseCompactMetricCount
+        // （workbench-core 同款）：万/萬/亿/億/K/M/B、小数逗号、千分位都认。
+        // inject 跑在页面上下文拿不到共享解析函数，此处同口径内联。
+        const t = (a.textContent || '').match(/(\d+(?:[.,\s\u00a0\u202f]\d{3})*(?:[.,]\d+)?|\d+(?:\.\d+)?)(?:\s*([KMBkmb](?![A-Za-z])|[万萬亿億천만억]))?/);
         if (!t) continue;
-        const raw = t[1];
-        let n = /k/i.test(raw) ? parseFloat(raw) * 1000 : /m/i.test(raw) ? parseFloat(raw) * 1000000 : Number(raw);
-        if (isFinite(n) && n > 0) return Math.floor(n);
+        let numStr = t[1].replace(/[\s\u00a0\u202f]/g, '');
+        const unit = t[2] ? t[2].toUpperCase() : '';
+        if (unit) {
+          if (numStr.includes(',') && !numStr.includes('.')) {
+            const parts = numStr.split(',');
+            numStr = parts.length === 2 && parts[1].length <= 2 ? parts[0] + '.' + parts[1] : parts.join('');
+          } else {
+            numStr = numStr.replace(/,/g, '');
+          }
+          const mult = unit === 'K' || unit === '천' ? 1e3 : unit === 'M' ? 1e6 : unit === 'B' ? 1e9
+            : (unit === '万' || unit === '萬' || unit === '만') ? 1e4 : 1e8;
+          const n = Math.round(parseFloat(numStr) * mult);
+          if (isFinite(n) && n > 0) return n;
+        } else {
+          const n = parseInt(numStr.replace(/[.,]/g, ''), 10);
+          if (isFinite(n) && n > 0) return n;
+        }
       }
     } catch (e) {}
     return 0;
@@ -3298,22 +3446,25 @@
   }
   async function mutUnfollow(id, reqId) {
     if (!mutCookie('ct0')) { mutPost({ type: 'unfollowResult', reqId, ok: false, error: '未登录（缺少 ct0）' }); return; }
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 12000); // 第十七轮 B：写操作无超时会占住批量队列，调用方 15s 先报超时后底层仍在飞
     try {
       const body = new URLSearchParams({ user_id: String(id) }).toString();
       const res = await origFetch(location.origin + '/i/api/1.1/friendships/destroy.json', {
         method: 'POST', credentials: 'include',
         headers: Object.assign({}, mutHeaders(), { 'content-type': 'application/x-www-form-urlencoded' }),
-        body: body
+        body: body, signal: ac && ac.signal
       });
       let j = null;
-      try { j = await res.json(); } catch (e) {}
+      try { j = await res.json(); } catch (e) { if (ac && ac.signal.aborted) throw e; }
       const ok = res.ok && j && (String(j.id_str) === String(id) || !!j.screen_name);
-      const msg = j && j.errors && j.errors[0] && j.errors[0].message;
+      // 第十七轮 B：只回状态/分类码，文案由隔离侧三语映射，不拼英文原文/状态码
       mutPost({ type: 'unfollowResult', reqId, ok: !!ok, status: res.status,
-        error: ok ? '' : (msg || 'HTTP ' + res.status) });
+        error: ok ? '' : (res.status === 429 ? 'rate_limited' : res.status >= 500 ? 'server_error' : 'rejected') });
     } catch (e) {
-      mutPost({ type: 'unfollowResult', reqId, ok: false, error: String((e && e.message) || e) });
-    }
+      const timedOut = (ac && ac.signal.aborted) || (e && e.name === 'AbortError');
+      mutPost({ type: 'unfollowResult', reqId, ok: false, status: 0, error: timedOut ? 'timeout' : 'network' });
+    } finally { clearTimeout(timer); }
   }
   /* v1.9.110：命令通道加会话口令。协议字符串是写死的公开常量，仓库又公开——
    * 旧版任何能在页面上下文跑代码的一方（第三方脚本/别家扩展/X 上的 XSS）
@@ -3372,13 +3523,18 @@
       const vars = encodeURIComponent(JSON.stringify({ screenName: cleanHandle,
         __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true }));
       const url = 'https://api.x.com/graphql/' + qid + '/AboutAccountQuery?variables=' + vars;
-      const res = await origFetch(url, { method: 'GET', credentials: 'include',
+      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000); // 第十七轮 B：此前无超时
+      let res, text;
+      try {
+      res = await origFetch(url, { method: 'GET', credentials: 'include', signal: ac && ac.signal,
         headers: Object.assign({}, mutHeaders(), { 'content-type': 'application/json' }) });
       const rateRemainingRaw = res.headers && res.headers.get && res.headers.get('x-rate-limit-remaining');
       const rateResetRaw = res.headers && res.headers.get && res.headers.get('x-rate-limit-reset');
       const rateRemaining = rateRemainingRaw != null ? Number(rateRemainingRaw) : null;
       const rateReset = rateResetRaw != null ? Number(rateResetRaw) : null;
-      const text = await res.text().catch(() => '');
+      text = await res.text().catch((e) => { if (ac && ac.signal.aborted) throw e; return ''; });
+      } finally { clearTimeout(timer); }
       if (!res.ok) {
         reply({ ok: false, status: res.status || 0, rateLimited: res.status === 429 || rateRemaining === 0,
           rateRemaining, rateReset, error: res.status === 429 ? 'rate_limited' : 'http_' + (res.status || 0) });
@@ -3642,6 +3798,10 @@
       } finally { clearTimeout(timer); }
     };
     let profile = null, userId = '', lastErr = ''; const errs = []; const noteErr = (e) => { if (e && errs.indexOf(e) < 0) errs.push(e); lastErr = errs.join(' / '); };
+    // 第十七轮 B：整链总时限 35s（调用方 20s+重试 20s 内收尾）；此前各兜底
+    // 15s 串行叠加可超 2 分钟，UI 已报超时底层还在逐个撞接口。
+    const bmDeadline = Date.now() + 35000;
+    const bmExpired = () => Date.now() > bmDeadline;
     // ① v1.1 users/show 秒拿 id+资料：不依赖 GraphQL queryId 发现
     // （UserByScreenName 无兜底编号、首页无模板时反查必然失败，是此前空白主因）
     try {
@@ -3656,11 +3816,12 @@
             && j.entities.url.urls[0] && j.entities.url.urls[0].expanded_url || '';
           profile = { handle: j.screen_name, name: j.name || '', avatar: j.profile_image_url_https || '',
             followers: Number(j.followers_count) || 0, userId, protected: !!j.protected,
-            bio: String(j.description || '').slice(0, 1200),
+            bio: capG(String(j.description || ''), 1200),
             ...(siteUrl ? { website: { label: siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 120), url: String(siteUrl).slice(0, 500) } } : {}) };
         }
       } else {
         noteErr('users_show_http_' + (r.res && r.res.status));
+        if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; } // 第十七轮 B：限流不再换通道连撞
       }
     } catch (e) { noteErr('users_show_' + String((e && e.message) || e)); }
     if (!userId) {
@@ -3695,13 +3856,14 @@
             }
           } else {
             noteErr('user_by_screen_name_http_' + (r.res && r.res.status));
+            if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
             }
         }
       } catch (e) { noteErr('user_by_screen_name_' + String((e && e.message) || e)); }
     }
     if (!userId) userId = await mutUserIdByHandle(h);
     // ② GraphQL UserTweets（带浏览量）：候选编号逐个试，400/404 换下一个/重发现
-    if (userId) {
+    if (userId && !bmExpired()) {
       // 优先原样重放页面自己的 UserTweets 模板（features/fieldToggles 全保留，只换 userId/count）
       if (mutTwTpl) {
         try {
@@ -3716,7 +3878,7 @@
       }
       const tried = {};
       let qid = await mutDiscoverQidOp('UserTweets', false);
-      for (let attempt = 0; attempt < 4 && qid && !tried[qid]; attempt++) {
+      for (let attempt = 0; attempt < 4 && qid && !tried[qid] && !bmExpired(); attempt++) {
         tried[qid] = 1;
         const vars = { userId: String(userId), count: 40, includePromotedContent: true,
           withQuickPromoteEligibilityTweetFields: true, withVoice: true };
@@ -3737,6 +3899,7 @@
     }
     // ③ v1.1 时间线兜底：按 screen_name 直拉，不需要 id/编号，保证秒存
     for (const key of (userId ? ['user_id=' + encodeURIComponent(userId), 'screen_name=' + encodeURIComponent(h)] : ['screen_name=' + encodeURIComponent(h)])) {
+    if (bmExpired()) break;
     try {
       const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?' + key +
         '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';
@@ -3749,7 +3912,7 @@
       if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
     } catch (e) { noteErr('timeline_' + String((e && e.message) || e)); }
     }
-    finish({ ok: false, status: 0, error: lastErr || 'fetch_failed', profile, rateRemaining, rateReset });
+    finish({ ok: false, status: 0, error: bmExpired() ? 'timeout' : (lastErr || 'fetch_failed'), profile, rateRemaining, rateReset });
   }
 
   // 让 ISOLATED 侧能读到自己的数字 id（用于 Following 查询），由 content.js 检测登录后写入

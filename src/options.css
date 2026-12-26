@@ -348,7 +348,7 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .mut-list { border-top:1px solid var(--line); }
 .mut-row { display:flex; align-items:center; gap:9px; padding:7px 2px; border-bottom:1px solid var(--line); font-size:12.5px; }
 .mut-row:hover { background:rgba(29,155,240,.03); }
-.mut-row img { width:32px; height:32px; border-radius:50%; object-fit:cover; background:#eff3f4; flex:0 0 auto; }
+.mut-row img, .mut-row .mut-av0 { width:32px; height:32px; border-radius:50%; object-fit:cover; background:#eff3f4; flex:0 0 auto; } /* 第十六轮 B：mut-av0 坏图占位同尺寸 */
 .mut-row .who { flex:1; min-width:0; }
 .mut-row .who b { display:flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* v1.9.100：@ID 后的认证徽章，尺寸略收以贴合行高，不与 handle 挤在一起 */
@@ -754,3 +754,9 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 select{transition:border-color .15s ease,background-color .15s ease}
 select:hover{border-color:#b9cad3}
 @media (prefers-reduced-motion:reduce){select{transition:none}}
+
+/* 第十六轮 A：超长无空格串（长 URL/哈希/无空格英文）不撑版——
+   overflow-wrap:anywhere 在根上继承全子树且压 min-content；
+   用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
+   RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
+body{overflow-wrap:anywhere}

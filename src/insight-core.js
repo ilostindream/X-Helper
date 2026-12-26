@@ -109,9 +109,21 @@
         _badge: { tier, label: tierLabel(tier, lang), velocityText: formatVelocity(sc.velocity) },
       }));
     }
-    list.sort((a, b) => b._score - a._score || b._velocity - a._velocity);
+    // 第十五轮 B：同 id 重复帖（数字/字符串、双源合并）只留流速高者；
+    // 分数/流速并列按 createdAt/id 定序，不随池序抖。
+    const byId = new Map();
+    for (const item of list) {
+      const key = item.id != null && String(item.id) ? String(item.id) : null;
+      if (!key) { byId.set(Symbol(), item); continue; }
+      const prev = byId.get(key);
+      if (!prev || item._velocity > prev._velocity) byId.set(key, item);
+    }
+    const deduped = [...byId.values()];
+    deduped.sort((a, b) => b._score - a._score || b._velocity - a._velocity
+      || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
+      || String(b.id || '').localeCompare(String(a.id || '')));
     const lim = finite(topN) && topN > 0 ? topN : 5;
-    return list.slice(0, lim);
+    return deduped.slice(0, lim);
   }
 
   /**
@@ -131,7 +143,9 @@
         && String(p.text || '').trim())
       .slice()
       .sort((a, b) => (count(b.impV) || count(b.impressions) || count(b.views))
-        - (count(a.impV) || count(a.impressions) || count(a.views)))
+        - (count(a.impV) || count(a.impressions) || count(a.views))
+        || String(b.id || '').localeCompare(String(a.id || ''))) // 第十五轮 B：并列定序
+      .filter((p, i, arr) => !p.id || arr.findIndex((x) => String(x.id) === String(p.id)) === i) // 第十五轮 B：同帖双源不占两个样本位
       .slice(0, 5);
     if (!picked.length) return null;
     let engSum = 0;
@@ -165,16 +179,20 @@
       .filter((p) => p && p.kind !== 'reply' && !p.isReply && (!p.createdAt || p.createdAt >= cutoff)
         && String(p.text || '').trim().length >= 12)
       .slice()
-      .sort((a, b) => ((Number(b.impV) || Number(b.impressions) || Number(b.views) || 0)
-        - (Number(a.impV) || Number(a.impressions) || Number(a.views) || 0)))
+      // 第十五轮 B：曝光走 count() 封顶（Infinity 此前进比较器 Inf-Inf=NaN、
+      // 样本 impressions 显示 Infinity）；同 id 去重、并列按 id 定序。
+      .sort((a, b) => (count(b.impV) || count(b.impressions) || count(b.views))
+        - (count(a.impV) || count(a.impressions) || count(a.views))
+        || String(b.id || '').localeCompare(String(a.id || '')))
+      .filter((p, i, arr) => !p.id || arr.findIndex((x) => String(x.id) === String(p.id)) === i)
       .slice(0, 5);
     if (!originals.length) return { samples: [], avgLen: 120, mediaRate: 0, summaryZh: '', summaryEn: '' };
     const avgLen = Math.round(originals.reduce((s, p) => s + [...String(p.text || '')].length, 0) / originals.length);
     const mediaCnt = originals.filter((p) => (p.media && p.media !== 'none') || p.hasImage || p.hasVideo).length;
     const samples = originals.map((p) => ({
       text: sampleText(p.text, 240),
-      impressions: Number(p.impressions) || Number(p.views) || 0,
-      impV: Number(p.impV) || 0,
+      impressions: count(p.impressions) || count(p.views),
+      impV: count(p.impV),
     }));
     return {
       samples, avgLen, mediaRate: mediaCnt / originals.length,

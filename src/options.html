@@ -96,6 +96,10 @@
                           <div class="lab"><b>推文作者背景卡片</b><span>在作者名下直接显示粉丝、账龄、自填地区与关系</span></div>
                           <label class="sw"><input type="checkbox" id="feedAuthorCard" data-set-bool="feedAuthorCard"><i></i></label>
                         </div>
+                        <div class="row">
+                          <div class="lab"><b>作者主页洞察</b><span>在作者主页资料下方显示近 30 天表现、热门与最新帖子（发布时段/内容分布为 Pro）</span></div>
+                          <label class="sw"><input type="checkbox" id="profileInsights" data-set-bool="profileInsights"><i></i></label>
+                        </div>
                         <div class="preview">
                           🌱<b>&lt;1k</b>/h 正常（灰） &nbsp;·&nbsp; 🚀<b>1k–10k</b>/h 飙升（橙） &nbsp;·&nbsp; 🔥<b>10k+</b>/h 爆款（红）
                         </div>
@@ -403,17 +407,33 @@
         <!-- ============ 组：排行榜 ============ -->
         <div class="group" id="g-rank" hidden>
           <h2>排行榜</h2>
-          <p class="gdesc">三个榜各管一摊，别再混：今日活跃看你今天刷到的人，本页热门榜只排当前页面，X 全站榜单看整个 X 的热点。</p>
+          <p class="gdesc">「今日活跃」与「本页热点」已合为一个整合面板，选项卡切换：前者看你今天刷到的人，后者只排当前页面；X 全站榜单看整个 X 的热点。</p>
 
           <div class="card open">
-                      <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>今日活跃面板</b><span>「今日活跃」悬浮面板（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>整合面板 · 今日活跃</b><span>与「本页热点」同面板选项卡切换；位置、主题、贴边、宽度为两页签共用（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>显示面板</b><span>关闭后整合面板不再显示「今日活跃」页签（与本页热点同面板切换）</span></div>
+                          <div class="lab"><b>显示「今日活跃」页签</b><span>关闭后整合面板只剩「本页热点」页签；两个页签都关，面板整体消失</span></div>
                           <label class="sw"><input type="checkbox" id="panelEnabled"><i></i></label>
                         </div>
                         <div class="row">
-                          <div class="lab">位置</div>
+                          <div class="lab">默认打开页签<span>每次打开 X 页面时整合面板先停在哪个页签；单页签时自动落到可用页签</span></div>
+                          <select id="panelDefaultTab">
+                            <option value="last" selected>记住上次</option>
+                            <option value="active">今日活跃</option>
+                            <option value="hot">本页热点</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>页签数字徽章</b><span>页签名后的已记录人数 / 榜单条数</span></div>
+                          <label class="sw"><input type="checkbox" id="panelTabBadge"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>头部账号行</b><span>面板头部显示头像、昵称与粉丝数；关闭后只显示面板标题</span></div>
+                          <label class="sw"><input type="checkbox" id="panelHeadId"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">面板位置<span>两页签共用；在 X 页面拖标题可自由移动，此处改动会清除拖动记忆</span></div>
                           <select id="panelPos">
                             <option value="br">右下</option>
                             <option value="bl">左下</option>
@@ -422,7 +442,7 @@
                           </select>
                         </div>
                         <div class="row">
-                          <div class="lab">主题<span>自动 = 跟随 X 当前明暗</span></div>
+                          <div class="lab">面板主题<span>自动 = 跟随 X 当前明暗；两页签共用</span></div>
                           <select id="panelTheme">
                             <option value="auto">自动跟随</option>
                             <option value="light">固定浅色</option>
@@ -431,11 +451,11 @@
                         </div>
 
                         <div class="row">
-                          <div class="lab"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起为侧边小条，悬停展开（与本页热点一致）</span></div>
+                          <div class="lab"><b>贴边隐藏</b><span>拖到屏幕边缘或点头部箭头，按离哪边近向哪边收起为侧边小条，悬停展开（两页签共用）</span></div>
                           <label class="sw"><input type="checkbox" id="panelEdgeHide"><i></i></label>
                         </div>
                         <div class="row">
-                          <div class="lab">面板宽度 <output id="panelWidthV"></output></div>
+                          <div class="lab">面板宽度<span>两页签共用，也可在 X 页面拉伸调整</span> <output id="panelWidthV"></output></div>
                           <input type="range" id="panelWidth" min="260" max="560" step="2">
                         </div>
                         <div class="row">
@@ -451,24 +471,54 @@
                             <option value="fans">粉丝数</option>
                           </select>
                         </div>
+                        <div class="row">
+                          <div class="lab"><b>隐藏自己一行</b><span>今日活跃列表不显示置顶的自己，汇总数字仍含自己</span></div>
+                          <label class="sw"><input type="checkbox" id="panelHideSelf"><i></i></label>
+                        </div>
+                        <div class="row col">
+                          <div class="lab"><b>整合面板生效范围</b><span>按页面类型显示整合面板；通知、设置等页面不受此限制</span></div>
+                          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
+                            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="panelScopeHome">首页 / 推荐流</label>
+                            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="panelScopeList">列表 / 搜索</label>
+                            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="panelScopeProfile">个人主页</label>
+                            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="panelScopeDetail">推文详情页</label>
+                          </div>
+                        </div>
+                        <div class="row">
+                          <div class="lab">面板配色<span>暖色为现状；蓝白照工作台配色</span></div>
+                          <select id="panelSkin">
+                            <option value="warm">暖色</option>
+                            <option value="blue">蓝白</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab">面板透明度 <output id="panelOpacityV"></output></div>
+                          <input type="range" id="panelOpacity" min="60" max="100" step="5">
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>紧凑密度</b><span>行距更密，一屏看更多</span></div>
+                          <label class="sw"><input type="checkbox" id="panelCompact"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>发帖 / 回复时自动收起</b><span>打开回复或发帖弹窗时收起整合面板，关闭弹窗后恢复</span></div>
+                          <label class="sw"><input type="checkbox" id="panelAutoCollapse"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">开关面板快捷键<span>点击输入框后按下组合键（需含 Ctrl / Alt / ⌘）；留空关闭</span></div>
+                          <span style="display:inline-flex;gap:6px;align-items:center">
+                            <input type="text" id="panelHotkey" readonly placeholder="未设置" style="width:110px;text-align:center">
+                            <button type="button" class="btn ghost" id="panelHotkeyClear">清除</button>
+                          </span>
+                        </div>
                       </div>
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>本页热门榜</b><span>把当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>整合面板 · 本页热点</b><span>整合面板的「本页热点」页签：当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>显示本页热门榜</b><span>整合面板的「本页热点」页签，只统计当前页面已加载的推文，不发额外请求</span></div>
+                          <div class="lab"><b>显示「本页热点」页签</b><span>关闭后整合面板只剩「今日活跃」页签；只统计当前页面已加载的推文，不发额外请求</span></div>
                           <label class="sw"><input type="checkbox" id="showRank"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab">面板位置<span>在 X 页面直接拖标题可自由移动；此处改动会清除拖动记忆</span></div>
-                          <select id="rankPos">
-                            <option value="bl">左下</option>
-                            <option value="br">右下</option>
-                            <option value="tl">左上</option>
-                            <option value="tr">右上</option>
-                          </select>
                         </div>
                         <div class="row">
                           <div class="lab">榜单条数<span>推荐 8 条</span></div>
@@ -493,12 +543,26 @@
                             <option value="20">20 条</option>
                           </select>
                         </div>
-                        <p class="note">榜单随滚动自动更新（250ms 防抖）。点 ✕ 可临时关闭本次浏览，刷新页面或重新开启设置即恢复。等级图标含义见上方「时间线情报卡」。</p>
+                        <div class="row">
+                          <div class="lab">热点最低浏览量<span>低于此浏览量的推文不进本页热点榜；0 = 不设门槛</span></div>
+                          <input type="number" id="rankMinViews" min="0" max="100000000" step="100" style="width:110px">
+                        </div>
+                        <div class="row">
+                          <div class="lab">热点定时刷新<span>定时重排榜单的间隔；关闭时随滚动更新</span></div>
+                          <select id="rankRefreshSec">
+                            <option value="0">关闭（随滚动更新）</option>
+                            <option value="5">5 秒</option>
+                            <option value="10">10 秒</option>
+                            <option value="30">30 秒</option>
+                            <option value="60">60 秒</option>
+                          </select>
+                        </div>
+                        <p class="note">榜单随滚动自动更新（250ms 防抖）。面板头部点 ✕ 关闭整个整合面板（本次浏览），刷新页面或在设置页重新开启任一页签即恢复。生效范围与显示列在热点页签的齿轮设置里。等级图标含义见上方「时间线情报卡」。</p>
                       </div>
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>X 全站榜单</b><span>在 X 右栏显示话题榜 / 增速榜 / 热贴榜，与「本页热门榜」互不干扰</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>X 全站榜单</b><span>在 X 右栏显示话题榜 / 增速榜 / 热贴榜 / 海外榜，与整合面板的「本页热点」页签互不干扰</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>启用 X 榜单</b><span>开启：右栏显示榜单，每 10 分钟更新；关闭：立即移除组件、不再发起任何榜单请求</span><em class="xrk-state" id="xRankState">当前：已启用</em></div>
@@ -988,7 +1052,7 @@
           <div class="card open">
             <div class="card-hd"><span class="ic">💾</span><div class="tt"><b>本地数据</b><span>导出 / 导入 / 清空</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <p class="note" id="dataStats">读取中…</p>
+              <p class="note" id="dataStats" role="status" aria-live="polite">读取中…</p>
               <div class="btns">
                 <button class="btn" id="expBtn">导出 JSON</button>
                 <button class="btn" id="impBtn">导入 JSON</button>
@@ -1201,9 +1265,11 @@
                 alarms：每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号（不带 Cookie、不含账号与本机数据，未配对网站联动也会发）。<br>
                 x.com / twitter.com：注入统计脚本。<br>
                 raw.githubusercontent.com / xbangdan.com：拉取 X 榜单公开数据（可在设置关闭）。<br>
-                xhelper.pages.dev：网站联动、版本检查与 Pro 云端功能；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET；主动使用 Pro 云端功能时，许可密钥会作为鉴权（Authorization）发往该域名（服务端未上线时请求失败降级）。<br>
+                xhelper.pages.dev：网站联动、版本检查与 Pro 云端功能；网站联动数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET；开通 Pro 后，对标库、风格卡、persona 与偏好（引擎/语言/时区）会在改动后约 4 秒自动云同步到该域名，许可密钥作为鉴权（Authorization）随请求发送（服务端未上线时请求失败降级，本地数据不受影响）。<br>
+                Grok 额度（选 Grok 引擎时）：打开 AI 面板、切到 Grok 或生成成功后会自动查询周额度（自动查询 60 秒节流、手动刷新 5 秒节流），先带 X 登录态向 x.com 取 Grok 令牌，再向 grok.com 额度接口发送该令牌查询，结果存本机。<br>
+                twimg 媒体：面板、通知卡、设置页等界面显示头像、帖子配图与视频封面时，浏览器会直接向 pbs.twimg.com（及 abs.twimg.com）加载图片，对方能看到 IP 等常规请求信息；多数图片带 no-referrer，不附带你的本机数据；手动选图配草稿/生成分享海报时还会把所选 twimg 图片取到本机处理。<br>
                 api.deepseek.com 等 9 个 AI 域名与 xarticle.pages.dev 文章域名：可选权限，仅当你配置对应接口/文章地址并授权后才会发出请求。<br>
-                https://*/* 候选池与 http://localhost/*、http://127.0.0.1/*：默认不授予；保存自建代理或自定义文章地址时只按具体域名申请，可在扩展详情撤销。
+                https://*/* 候选池与 http://localhost/*、http://127.0.0.1/*、http://[::1]/*：默认不授予；保存自建代理或自定义文章地址时只按具体域名申请，可在扩展详情撤销。
               </p>
             </div>
           </div>

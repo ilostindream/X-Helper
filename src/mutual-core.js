@@ -19,14 +19,29 @@
   }
   function isRealUnfollow(u) { return accountState(u) === 'real'; }
 
+  // 第十五轮 B：同 id 不同形态归一（数字/字符串、Relay 式 user:/acct: 前缀、
+  // 前导零）——此前 123/'123' 已同键，但 '0123'/'user:123' 与 123 分裂成
+  // 两人，互关/特别关注/everMutual 按 id 查表随之漏标。
+  function canonId(v) {
+    let s = String(v == null ? '' : v).trim().replace(/^(?:user|acct):/i, '');
+    if (/^\d+$/.test(s)) s = s.replace(/^0+(?=\d)/, '');
+    return s;
+  }
   function indexUsers(list) {
+    // 切片加载兼容：canonId 内联（同 filterPeriod 内联 seenAt 先例）
+    const canonIdLocal = (v) => {
+      let x = String(v == null ? '' : v).trim().replace(/^(?:user|acct):/i, '');
+      if (/^\d+$/.test(x)) x = x.replace(/^0+(?=\d)/, '');
+      return x;
+    };
     const out = {};
     // 名单数组变对象 map（存储形状）时取 values 恢复整批，不全空分类
     const rows = Array.isArray(list) ? list
       : (list && typeof list === 'object' ? Object.values(list) : []);
     for (let i = 0; i < rows.length; i++) {
       const u = rows[i];
-      if (u && u.id) out[String(u.id)] = u;
+      const id = u && canonIdLocal(u.id);
+      if (id) out[id] = u;
     }
     return out;
   }
@@ -44,8 +59,8 @@
       out.all.push(u); out.following.push(u);
       if (u.followedBy === true) out.mutual.push(u);
       else if (u.followedBy === false) out.notback.push(u);   // 明确未回关才算；null(读不到)不猜
-      if (everMutual && everMutual[id] && u.followedBy === false) out.ever.push(u);
-      if (stars && stars[id]) out.star.push(u);
+      if (everMutual && (everMutual[id] || everMutual[fol[id].id]) && u.followedBy === false) out.ever.push(u);
+      if (stars && (stars[id] || stars[fol[id].id])) out.star.push(u);
     }
     for (const id in fan) {
       if (!Object.prototype.hasOwnProperty.call(fan, id)) continue;
@@ -63,7 +78,7 @@
       if (!seen[id]) out.all.push(u);
       out.followers.push(u);
       if (!fol[id]) out.idont.push(u);                // TA 关注我，我没关注 TA
-      if (stars && stars[id]) {
+      if (stars && (stars[id] || stars[fan[id].id])) {
         const hit = out.star.some((x) => x.id === id);
         if (!hit) out.star.push(u);
       }
@@ -190,23 +205,36 @@
     const out = (Array.isArray(list) ? list : []).filter((u) => {
       if (!u || !u.id) return false;
       if (!verifyMatch(u, c, true)) return false;
-      const a = act[u.id];
+      const a = act[String(u.id).trim().replace(/^(?:user|acct):/i, '').replace(/^0+(?=\d)/, '')] || act[u.id]; // 第十五轮 B：活动表键形态与名单 id 对齐（内联 canonId 切片兼容）
       if (a && typeof a.at === 'number' && c.t - a.at < keep && (!needRep || a.hasRep)) return false;
       return true;
     });
-    const fan = (u) => (typeof u.followers === 'number' ? u.followers : Infinity);
-    out.sort((a, b) => fan(a) - fan(b));
+    // 第十五轮 B：未知粉丝数此前记 Infinity，两人未知即 Infinity-Infinity
+    // =NaN 进比较器，整表顺序被毒化（5 粉丝的排到未知之后）；NaN 粉丝数
+    // 同理。未知记哨兵大数（真实粉丝数远小于它），并列按 handle/id 定序，
+    // 撞上限截断时不随扫描顺序抖动。
+    const fan = (u) => (Number.isFinite(u.followers) && u.followers >= 0 ? u.followers : 1e15);
+    out.sort((a, b) => fan(a) - fan(b)
+      || String(a.handle || '').toLowerCase().localeCompare(String(b.handle || '').toLowerCase())
+      || String(a.id).localeCompare(String(b.id)));
     return out;
   }
 
   function filterSort(list, query, ignored) {
-    const q = String(query || '').trim().toLowerCase();
+    // 第十六轮 A：搜索折叠（剥零宽/bidi+NFKC+小写，同 text-core searchFold），
+    // 昵称塞零宽不再搜不到、全角 handle 可搜
+    const fold = (v) => { let x = String(v == null ? '' : v).replace(/[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]/g, ''); try { x = x.normalize('NFKC'); } catch (e) {} return x.toLowerCase(); };
+    const q = fold(String(query || '').trim());
     const ig = ignored || {};
     let out = (Array.isArray(list) ? list : []).filter((u) => u && u.id && !ig[u.id]);
     if (q) out = out.filter((u) =>
-      String(u.handle || '').toLowerCase().indexOf(q) >= 0 ||
-      String(u.name || '').toLowerCase().indexOf(q) >= 0);
-    out.sort((a, b) => seenAt(b) - seenAt(a));
+      fold(u.handle).indexOf(q) >= 0 ||
+      fold(u.name).indexOf(q) >= 0);
+    // 第十五轮 B：seenAt 并列（大批 0=未知）此前只靠输入序，扫描顺序一变
+    // 名单就抖；并列按 handle/id 定序。
+    out.sort((a, b) => seenAt(b) - seenAt(a)
+      || String(a.handle || '').toLowerCase().localeCompare(String(b.handle || '').toLowerCase())
+      || String(a.id).localeCompare(String(b.id)));
     return out;
   }
 
@@ -218,9 +246,9 @@
     return { rows: rows.slice(p * n, p * n + n), page: p, total: total };
   }
 
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
   /* PURE:END */
-  const api = { accountState, isRealUnfollow, classify, filterPeriod, filterVerify,
+  const api = { accountState, isRealUnfollow, classify, filterPeriod, filterVerify, canonId,
     verifyCtx, verifyMatch, seenAt, deepCandidates, filterSort, paginate, esc, indexUsers, RESTRICTED, DAY };
   if (typeof window !== 'undefined') { window.XAM = window.XAM || {}; window.XAM.MutualCore = api; }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
