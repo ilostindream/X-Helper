@@ -257,14 +257,24 @@
     }
     if (!(followers > 0)) followers = null;
     const rawName = pick(host, ['name']) || pick(host && host.core, ['name']) || pick(host && host.legacy, ['name']); // 商店版 parseOverview core/legacy.name
-    const av = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
+    const avRaw = pick(host, ['avatar']);
+    const av = typeof avRaw === 'string' ? avRaw : pick(host && host.avatar, ['image_url', 'imageUrl']); // 第十六轮 B：avatar 为对象时 pick 返回对象短路，头像恒 null
     const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
-    const avatar = typeof av === 'string' && av.indexOf('https://pbs.twimg.com/') === 0 ? av.replace('_normal.', '_bigger.') : null;
+    const avatar = avatarBigger(av); // 第十六轮 B：默认头像在 abs.twimg.com/sticky，此前被 pbs 前缀滤掉成 null
     const sn = pick(host, ['screen_name', 'screenName']) ||
       pick(host && host.core, ['screen_name', 'screenName']) || pick(host && host.legacy, ['screen_name', 'screenName']);
     const handle = typeof sn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(sn.trim()) ? sn.trim() : null;
     const userIdRaw = host.rest_id || host.restId || decodeUserId(host.id); // 商店版 parseOverview userId
     return { daily, followDaily, followSource, recent, recentFollows, recentHourly, backfillHourly, verifiedFollowers: vf, followers, displayName, avatar, handle, userId: userIdRaw ? String(userIdRaw) : null };
+  }
+
+  // 头像升 _bigger：只认 pbs profile_images 与默认头像 sticky 两域，
+  // 尺寸后缀锚定文件名尾部（此前 replace 首个 '_normal.'，文件名含
+  // 该串时改错位置；默认头像 abs 域此前整张丢弃）。
+  function avatarBigger(u) {
+    if (typeof u !== 'string') return null;
+    if (!/^https:\/\/(?:pbs\.twimg\.com\/profile_images|(?:abs|pbs)\.twimg\.com\/sticky\/default_profile_images)\//i.test(u)) return null;
+    return u.replace(/_(?:mini|normal)(?=\.[a-z]+(?:\?|$))/i, '_bigger');
   }
 
   function metricMap(list) {
@@ -474,8 +484,18 @@
       // https 外链去 query/hash（Play 商店保留 id）、排除 x/twitter/t.co、≤240 字、去重取 3。
       const publicLinks = urls.filter(u => typeof u==='string' && /^https:\/\/[a-z0-9.-]+\//i.test(u))
         .map(u=>u.match(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=[a-z0-9_.]+/i)?.[0]||u.split(/[?#]/,1)[0]).filter(u=>u.length<=240 && !/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com|t\.co)\//i.test(u));
+      // 0.1.45 core/parse.js parseContent：quotedStatusId/isQuote/isRetweet 入档
+      // （老帖新互动 original() 判定与已引用排除依赖）
+      const qRelation = t.quoted_status_result || t.quotedStatusResult;
+      const qNode = qRelation?.result?.tweet || qRelation?.result || qRelation;
+      const quotedId = String(legacy.quoted_status_id_str || legacy.quotedStatusIdStr ||
+        details.quotedStatusId || details.quoted_status_id_str || t.quotedStatusId ||
+        qNode?.rest_id || qNode?.restId || '');
       posts.push({
         id: postId,
+        ...(quotedId ? { quotedStatusId: quotedId } : {}),
+        ...((legacy.is_quote_status || legacy.isQuoteStatus || details.isQuoteStatus || t.isQuoteStatus) ? { isQuote: true } : {}),
+        ...((legacy.retweeted_status_id_str || t.retweeted_status_result || t.retweetedStatusResult) ? { isRetweet: true } : {}),
         ...(inReplyToStatusId ? { inReplyToStatusId } : {}),
         createdAt,
         views: metrics.Impressions != null ? metrics.Impressions : null, // 缺失保留未知，不冒充真零曝光
@@ -501,9 +521,9 @@
     }
     // v1.9.202（对齐 XGuru）：contentPageQuery 的 viewer 节点带本人头像/昵称，
     // 一并取回供账号快照使用（找不到就返回 null，绝不猜）。
-    const avatarUrl = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
-    const avatar = typeof avatarUrl === 'string' && avatarUrl.indexOf('https://pbs.twimg.com/') === 0
-      ? avatarUrl.replace('_normal.', '_bigger.') : null;
+    const avatarRaw = pick(host, ['avatar']);
+    const avatarUrl = typeof avatarRaw === 'string' ? avatarRaw : pick(host && host.avatar, ['image_url', 'imageUrl']); // 同上对象形态短路
+    const avatar = avatarBigger(avatarUrl); // 同上：默认头像不丢、尺寸后缀只认尾部
     const rawName = pick(host, ['name']) || pick(host && host.core, ['name']) || pick(host && host.legacy, ['name']);
     const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
     if (!posts.length) return null;

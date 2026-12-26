@@ -15,7 +15,7 @@
     const n = Number(v); return Number.isFinite(n) ? n : null;
   };
   const dayTs = (k) => Date.parse(k + 'T00:00:00Z');
-  const clamp = (n) => Math.max(0, n);
+  const clamp = (n) => Math.min(1e12, Math.max(0, n)); // 第十四轮 C：日曝光超大毒值钳制（同 viewsOf 上限）
 
   /* v1.9.203 今日实时时区工具：优先用注入的 XAM.Timezone，回退 UTC（照参考 tz.js）。 */
   function TZ() { return (root.XAM && root.XAM.Timezone) || null; }
@@ -52,7 +52,7 @@
     for (const p of payouts) {
       if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) || isoUtcDay(dayTs(String(p.date))) !== String(p.date)) continue;
       const amount = finite(p.amount);
-      if (amount == null || amount < 0) continue;
+      if (amount == null || amount < 0 || amount > 1e8) continue; // 第十四轮 C：超大发放额毒值丢弃，不进总发放
       const key = p.date + '|' + amount;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -163,7 +163,7 @@
 
     const clampTrace = (arr) => {
       const sorted = (Array.isArray(arr) ? arr : []).filter((p) => p && Number.isFinite(p.ts))
-        .map((p) => ({ ts: p.ts, total: Math.max(0, Number(p.total) || 0) })).sort((a, b) => a.ts - b.ts);
+        .map((p) => ({ ts: p.ts, total: Math.min(1e12, Math.max(0, Number(p.total) || 0)) })).sort((a, b) => a.ts - b.ts); // 第十四轮 C
       for (let i = 1; i < sorted.length; i++) if (sorted[i].total < sorted[i - 1].total) sorted[i].total = sorted[i - 1].total;
       return sorted;
     };
@@ -188,7 +188,7 @@
       let value = 0;
       for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
         const n = byHour.get(t);
-        if (!Number.isFinite(n) || n < 0) return null;
+        if (!Number.isFinite(n) || n < 0 || n > 1e12) return null; // 第十四轮 C：超大小时桶整段作废同负数口径
         value += n * ((Math.min(t + HOUR, end) - Math.max(t, start)) / HOUR);
       }
       return { value, estimated: !!(start % HOUR || end % HOUR) };
@@ -224,7 +224,7 @@
         const actual = (fraction < 1 || full == null) ? partialViews(date, t, until, full) : null;
         if (actual) { sum += actual.value; estimated = estimated || actual.estimated; }
         else {
-          if (!Number.isFinite(full) || full < 0) return null;
+          if (!Number.isFinite(full) || full < 0 || full > 1e12) return null; // 第十四轮 C
           sum += full * fraction;
           estimated = estimated || fraction < 1;
         }
@@ -424,7 +424,7 @@
     for (const [k, v] of Object.entries(recent || {})) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
       const ts = dayTs(k), total = finite(v);
-      if (Number.isFinite(ts) && total != null && total >= 0) recentRows.push({ key: k, ts, total });
+      if (Number.isFinite(ts) && total != null && total >= 0 && total <= 1e12) recentRows.push({ key: k, ts, total }); // 第十四轮 C
     }
     recentRows.sort((x, y) => x.ts - y.ts);
     if (!rows.length && !recentRows.length) return out;
@@ -846,7 +846,7 @@
       recentExtra: 0, recentExtraFrom: null, recentExtraTo: null,
       rateMid: null, rateLo: null, rateHi: null, rateSamples: 0, rateMode: null,
       rangeFromRates: false, totalAmount: null, totalImpV: null,
-      samples: [], confidence: 'none', payDateSource: null, referencePer10k: null, since: null };
+      samples: [], confidence: 'none', payDateSource: null, referencePer10k: null, referenceRpm: null, since: null };
     // 本期曝光与预估窗口是两套口径（原版 sincePayout vs earnings.nextEst）：
     // since 只锚最近发放日+dataTo，官方下次发放日滚动/今天越过发放日都不抢本期。
     out.since = sincePayout({ daily, recent: recent || {},
@@ -854,7 +854,7 @@
       backfillHourly: (opts && opts.backfillHourly) || [],
       todayTrace: (opts && opts.todayTrace) || {} },
       payouts, nowV, opts && opts.overviewUpdatedAt);
-    // 商店版 core/estimate.js REFERENCE_USD_PER_10K=8 + earnings() 门槛：
+    // 商店版 0.1.46 core/estimate.js REFERENCE_USD_PER_1K=0.8 + earnings() 门槛：
     // 已开通、无正金额发放、且已知总收益不大于 0（total 未知不阻断，
     // 已知有收益但明细缺失时才不能把账号当首发新用户）。
     const referenceEligible = !pays.some((p) => p.amount > 0) && opts && opts.enrolled === true &&
@@ -940,12 +940,13 @@
         hi: finite(fallback.hi) != null ? fallback.hi : null };
       out.method = 'history';
     } else if (referenceEligible) {
-      // 商店版 core/estimate.js earnings：referencePer10k 先置 8，
-      // projectedImpV>0 才给 est（为 0 时仍展示参考单价、无金额）。
-      out.referencePer10k = 8;
+      // 商店版 0.1.46 core/estimate.js earnings：referenceRpm 先置 0.8
+      // （referencePer10k=8 兼容旧快照/旧渲染），projectedImpV>0 才给 est。
+      out.referenceRpm = 0.8;
+      out.referencePer10k = out.referenceRpm * 10;
       if (ew.projectedImpV > 0) {
-        out.est = { mid: ew.projectedImpV / 10000 * 8, lo: null, hi: null };
-        out.soFar = ew.impV > 0 ? ew.impV / 10000 * 8 : null;
+        out.est = { mid: ew.projectedImpV * out.referenceRpm / 1000, lo: null, hi: null };
+        out.soFar = ew.impV > 0 ? ew.impV * out.referenceRpm / 1000 : null;
         out.method = 'reference';
       }
     }
@@ -1098,7 +1099,9 @@
       rpmLo: ee.rateLo != null && Number.isFinite(Number(ee.rateLo)) ? Number(ee.rateLo) : null,
       rpmHi: ee.rateHi != null && Number.isFinite(Number(ee.rateHi)) ? Number(ee.rateHi) : null,
       calibrationMode: ee.rateMode != null ? ee.rateMode : null,
-      referencePer10k: ee.referencePer10k != null ? ee.referencePer10k : null,
+      referencePer10k: Number.isFinite(Number(ee.referencePer10k)) && Number(ee.referencePer10k) > 0 ? Number(ee.referencePer10k) : null,
+      referenceRpm: Number.isFinite(Number(ee.referenceRpm)) && Number(ee.referenceRpm) > 0 ? Number(ee.referenceRpm)
+        : (Number.isFinite(Number(ee.referencePer10k)) && Number(ee.referencePer10k) > 0 ? Number(ee.referencePer10k) / 10 : null),
       perDay: ee.perDay != null ? ee.perDay : null,
       projected: !!ee.projected,
       forecastVersion: (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest)

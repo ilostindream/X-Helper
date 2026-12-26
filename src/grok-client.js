@@ -36,7 +36,7 @@
       let rec = responses.get(id);
       if (!rec) {
         if (responses.size >= 16) responses.delete(responses.keys().next().value);
-        rec = { sessionId: sessionId || '', chunks: [], deltaFallback: [], doneText: '', itemText: '' };
+        rec = { sessionId: sessionId || '', chunks: [], deltaFallback: [], doneText: '', itemText: '', textLen: 0 }; // 第二十九轮 C：累计文本封顶计数
         responses.set(id, rec);
       } else if (sessionId && !rec.sessionId) {
         rec.sessionId = sessionId;
@@ -61,7 +61,7 @@
       if (ev.type === 'conversation.item.added') {
         if (ev.item?.role === 'user' && Array.isArray(ev.item.content)) {
           const text = joinTextParts(ev.item.content);
-          rememberUserText(sessionId, text);
+          rememberUserText(sessionId, text.slice(0, 100000));
         }
         return;
       }
@@ -73,26 +73,30 @@
         const rec = ensureResponse(ev.response_id || ev.item_id, sessionId);
         if (!rec) return;
         const ch = ev.chunk?.text;
-        if (ch && ch.channel === 'CHANNEL_ASSISTANT_RESPONSE' && typeof ch.text === 'string') {
-          rec.chunks.push(ch.text);
+        if (ch && ch.channel === 'CHANNEL_ASSISTANT_RESPONSE' && typeof ch.text === 'string' && rec.textLen < 1000000) {
+          const part = ch.text.slice(0, 1000000 - rec.textLen); // 第二十九轮 C：同 readStream 1M 封顶，异常长流不撑爆私密页签内存
+          rec.textLen += part.length; rec.chunks.push(part);
         }
         return;
       }
       if (ev.type === 'response.output_text.delta') {
         const rec = ensureResponse(ev.response_id || ev.item_id, sessionId);
-        if (rec && typeof ev.delta === 'string') rec.deltaFallback.push(ev.delta);
+        if (rec && typeof ev.delta === 'string' && rec.textLen < 1000000) {
+          const part = ev.delta.slice(0, 1000000 - rec.textLen);
+          rec.textLen += part.length; rec.deltaFallback.push(part);
+        }
         return;
       }
       if (ev.type === 'response.output_text.done') {
         const rec = ensureResponse(ev.response_id || ev.item_id, sessionId);
-        if (rec && typeof ev.text === 'string' && ev.text) rec.doneText = ev.text;
+        if (rec && typeof ev.text === 'string' && ev.text) rec.doneText = ev.text.slice(0, 1000000);
         return;
       }
       if (ev.type === 'response.output_item.done') {
         if (ev.item?.role === 'assistant' && Array.isArray(ev.item.content)) {
           const rec = ensureResponse(ev.response_id || ev.item.id, sessionId);
           const itemText = joinTextParts(ev.item.content);
-          if (rec && itemText) rec.itemText = itemText;
+          if (rec && itemText) rec.itemText = itemText.slice(0, 1000000);
         }
         return;
       }
@@ -394,21 +398,39 @@
   function networkFailure() {
     throw Object.assign(new Error('network'), { kind: 'network' });
   }
+  // 第十七轮 B：生成 POST 此前无 signal，慢网/断流时底层请求永挂，用户超时重试
+  // 会与在途生成并行重复扣额度。空闲 30s + 总时长 85s（桥 90s 内）真 abort。
+  function timeoutFailure() {
+    throw Object.assign(new Error('timeout'), { kind: 'timeout' });
+  }
+  function fetchFailure(signal) {
+    return (e) => {
+      if ((signal && signal.aborted) || (e && e.name === 'AbortError')) timeoutFailure();
+      networkFailure();
+    };
+  }
+  function timedSignal(ms) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, ms) : null;
+    return { signal: ctl ? ctl.signal : undefined, clear: () => { if (timer) clearTimeout(timer); } };
+  }
 
-  async function sendGrok(body, useCaptured) {
+  async function sendGrok(body, useCaptured, signal) {
     const headers = await buildHeaders(useCaptured);
+    if (signal && signal.aborted) timeoutFailure();
     const rawFetch = window.__xamOrigFetch || window.fetch;
     return rawFetch.call(window, ENDPOINT, {
       method: 'POST',
       headers,
       body,
       credentials: 'include',
-    }).catch(networkFailure);
+      signal,
+    }).catch(fetchFailure(signal));
   }
 
-  async function readStream(res, onProgress) {
+  async function readStream(res, onProgress, armIdle, signal) {
     if (!res.body || !res.body.getReader) {
-      return extractFinalText(await res.text().catch(networkFailure));
+      return extractFinalText(await res.text().catch(fetchFailure(signal)));
     }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -418,9 +440,16 @@
     let lastEmitAt = 0;
 
     while (true) {
-      const { done, value } = await reader.read().catch(networkFailure);
+      const { done, value } = await reader.read().catch(fetchFailure(signal));
       if (done) break;
+      if (armIdle) armIdle();
       pending += decoder.decode(value, { stream: true });
+      // 第十七轮 B：无换行超长行/累计文本封顶 1M，异常流不撑爆页面内存
+      if (pending.length > 1000000 && pending.indexOf('\n') < 0) {
+        try { await reader.cancel(); } catch (e) {}
+        if (finalText) return finalText.slice(0, 1000000);
+        throw Object.assign(new Error('invalid_response'), { kind: 'invalid_response' });
+      }
       const nl = pending.lastIndexOf('\n');
       if (nl < 0) continue;
       const ready = pending.slice(0, nl);
@@ -428,6 +457,10 @@
       const delta = extractFinalText(ready);
       if (!delta) continue;
       finalText += delta;
+      if (finalText.length > 1000000) {
+        try { await reader.cancel(); } catch (e) {}
+        return finalText.slice(0, 1000000);
+      }
       const now = Date.now();
       if (typeof onProgress === 'function' && (!lastEmitLen || finalText.length - lastEmitLen >= 16 || now - lastEmitAt >= 250)) {
         lastEmitAt = now;
@@ -444,8 +477,17 @@
 
   async function runGrok(id, prompt, temporaryChat, searchX, trace) {
     const body = buildBody(prompt, temporaryChat, searchX);
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let idleTimer = null;
+    const armIdle = () => {
+      if (!ctl) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 30000);
+    };
+    const totalTimer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 85000) : null;
+    try {
     // 商店版 page/grok-client.js:176-177 每次投递经 trace.request 记账
-    const send = (mode) => trace.request('GrokResponse', 'POST', () => sendGrok(body, mode));
+    const send = (mode) => { armIdle(); return trace.request('GrokResponse', 'POST', () => sendGrok(body, mode, ctl ? ctl.signal : undefined)); };
     // 对齐原版 page/grok-client runGrok：失败的 fetch 可能已到达 Grok，
     // 只有明确 404 才允许换通道重投（咱们旧版网络失败也重投，会重复扣额度）。
     let res = null;
@@ -476,13 +518,18 @@
       if (status === 429) {
         throw Object.assign(new Error('当前账号 Grok 额度已触发限流，请稍后再试或切换自定义 API。'), { kind: 'rate_limit' });
       }
-      throw Object.assign(new Error(`Grok 请求失败（${status}），请稍后重试。`), { kind: 'service' });
+      throw Object.assign(new Error('Grok 服务端临时故障，请稍后重试或切换自定义 API。'), { kind: 'service', status }); // 第十七轮 B：状态码只挂字段
     }
 
+    armIdle();
     const text = await readStream(res, (partial) => {
       window.postMessage({ source: GROK_PROGRESS, id, nonce: grokNonce, text: partial }, location.origin);
-    });
+    }, armIdle, ctl ? ctl.signal : undefined);
     return text;
+    } finally {
+      clearTimeout(idleTimer);
+      if (totalTimer) clearTimeout(totalTimer);
+    }
   }
 
   function bytesToBase64(bytes) {
@@ -517,9 +564,14 @@
     const rawFetch = window.__xamOrigFetch || window.fetch;
     const url = `${location.origin}/i/api/graphql/${encodeURIComponent(queryId)}/grokAccountJwtQuery?variables=%7B%7D`;
     // 商店版 page/grok-client.js:272 GrokAccount 经 trace 记账
-    const resp = await trace.request('GrokAccount', 'GET', () => rawFetch.call(window, url, {
+    const jwtTimed = timedSignal(15000); // 第十七轮 B：额度链无超时会永挂
+    let resp;
+    let json = null; // 第二十九轮 C：此前 const json 困在 try 块内、块外引用恒 ReferenceError，额度链自第十七轮起必失败
+    try {
+    resp = await trace.request('GrokAccount', 'GET', () => rawFetch.call(window, url, {
       method: 'GET',
       credentials: 'include',
+      signal: jwtTimed.signal,
       headers: {
         authorization: auth,
         'x-csrf-token': ct0,
@@ -528,11 +580,13 @@
       },
     }));
     if (!resp.ok) throw new Error(`jwt_http_${resp.status}`);
-    const json = await resp.json();
-    const token = json && json.data && json.data.grok_account_jwt && json.data.grok_account_jwt.token;
-    if (!token) throw new Error('jwt_missing');
+    try { json = await resp.json(); } catch (e) { json = null; } // 畸形回包走 jwt_missing，不裸抛 SyntaxError
+    } finally { jwtTimed.clear(); }
+    const rawToken = json && json.data && json.data.grok_account_jwt && json.data.grok_account_jwt.token;
+    const token = typeof rawToken === 'string' ? rawToken.trim() : '';
+    if (!token || token.length > 8192) throw new Error('jwt_missing'); // 第二十九轮 C：令牌只认短串，对象不洗进 Authorization 头
     const payload = decodeJwtPayload(token);
-    const expMs = payload && typeof payload.exp === 'number' && Number.isFinite(payload.exp) && payload.exp > 0 ? payload.exp * 1000 : now + 45 * 60000; // 第三十七轮 E：exp 只认有限数字（JWT 规范即数字），true 洗成 1970 致每请求重取、[exp] 数组不冒充
+    const expMs = payload && typeof payload.exp === 'number' && Number.isFinite(payload.exp) && payload.exp > 0 ? (payload.exp >= 1e11 ? payload.exp : payload.exp * 1000) : now + 45 * 60000; // 第十五轮 A：exp 已是毫秒不再 *1000 致令牌永不刷新 // 第三十七轮 E：exp 只认有限数字（JWT 规范即数字），true 洗成 1970 致每请求重取、[exp] 数组不冒充
     const tier = payload && typeof payload.x_subscription === 'string' ? payload.x_subscription : '';
     cachedJwt = { token, expMs, tier };
     return cachedJwt;
@@ -543,8 +597,12 @@
     const rawFetch = window.__xamOrigFetch || window.fetch;
     const body = new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x02, 0x08, 0x01]);
     // 商店版 page/grok-client.js:306 GrokCredits 经 trace 记账
-    const sendReq = (tok) => trace.request('GrokCredits', 'POST', () => rawFetch.call(window, CREDITS_CONFIG_URL, {
+    const sendReq = async (tok) => {
+      const timed = timedSignal(15000); // 第十七轮 B：同 JWT 链封顶
+      try {
+        const r = await trace.request('GrokCredits', 'POST', () => rawFetch.call(window, CREDITS_CONFIG_URL, {
       method: 'POST',
+      signal: timed.signal,
       headers: {
         authorization: 'Bearer ' + tok,
         'content-type': 'application/grpc-web+proto',
@@ -553,7 +611,12 @@
         'x-xai-token-auth': 'x-user',
       },
       body,
-    }));
+        }));
+        // body 读取也在超时内：先读完再返回（arrayBuffer 二次调用走缓存）
+        if (r && r.ok && typeof r.clone === 'function') await r.clone().arrayBuffer().catch(() => {});
+        return r;
+      } finally { timed.clear(); }
+    };
     let resp = await sendReq(jwt.token);
     if (resp.status === 401) {
       cachedJwt = null;
@@ -562,6 +625,7 @@
     }
     if (!resp.ok) throw new Error(`quota_http_${resp.status}`);
     const buf = new Uint8Array(await resp.arrayBuffer());
+    if (buf.length > 1000000) throw new Error('quota_too_large'); // 第二十九轮 C：credits config 远小于 1M，异常回包不整包转 base64 占内存
     return { dataB64: bytesToBase64(buf), tier: jwt.tier || '' };
   }
 

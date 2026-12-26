@@ -22,6 +22,9 @@
   const TPL = 'xam_earn_tpl_v1';           // v1.9.202：脱敏查询模板（只有 url/method/body，无凭据）
   const PROFILE = 'xam_account_profile_v1';// v1.9.202：本人头像/昵称/粉丝快照（对齐 XGuru 按账号持久保存）
   const AUTO = 'xam_earn_auto_v1';         // 自动同步时间戳
+  // 第十七轮 C 存储损坏恢复：盘上收益/meta/内容/资料字符串或数组冒充
+  // 对象时 Object.assign 产下标键写回扩散，读-改-写一律 plain 守卫。
+  const plainE = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const CTRL = '__XAM_EARN_CTRL';
   /* 立即同步/收益捕获通道口令（我方安全加固，原版无此机制）：本页生成随机
    * nonce，加载即 arm 注册（first-arm-wins），命令带 nonce、响应回显，
@@ -34,6 +37,44 @@
   })();
   // 读失败守卫：get 出 lastError 时 r 为空，按空数据整包写回会冲掉存量收益/模板/资料
   const readFailed = () => !!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError);
+  /* 第二十二轮 B 多账号隔离：收益捕获写的是账号域键（earnings/meta/content/
+   * tpl/profile/backfill/auto 全在 ACCOUNT_SCOPED_KEYS），此前无门控——切号后
+   * 旧账号晚到响应（rewards 本身不带 handle）直接合并进新账号分账，换仓前
+   * 新账号响应也先污染旧分账再被 stash。写前过 swapGateDecision：换仓标记
+   * 未清、或捕获账号与活跃账号不一致，一律丢弃本次捕获（下轮同步在正确
+   * 分账重采）；活跃账号未探明（首次 adopt 前）不拦。rewards/无 handle
+   * 捕获以捕获时刻页面账号盖章（_owner 只作门控、不落盘）。 */
+  const ACTIVE_KEY = 'xam_active_account_v1';
+  const SWAP_KEY = 'xam_acct_swap_v1';
+  function pageHandle() {
+    try {
+      const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+      const m = btn && /@([A-Za-z0-9_]{1,15})\b/.exec(btn.textContent || '');
+      if (m) return m[1].toLowerCase();
+      const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+      const href = a && a.getAttribute('href');
+      const seg = href && /^\/([A-Za-z0-9_]{1,15})\/?$/.exec(href);
+      if (seg) return seg[1].toLowerCase();
+      // 第二十三轮 A：盖章失败（handle=''）时门控放行是残余漏口，识别源
+      // 扩到同 content detectSelf 的导航按钮 @handle（排除主内容区推文钮）
+      const btns = document.querySelectorAll('header button, nav button, [role="navigation"] button');
+      for (const b of btns) {
+        if (b.closest && b.closest('main, [data-testid="primaryColumn"]')) continue;
+        const mm = /@([A-Za-z0-9_]{1,15})\b/.exec(b.textContent || '');
+        if (mm) return mm[1].toLowerCase();
+      }
+    } catch (e) {}
+    return '';
+  }
+  function captureBlocked(res, handle) {
+    const SK = window.XAM && window.XAM.storageKeys;
+    if (SK && SK.swapGateDecision) return SK.swapGateDecision(res && res[SWAP_KEY], res && res[ACTIVE_KEY], handle || '').blocked;
+    const marker = res && res[SWAP_KEY];
+    if (marker && (marker.state === 'pending' || marker.state === 'committed' || marker.state === 'failed')) return true;
+    const active = typeof (res && res[ACTIVE_KEY]) === 'string' ? res[ACTIVE_KEY].toLowerCase() : '';
+    const h = typeof handle === 'string' ? handle.replace(/^@+/, '').toLowerCase() : '';
+    return !!(active && h && active !== h);
+  }
 
   /* 时区设置缓存（storage 变更同步更新）。发薪庆祝弹窗已按 Stone 2026-12-22
    * 精简决定删除：收益到账数据（payouts/预估快照/固化对照）照常同步落盘，
@@ -69,10 +110,11 @@
       // （postSnaps 由工作台 refreshSnapshots 同口径重建）；读失败不写回。
       if (uiTz() !== prevTz && FT && typeof FT.recordFollowerSnapshot === 'function') {
         try {
-          chrome.storage.local.get(META, (res) => {
+          chrome.storage.local.get([META, ACTIVE_KEY, SWAP_KEY], (res) => {
             if (readFailed()) return;
+            if (captureBlocked(res, pageHandle())) return; // r23a 时区快照写账号域 META，陈旧页签不写新分账
             const m = res && res[META];
-            if (!m || typeof m !== 'object') return;
+            if (!plainE(m)) return;
             FT.recordFollowerSnapshot(m, Date.now(), uiTz());
             chrome.storage.local.set({ [META]: m }, () => void (chrome.runtime && chrome.runtime.lastError));
           });
@@ -186,7 +228,7 @@
   /* v1.9.203：照参考 store.js:61 recordTodayTrace——逐日累计快照留痕，4 分钟/跨小时采样、保留 3 天。 */
   function recordTodayTrace(oldTrace, recent, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
-    const trace = oldTrace && typeof oldTrace === 'object' ? oldTrace : {};
+    const trace = (oldTrace && typeof oldTrace === 'object' && !Array.isArray(oldTrace)) ? oldTrace : {}; // 第十七轮 C：数组 trace 归一为空
     // 第十轮E：同 mergeDaily——时钟漂移超过 3 天时服务端 recent 日
     // 整批落在墙钟窗外，trace 被拒收+裁空；整批窗外且与已存 trace
     // 最新日相距 ≤3 天时窗口改锚数据日，crafted 远未来日不锚定。
@@ -253,10 +295,13 @@
   function store(patch, meta) {
     writeChain = writeChain.then(() => new Promise((resolve) => {
       try {
-        chrome.storage.local.get([KEY, META], (r) => {
+        chrome.storage.local.get([KEY, META, ACTIVE_KEY, SWAP_KEY], (r) => {
           if (readFailed()) { resolve(); return; }
-          const cur = (r && r[KEY]) || {};
-          const prev = (r && r[META]) || {};
+          const owner = (meta && (meta.handle || meta._owner)) || pageHandle();
+          if (captureBlocked(r, owner)) { resolve(); return; }
+          if (meta && meta._owner) { meta = Object.assign({}, meta); delete meta._owner; }
+          const cur = plainE(r && r[KEY]) ? r[KEY] : {};
+          const prev = plainE(r && r[META]) ? r[META] : {};
           const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
           // 切号判定提前：下方 payouts 合并/旧值保留/daily 合并都要先知道是否换了
           // 账号（原版 store 按账号分账无此问题；咱们单 meta 桶，切号须整桶隔离）。
@@ -396,7 +441,7 @@
     })).catch(() => {});
   }
 
-  function writeHistory(payouts) {
+  function writeHistory(payouts, owner) {
     // 历史到账 + 对应周期认证浏览 → RPM 校准行（有 daily 才拼，不编造）
     try {
       chrome.storage.local.get(META, (res) => {
@@ -418,7 +463,7 @@
           }
           return v > 0 && Number.isFinite(Number(p.amount)) ? p.date + ' ' + p.amount + ' ' + v : null;
         }).filter(Boolean);
-        if (lines.length) store({ earnHistory: lines.join('\n') }, {});
+        if (lines.length) store({ earnHistory: lines.join('\n') }, { _owner: owner || '' });
       });
     } catch (e) {}
   }
@@ -427,13 +472,15 @@
    *  条件全部为「只读已有状态」判断，不猜数、不改请求内容。 */
   function maybeBackfill() {
     try {
-      chrome.storage.local.get(['xam_settings_v1', META, BF], (r) => {
+      chrome.storage.local.get(['xam_settings_v1', META, BF, ACTIVE_KEY, SWAP_KEY], (r) => {
         if (readFailed()) return;
+        if (captureBlocked(r, pageHandle())) return;
         const st = (r && r['xam_settings_v1']) || {};
         if (st.earnBackfill90 === false) return;
-        const b = (r && r[BF]) || {};
+        const b = plainE(r && r[BF]) ? r[BF] : {};
         const now = Date.now();
-        if (b.at && now - b.at < 12 * 3600000) return;
+        // 第十七轮 C：backfill 标记 at 未来毒值此前压制补齐到未来+12h
+        if (typeof b.at === 'number' && isFinite(b.at) && b.at > 0 && b.at <= now && now - b.at < 12 * 3600000) return;
         const daily = (r && r[META] && r[META].daily) || {};
         if (Object.keys(daily).length >= 60) return;
         chrome.storage.local.set({ [BF]: { at: now, status: 'pending' } }, () => {
@@ -449,15 +496,23 @@
   function saveProfile(patch) {
     if (!patch) return;
     try {
-      chrome.storage.local.get(PROFILE, (r) => {
+      chrome.storage.local.get([PROFILE, ACTIVE_KEY, SWAP_KEY], (r) => {
         if (readFailed()) return;
-        const cur = (r && r[PROFILE]) || {};
+        if (captureBlocked(r, patch.handle || patch._owner || pageHandle())) return; // 旧账号资料不覆盖新账号快照槽
+        const cur = plainE(r && r[PROFILE]) ? r[PROFILE] : {};
         // 快照是单槽：切号后旧账号 handle/followers 残留会让工作台 hydrate
         // 按 handle 不匹配整包拒绝（粉丝总数恒缺失的根因之一）。新 handle 与
         // 快照不一致时整包重置，只留本次真实值，绝不跨账号合并。
         const crossAcct = typeof patch.handle === 'string' && patch.handle && cur.handle &&
           String(cur.handle).toLowerCase() !== patch.handle.toLowerCase();
-        const next = crossAcct ? {} : Object.assign({}, cur);
+        const next = crossAcct ? {} : {
+          // 第十七轮 C：盘上资料畸形字段不原样保留写回
+          handle: typeof cur.handle === 'string' ? cur.handle : '',
+          avatar: typeof cur.avatar === 'string' ? cur.avatar.slice(0, 500) : '',
+          name: typeof cur.name === 'string' ? cur.name.slice(0, 80) : '',
+          followers: (typeof cur.followers === 'number' && isFinite(cur.followers) && cur.followers > 0 && cur.followers <= 1e10) ? cur.followers : 0,
+          followersApprox: cur.followersApprox === true,
+        };
         let changed = false;
         for (const k of ['handle', 'avatar', 'name', 'followers']) {
           const v = patch[k];
@@ -507,11 +562,13 @@
       for (const k of pendingArticleKeys) articleFetchAttempted.add(k);
       // 先恢复脱敏模板（跨刷新 articlesTpl 为空时靠存储模板重放），再发补全命令
       try {
-        chrome.storage.local.get(TPL, (r) => {
-          if (!readFailed() && r && r[TPL]) syncPost({ type: 'restore', tpls: r[TPL] });
+        chrome.storage.local.get([TPL, ACTIVE_KEY, SWAP_KEY], (r) => {
+          // r23a 旧账号文章补全不把旧模板/userId 重放到新账号会话
+          if (readFailed() || captureBlocked(r, st.handle || pageHandle())) return;
+          if (r && r[TPL]) syncPost({ type: 'restore', tpls: r[TPL] });
           syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null });
         });
-      } catch (e) { syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null }); }
+      } catch (e) { /* 门控读失败不盲发补全 */ }
     };
     try {
       chrome.storage.local.get([META, 'xam_settings_v1'], (r) => {
@@ -533,6 +590,7 @@
   }
 
   function onCapture(kind, text, encoding, verifiedOnly) {
+    const captureOwner = pageHandle(); // 捕获时刻页面账号：rewards 无 handle 靠它门控晚到串号
     // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
     if (kind === 'rewards' && encoding === 'base64') {
       const JC = window.XAM && window.XAM.JetfuelCore;
@@ -542,19 +600,19 @@
       const hasRewards = r && (r.payouts.length || r.total != null || r.nextPayoutDate
         || (r.status && r.status !== 'unknown') || (r.progress && r.progress.length)
         || r.needsPremium != null || r.analyticsLocked);
-      if (!hasRewards) { store({}, { error: 'rewards-shape' }); return; }
+      if (!hasRewards) { store({}, { error: 'rewards-shape', _owner: captureOwner }); return; }
       store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts,
         total: r.total, totalSource: r.totalSource || null, nextPayoutDate: r.nextPayoutDate,
         progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
-        analyticsLocked: !!r.analyticsLocked });
-      if (r.payouts.length) writeHistory(r.payouts);
+        analyticsLocked: !!r.analyticsLocked, _owner: captureOwner });
+      if (r.payouts.length) writeHistory(r.payouts, captureOwner);
       return;
     }
     let json;
-    try { json = JSON.parse(text); } catch (e) { store({}, { error: 'parse' }); return; }
+    try { json = JSON.parse(text); } catch (e) { store({}, { error: 'parse', _owner: captureOwner }); return; }
     if (kind === 'overview') {
       const o = SC.parseOverview(json);
-      if (!o) { store({}, { error: 'overview-shape' }); return; }
+      if (!o) { store({}, { error: 'overview-shape', _owner: captureOwner }); return; }
       const cyc = EC ? EC.cycleInfo(Date.now()) : null;
       const s = SC.summarize(o.daily, Date.now(), cyc ? cyc.startMs : null);
       const patch = {
@@ -577,7 +635,7 @@
       // 扩窗只走常规同步（requestSync 按 daily<60 决定 expand90），不再独立补齐重放
     } else if (kind === 'rewards') {
       const r = SC.parseRewards(json);
-      if (!r) { store({}, { error: 'rewards-shape' }); return; }
+      if (!r) { store({}, { error: 'rewards-shape', _owner: captureOwner }); return; }
       // 同 jetfuel 路径：无派息也存 status/progress/needsPremium，analyticsLocked 按付费墙判定补齐
       // total/nextPayoutDate 照商店版 parseOcrJson→mergeOcr 落盘（此前 JSON
       // 路径只存 status/payouts，累计与下次发放日被丢，jetfuel 路径才有）
@@ -585,8 +643,8 @@
         total: r.total != null ? r.total : null, totalSource: r.totalSource || null,
         nextPayoutDate: r.nextPayoutDate || null,
         progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
-        analyticsLocked: r.needsPremium === true });
-      if (r.payouts.length) writeHistory(r.payouts);
+        analyticsLocked: r.needsPremium === true, _owner: captureOwner });
+      if (r.payouts.length) writeHistory(r.payouts, captureOwner);
     } else if (kind === 'articleDetail') {
       // 详情页响应补节选（商店版 content/main.js:1604-1618
       // ingestTweetContextCapture + core/store.js mergeArticleDetails）：
@@ -594,9 +652,10 @@
       const parsed = SC.parseArticleTitles(json);
       if (!parsed || !parsed.excerpts) return;
       try {
-        chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+        chrome.storage.local.get(['xam_earnings_content_v1', ACTIVE_KEY, SWAP_KEY], (r) => {
           if (readFailed()) return;
-          const prev = (r && r.xam_earnings_content_v1) || {};
+          if (captureBlocked(r, captureOwner)) return;
+          const prev = plainE(r && r.xam_earnings_content_v1) ? r.xam_earnings_content_v1 : {};
           const posts = Array.isArray(prev.posts) ? prev.posts : [];
           if (!posts.some((p) => p && p.kind === 'article')) return;
           SC.mergeArticleDetails(posts, parsed);
@@ -611,9 +670,10 @@
       const parsed = SC.parseArticleTitles(json);
       if (!parsed) return;
       try {
-        chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+        chrome.storage.local.get(['xam_earnings_content_v1', ACTIVE_KEY, SWAP_KEY], (r) => {
           if (readFailed()) return;
-          const prev = (r && r.xam_earnings_content_v1) || {};
+          if (captureBlocked(r, captureOwner)) return;
+          const prev = plainE(r && r.xam_earnings_content_v1) ? r.xam_earnings_content_v1 : {};
           const posts = Array.isArray(prev.posts) ? prev.posts : [];
           const articleTitles = SC.mergeArticleTitleCache(prev.articleTitles, parsed);
           SC.applyArticleTitles(posts, articleTitles, parsed.excerpts);
@@ -630,9 +690,11 @@
       // 按 id 累积合并（保留 120 天）：单次响应只覆盖所选范围，整表覆盖会把
       // 今日发布在切到旧范围后清空；同 id 以新响应为准。
       try {
-        chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+        chrome.storage.local.get(['xam_earnings_content_v1', ACTIVE_KEY, SWAP_KEY], (r) => {
           if (readFailed()) return;
-          const prev = (r && r.xam_earnings_content_v1) || {};
+          // 内容帖按 id 合并：旧账号晚到 content 此前整批并入新账号帖库并改 handle
+          if (captureBlocked(r, posts.handle || captureOwner)) return;
+          const prev = plainE(r && r.xam_earnings_content_v1) ? r.xam_earnings_content_v1 : {};
           const byId = new Map();
           for (const p of (Array.isArray(prev.posts) ? prev.posts : [])) if (p && p.id) byId.set(String(p.id), p);
           for (const p of posts) if (p && p.id) {
@@ -641,6 +703,10 @@
             // 文章字段同原版 store.mergeContent：articleId/title/text/excerpt 旧值兜底
             const mergedPost = Object.assign({}, p);
             if (old) {
+              // 0.1.45 core/store.js mergeContent：quotedStatusId/isQuote/isRetweet 旧值兜底不冲掉
+              if (old.quotedStatusId && !mergedPost.quotedStatusId) mergedPost.quotedStatusId = old.quotedStatusId;
+              if (old.isQuote) mergedPost.isQuote = true;
+              if (old.isRetweet) mergedPost.isRetweet = true;
               if (!mergedPost.articleId && old.articleId) mergedPost.articleId = old.articleId;
               if (!mergedPost.title && old.title) mergedPost.title = old.title;
               if (!p.text && old.text) mergedPost.text = old.text; // 空正文不冲旧文
@@ -673,7 +739,7 @@
         });
       } catch (e) {}
       // v1.9.202：contentPageQuery 的 viewer 头像/昵称同样落快照
-      saveProfile({ avatar: posts.avatar, name: posts.displayName });
+      saveProfile({ avatar: posts.avatar, name: posts.displayName, _owner: captureOwner });
     }
   }
 
@@ -684,12 +750,18 @@
     if (!d || d.source !== '__XAM_EARN__' || d.nonce !== SYNC_NONCE) return;
     if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding, d.verifiedOnly);
     else if (d.type === 'backfill-ack') {
-      try { chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } }); } catch (e) {}
+      try {
+        chrome.storage.local.get([ACTIVE_KEY, SWAP_KEY], (r) => {
+          if (readFailed() || captureBlocked(r, pageHandle())) return;
+          chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } });
+        });
+      } catch (e) {}
     } else if (d.type === 'tpl') {
       // v1.9.202：MAIN world 转来的脱敏模板，落盘供跨刷新恢复；绝不含 headers/凭据
       try {
-        chrome.storage.local.get(TPL, (r) => {
+        chrome.storage.local.get([TPL, ACTIVE_KEY, SWAP_KEY], (r) => {
           if (readFailed()) return;
+          if (captureBlocked(r, pageHandle())) return; // 旧账号查询模板（含 userId 变量）不落新账号模板槽
           const cur = (r && r[TPL]) || {};
           // 第七轮 B：模板键白名单收敛（存量/导入塞入的任意键不再永久留盘）
           const next = {};
@@ -735,9 +807,10 @@
     cb(ev.data);
   });
   let syncInflight = 0;
+  let autoInflight = 0; // r25a：自动专属计数，settle 事件 syncing 含手动在飞会让底栏 auto 标志卡死
   let followerBackfilling = false;
   function emitSyncState(auto) {
-    try { window.dispatchEvent(new CustomEvent('xam_sync_state', { detail: { syncing: syncInflight > 0 || followerBackfilling, auto: !!auto } })); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('xam_sync_state', { detail: { syncing: syncInflight > 0 || followerBackfilling, auto: !!auto, autoSyncing: autoInflight > 0 } })); } catch (e) {}
   }
   function requestSync(auto) {
     if (followerBackfilling) return Promise.resolve({ ops: [], skipped: true });
@@ -747,15 +820,17 @@
       articleFetchAttempted.clear();
       articleWebpackRetries = 0;
     }
-    syncInflight++; emitSyncState(auto);
+    syncInflight++; if (auto) autoInflight++; emitSyncState(auto);
     return new Promise((resolve) => {
-      const settle = (v) => { syncInflight = Math.max(0, syncInflight - 1); emitSyncState(auto); resolve(v); };
+      let settled = false; // r27b：同回填 r26a，settle 幂等+超时后 storage 回调不再补发 sync（按钮已解禁又重放一轮）
+      const settle = (v) => { if (settled) return; settled = true; syncInflight = Math.max(0, syncInflight - 1); if (auto) autoInflight = Math.max(0, autoInflight - 1); emitSyncState(auto); resolve(v); };
       const reqId = ++syncSeq;
       const timer = setTimeout(() => { syncWaiters.delete(reqId); settle({ ops: [] }); }, 20000); // 原版 20 秒超时
       syncWaiters.set(reqId, (data) => { clearTimeout(timer); settle(data || { ops: [] }); });
       // 历史不足 60 天才扩窗到 90 天；已够时保留页面原跨度，不改查询口径
       try {
         chrome.storage.local.get(META, (r) => {
+          if (settled) return;
           // 读失败不扩窗（宁可少同步，不按空历史误判）
           const meta = (!readFailed() && r && r[META]) || {};
           const dailyCount = Object.keys(meta.daily || {}).length;
@@ -778,23 +853,33 @@
   }
   function requestFollowerYearBackfill() {
     if (followerBackfilling || syncInflight > 0) return Promise.resolve({ ops: [], skipped: true });
+    const backfillOwner = pageHandle();
     followerBackfilling = true; emitBackfillState(); emitSyncState(false);
     return new Promise((resolve) => {
+      // 第二十六轮 A：25s 看门狗在 storage 回调前就启动且 settle 幂等
+      // ——回调不回（上下文失效）时 followerBackfilling 曾永不清，
+      // 底栏更新钮被 backfill 标志永久禁用、后续同步全被跳过。
+      let settled = false, reqId = 0;
+      const timer = setTimeout(() => { if (reqId) syncWaiters.delete(reqId); settle({ ops: [] }); }, 25000);
       const settle = (v) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         followerBackfilling = false; emitBackfillState(); emitSyncState(false);
         if (v && Array.isArray(v.ops) && v.ops.indexOf('overview') >= 0) {
-          store({}, { followersBackfilledAt: Date.now() });
+          store({}, { followersBackfilledAt: Date.now(), _owner: backfillOwner });
         }
         resolve(v || { ops: [] });
       };
       try {
-        chrome.storage.local.get(TPL, (r) => {
+        chrome.storage.local.get([TPL, ACTIVE_KEY, SWAP_KEY], (r) => {
+          if (settled) return;
+          if (!readFailed() && captureBlocked(r, backfillOwner)) { settle({ ops: [], skipped: true }); return; } // r23a 换仓/异账号不重放旧模板
           const tpls = (!readFailed() && r && r[TPL]) || {};
           if (!tpls.overview) { settle({ ops: [], skipped: true }); return; }
           syncPost({ type: 'restore', tpls });
-          const reqId = ++syncSeq;
-          const timer = setTimeout(() => { syncWaiters.delete(reqId); settle({ ops: [] }); }, 25000);
-          syncWaiters.set(reqId, (data) => { clearTimeout(timer); settle(data || { ops: [] }); });
+          reqId = ++syncSeq;
+          syncWaiters.set(reqId, (data) => settle(data || { ops: [] }));
           syncPost({ type: 'sync', reqId, followerYear: true });
         });
       } catch (e) { settle({ ops: [] }); }
@@ -816,8 +901,9 @@
   let autoTimer = null;
   function restoreTpl() {
     try {
-      chrome.storage.local.get(TPL, (r) => {
+      chrome.storage.local.get([TPL, ACTIVE_KEY, SWAP_KEY], (r) => {
         if (readFailed()) return;
+        if (captureBlocked(r, pageHandle())) return; // 换仓未完成不把旧账号模板重放到新账号会话
         const tpls = (r && r[TPL]) || {};
         if (tpls.overview || tpls.content || tpls.articles) syncPost({ type: 'restore', tpls });
       });
@@ -826,26 +912,38 @@
   function autoSyncOnce(force) {
     if (autoSyncing) return;
     autoSyncing = true;
-    const done = () => { autoSyncing = false; };
+    // r27b：storage/claim 回调不回时 autoSyncing 曾永真、自动同步死到刷新；45s 看门狗兜底（requestSync 自身 20s 超时）
+    let doneFlag = false;
+    const watchdog = setTimeout(() => done(), 45000);
+    const done = () => { if (doneFlag) return; doneFlag = true; clearTimeout(watchdog); autoSyncing = false; };
     try {
-      chrome.storage.local.get(['xam_settings_v1', TPL, AUTO], (r) => {
+      chrome.storage.local.get(['xam_settings_v1', TPL, AUTO, ACTIVE_KEY, SWAP_KEY], (r) => {
         if (readFailed()) { done(); return; }
+        if (captureBlocked(r, pageHandle())) { done(); return; }
         const st = (r && r['xam_settings_v1']) || {};
         if (st.earnAutoSync === false && !force) { done(); return; }
         const tpls = (r && r[TPL]) || {};
         if (!tpls.overview && !tpls.content) { done(); return; }
         const now = Date.now();
-        const last = (r && r[AUTO] && r[AUTO].at) || 0;
+        const rawAt = r && plainE(r[AUTO]) ? r[AUTO].at : 0;
+        const last = (typeof rawAt === 'number' && isFinite(rawAt) && rawAt > 0 && rawAt <= now) ? rawAt : 0; // 第十七轮 C：未来 at 不压制自动同步
         const interval = Math.max(3, Number(st.earnSyncIntervalMin) || 3) * 60000; // 原版下限 3 分钟
         if (!force && now - last < interval) { done(); return; }
         if (followerBackfilling) { done(); return; } // 回填中不落 AUTO, 否则本次被 requestSync 跳过还吞掉整间隔
         // 第四轮 C：多页签 claim 防重复重放——只有一个页签真正重放，
         // 其余页签直接让行（不落 AUTO，间隔由持锁页签的落盘统一推进）。
         const replay = (rid) => {
-          try { chrome.storage.local.set({ [AUTO]: { at: Date.now() } }); } catch (e) {}
-          syncPost({ type: 'restore', tpls }); // 先恢复模板到 MAIN world 再重放
           const fin = () => { if (rid && window.XAM && window.XAM.releaseClaim) window.XAM.releaseClaim('earn-auto-sync', rid); done(); };
-          requestSync(true).then(fin, fin);
+          // 第二十三轮 A：claim 是异步的，等待期切号后 AUTO 落盘+旧模板
+          // 重放会进新账号分账/会话，真正重放前复查门控。
+          try {
+            chrome.storage.local.get([ACTIVE_KEY, SWAP_KEY], (gr) => {
+              if (readFailed() || captureBlocked(gr, pageHandle())) { fin(); return; }
+              try { chrome.storage.local.set({ [AUTO]: { at: Date.now() } }); } catch (e) {}
+              syncPost({ type: 'restore', tpls }); // 先恢复模板到 MAIN world 再重放
+              requestSync(true).then(fin, fin);
+            });
+          } catch (e) { fin(); }
         };
         if (window.XAM && window.XAM.claim) {
           window.XAM.claim('earn-auto-sync', 60000, (ok, rid) => { if (ok) replay(rid); else done(); });
@@ -876,10 +974,11 @@
   } catch (e) {}
   // 一次性清存量逐小时桶：旧模板/旧合并保留的头部桶会让今日实时长期偏高，
   // 清掉后由常规同步按现行模板重新采。模板保留，避免同步链断掉。
-  try { chrome.storage.local.get([META, 'xam_earn_purge_v2'], (r) => {
+  try { chrome.storage.local.get([META, 'xam_earn_purge_v2', ACTIVE_KEY, SWAP_KEY], (r) => {
     if (readFailed()) return;
     if (r && r['xam_earn_purge_v2']) return;
-    const m = Object.assign({}, (r && r[META]) || {}, { recent: {}, recentHourly: {}, backfillHourly: [], todayTrace: {} });
+    if (captureBlocked(r, pageHandle())) return; // r23a 换仓/陈旧页签不清新分账逐小时桶，标记不置、下次载入重试
+    const m = Object.assign({}, plainE(r && r[META]) ? r[META] : {}, { recent: {}, recentHourly: {}, backfillHourly: [], todayTrace: {} });
     chrome.storage.local.set({ [META]: m, xam_earn_purge_v2: Date.now() });
   }); } catch (e) {}
   startAutoSync();

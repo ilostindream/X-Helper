@@ -226,6 +226,16 @@
   function ack(ok, reason) {
     earnPost({ source: SRC, type: 'backfill-ack', ok, reason });
   }
+  // 第十七轮 B：收益重放/补齐/文章补全此前无 signal，慢网永挂且 UI 超时后
+  // 重点击会与在途请求并行。统一 20s 真 abort（覆盖 body 读取）。
+  function timedInit(init, ms) {
+    const out = Object.assign({}, init || {});
+    delete out.signal;
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, ms || 20000) : null;
+    if (ctl) out.signal = ctl.signal;
+    return { init: out, clear: () => { if (timer) clearTimeout(timer); } };
+  }
   function backfill() {
     if (backfillDone) { ack(false, 'already'); return; }
     // CTRL 通道已带 nonce 验章（见下方监听，earnings-ui arm 后才发）；
@@ -238,12 +248,16 @@
     const init = Object.assign({}, overviewTpl.init || {});
     delete init.signal;                        // 原 signal 可能已失效，不复用
     if (typeof init.body === 'string') init.body = expandBody(init.body);
+    const timed = timedInit(init, 20000);
     try {
-      origFetch(url, init).then((res) => res.clone().text().then((t) => {
+      origFetch(url, timed.init).then((res) => res.clone().text().then((t) => {
+        timed.clear();
+        if (!res || res.ok === false) { backfillDone = false; ack(false, 'http'); return; } // 失败解锁，下次可重试（第十七轮 B）
         emit('overview', t);                   // 与被动捕获完全同一条解析链路
         ack(true, 'ok');
-      }).catch(() => ack(false, 'read'))).catch(() => ack(false, 'fetch'));
-    } catch (e) { ack(false, 'throw'); }
+      }).catch(() => { timed.clear(); backfillDone = false; ack(false, 'read'); }))
+        .catch(() => { timed.clear(); backfillDone = false; ack(false, 'fetch'); });
+    } catch (e) { timed.clear(); backfillDone = false; ack(false, 'throw'); }
   }
 
   function bytesToB64(bytes) {
@@ -473,13 +487,14 @@
     delete init.signal;
     // v1.9.202：跨刷新恢复的模板没有 headers，用内存认证快照补齐，否则 X 会 401
     if (!init.headers && authSnap) init.headers = Object.assign({}, authSnap);
+    const timed = timedInit(init, 20000);
     try {
-      const res = await origFetch(url, init);
+      const res = await origFetch(url, timed.init);
       if (!res || !res.ok) return false;
       const text = await res.clone().text();
       if (text) emit(kind, text);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { return false; } finally { timed.clear(); }
   }
   async function runSync(reqId, expand90, followerYear) {
     const ops = [];
@@ -561,13 +576,17 @@
         if (articlesTpl.init && typeof articlesTpl.init.body === 'string' && method !== 'GET' && method !== 'HEAD') {
           opts.body = articlesTpl.init.body;
         }
-        const res = await origFetch(articlesTpl.url, opts);
-        if (res && res.ok) {
-          const text = await res.clone().text();
-          if (text) emit('articles', text);
-          reply({ ok: true, status: res.status, len: text ? text.length : 0 });
-          return;
-        }
+        const timed = timedInit(opts, 20000);
+        try {
+          const res = await origFetch(articlesTpl.url, timed.init);
+          if (res && res.ok) {
+            const text = await res.clone().text();
+            if (text) emit('articles', text);
+            reply({ ok: true, status: res.status, len: text ? text.length : 0 });
+            return;
+          }
+          if (res && res.status === 429) { reply({ ok: false, reason: 'rate_limited', status: 429 }); return; } // 第十七轮 B：限流不再换通道再撞
+        } finally { timed.clear(); }
       } catch (e) { /* 回退 webpack 找 op */ }
     }
     if (!userId) { reply({ ok: false, reason: 'no_user_id', status: 0 }); return; }
@@ -591,9 +610,13 @@
       });
       const prefix = (opMeta.origin || '') + (opMeta.prefix || '/i/api/graphql');
       const url = prefix + '/' + opMeta.queryId + '/UserArticlesTweets?' + q;
-      const res = await origFetch(url, { credentials: 'include', headers });
-      if (!res || !res.ok) { reply({ ok: false, reason: 'http_error', status: res ? res.status : 0, queryId: opMeta.queryId }); return; }
-      const text = await res.clone().text();
+      const timed = timedInit({ credentials: 'include', headers }, 20000);
+      let res, text;
+      try {
+        res = await origFetch(url, timed.init);
+        if (!res || !res.ok) { reply({ ok: false, reason: res && res.status === 429 ? 'rate_limited' : 'http_error', status: res ? res.status : 0, queryId: opMeta.queryId }); return; }
+        text = await res.clone().text();
+      } finally { timed.clear(); }
       if (text) emit('articles', text);
       reply({ ok: true, status: res.status, queryId: opMeta.queryId, len: text ? text.length : 0 });
     } catch (e) {

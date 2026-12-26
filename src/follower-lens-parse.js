@@ -24,12 +24,26 @@
   };
   const firstNum = (...vs) => { for (const v of vs) { const n = numOrNull(v); if (n != null) return n; } return null; };
   const firstBool = (...vs) => { for (const v of vs) if (typeof v === 'boolean') return v; return null; };
+  // 第三十八轮 C：core 字段畸形真值（数字/对象）此前用 || 遮蔽 legacy 有效值，
+  // 整条用户被丢或昵称/简介变空。字符串字段只认非空字符串，逐个候选回退。
+  const firstStr = (...vs) => { for (const v of vs) if (typeof v === 'string' && v.trim()) return v; return ''; };
+  // 注册时间归一到毫秒：ISO/legacy 日期串、毫秒数、秒级数（第十五轮 A 同口径
+  // [1e9,1e11) 换算，秒级此前 new Date() 落 1970 误标「老号」）；无效=null。
+  const createdMs = (v) => {
+    if (typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim()))) {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      return n >= 1e9 && n < 1e11 ? n * 1000 : (n >= 1e11 ? n : null);
+    }
+    if (typeof v === 'string' && v.trim()) { const ms = Date.parse(v); return Number.isFinite(ms) && ms > 0 ? ms : null; }
+    return null;
+  };
 
   function readUser(u) {
     if (!u || typeof u !== 'object') return null;
     const legacy = u.legacy || {};
     const core = u.core || {};
-    const handle = core.screen_name || legacy.screen_name;
+    const handle = firstStr(core.screen_name, legacy.screen_name, u.screen_name); // 扁平旧版 user 对象同认（inject pickUser 同口径）
     if (typeof handle !== 'string' || !/^[A-Za-z0-9_]{1,15}$/.test(handle)) return null;
     const rc = u.relationship_counts || {};
     const followers = firstNum(rc.followers, legacy.followers_count, u.followers_count);
@@ -37,16 +51,16 @@
     // 粉丝字段缺失不再连带丢弃整条推文；未知按 0 展示但作者仍可识别
     const rp = u.relationship_perspectives || {};
     const tc = u.tweet_counts || {};
-    const bioRaw = (u.profile_bio && u.profile_bio.description) || legacy.description || '';
-    const bio = typeof bioRaw === 'string' ? bioRaw.slice(0, 1000) : '';
+    const bio = firstStr(u.profile_bio && u.profile_bio.description, legacy.description, u.description).slice(0, 1000);
     return {
       handle: String(handle).toLowerCase(),
-      name: typeof (core.name || legacy.name) === 'string' ? (core.name || legacy.name).slice(0, 100) : '',
+      name: firstStr(core.name, legacy.name, u.name).slice(0, 100),
       bio,
       followers, following, // 未知=null，不写假 0
       tweets: firstNum(tc.tweets, legacy.statuses_count, u.statuses_count),
-      createdAt: core.created_at || legacy.created_at || null,
-      avatar: [u.avatar && u.avatar.image_url, legacy.profile_image_url_https, u.profile_image_url_https].find((x) => typeof x === 'string' && /^https:\/\//.test(x)) || '',
+      createdAt: [core.created_at, legacy.created_at, u.created_at].find((v) => createdMs(v) != null) ?? null,
+      // 裸 https:// / 带空格引号的头像 URL 此前直达悬停卡 img，破图或截断属性
+      avatar: [u.avatar && u.avatar.image_url, legacy.profile_image_url_https, u.profile_image_url_https].find((x) => typeof x === 'string' && /^https:\/\/[^\s"'<>\/][^\s"'<>]*$/.test(x)) || '',
       // 字段缺失是未知(null)，不能写 false 覆盖先前已确认的关系
       followedBy: firstBool(rp.followed_by, legacy.followed_by, u.followed_by, u.relationship && u.relationship.followed_by, u.viewer_relationship && u.viewer_relationship.followed_by),
       iFollow: firstBool(rp.following, legacy.following, u.following, u.relationship && u.relationship.following, u.viewer_relationship && u.viewer_relationship.following),
@@ -56,9 +70,13 @@
   function readTweet(t, author) {
     if (!t || typeof t !== 'object') return null;
     const legacy = t.legacy || {};
-    const tidRaw = t.rest_id || t.id_str || t.id;
-    if (tidRaw == null || String(tidRaw) === '') return null;
-    const tid = String(tidRaw);
+    // id 只认数字串/整数：对象/布尔/数组此前 String() 成 "[object Object]"/
+    // "true"/"1,2" 冒充 id，不同推文在去重表里互相覆盖。
+    const tidRaw = [t.rest_id, t.id_str, t.id].find((v) =>
+      (typeof v === 'string' && /^\d{1,25}$/.test(v.trim())) ||
+      (typeof v === 'number' && Number.isInteger(v) && v > 0));
+    if (tidRaw == null) return null;
+    const tid = String(tidRaw).trim();
     const views = firstNum(t.views && typeof t.views === 'object' ? t.views.count : t.views,
       t.view_count, t.views_count, t.impression_count,
       legacy.ext_views && legacy.ext_views.count, legacy.views && legacy.views.count, legacy.view_count);
@@ -66,10 +84,10 @@
       id: tid,
       author,
       views,
-      createdAt: legacy.created_at || t.created_at || null,
+      createdAt: firstStr(legacy.created_at, t.created_at) || null,
       text: (() => { const nt = t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
-        const raw = typeof nt === 'string' && nt ? nt : (legacy.full_text || t.full_text || t.text);
-        return typeof raw === 'string' && !/^RT @/.test(raw) ? raw.slice(0, 4000) : ''; })(), // 转推正文不算作者的
+        const raw = firstStr(nt, legacy.full_text, t.full_text, t.text);
+        return raw && !/^\s*RT @/.test(raw) ? raw.slice(0, 4000) : ''; })(), // 转推正文不算作者的（小写 rt @ 是本人手写，不误杀）
       interactions: (firstNum(t.favorite_count, t.like_count, legacy.favorite_count) || 0)
         + (firstNum(t.retweet_count, t.repost_count, legacy.retweet_count) || 0)
         + (firstNum(t.reply_count, t.replies, legacy.reply_count) || 0)
@@ -86,10 +104,24 @@
       if (!node || typeof node !== 'object' || depth > 24 || budget-- <= 0) return;
       if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) walk(node[i], depth + 1); return; }
       if (node.__typename === 'TweetWithVisibilityResults' && node.tweet) node = node.tweet;
-      if (node.__typename === 'User') {
+      // 无 __typename 的用户节点（旧版 legacy.user 形状）也认：有 screen_name
+      // 且带粉丝/关注/推文/简介/关系任一核心字段；纯提及实体（只有
+      // screen_name+name）不收，免得 users 表被 @ 提及灌满空画像。
+      const userShaped = node.__typename === 'User' || (() => {
+        const lg = node.legacy || {}, cr = node.core || {};
+        if (!firstStr(cr.screen_name, lg.screen_name, node.screen_name)) return false;
+        return [node.relationship_counts, node.relationship_perspectives, node.tweet_counts, node.profile_bio]
+          .some((x) => x && typeof x === 'object')
+          || ['followers_count', 'friends_count', 'statuses_count', 'description', 'profile_image_url_https', 'followed_by', 'following']
+            .some((k) => lg[k] != null || node[k] != null);
+      })();
+      if (userShaped) {
         const u = readUser(node);
         if (u) users.push(u);
-      } else if (node.__typename === 'Tweet' || ((node.rest_id || node.id_str) && (node.legacy || node.core))) {
+      } else if (node.__typename === 'Tweet' || (((node.rest_id || node.id_str || node.id)) && (node.legacy || node.core)
+        && !(node.legacy && node.legacy.screen_name) && !(node.core && node.core.screen_name))) {
+        // 无 __typename 时 id+legacy 也认推文（readTweet 本就认 t.id，门控此前漏）；
+        // 带 screen_name 的是用户节点，不冒充推文进 tweets 表。
         const au = (node.core && node.core.user_results && node.core.user_results.result)
           || node.user || (node.legacy && node.legacy.user) || null;
         const author = au && readUser(au);
@@ -144,12 +176,14 @@
       if (user.followedBy && user.iFollow) out.push({ key: 'relation', text: t('互关'), cls: 'rel' });
       else if (user.followedBy) out.push({ key: 'relation', text: t('关注了你'), cls: 'rel' });
     }
-    if (on.domain && extra && extra.domain) out.push({ key: 'domain', text: extra.domain.name, cls: 'dom', dom: extra.domain.key });
+    if (on.domain && extra && extra.domain && typeof extra.domain.name === 'string' && extra.domain.name.trim())
+      out.push({ key: 'domain', text: extra.domain.name, cls: 'dom', dom: extra.domain.key }); // 无名方向此前 text=undefined 渲染成字面 "undefined"
     if (on.bigV && followers >= 10000 && ratio != null && ratio >= 10) out.push({ key: 'bigV', text: t('大V'), cls: 'hi' });
     if (on.farm && following >= 1000 && ratio != null && ratio > 0.8 && ratio < 1.25 && followers < 5000)
       out.push({ key: 'farm', text: t('疑似互粉号'), cls: 'warn' });
 
-    const days = user.createdAt ? (now - new Date(user.createdAt).getTime()) / 86400000 : null;
+    const created = createdMs(user.createdAt);
+    const days = created != null && Number.isFinite(now) ? (now - created) / 86400000 : null;
     if (on.newAcct && days !== null && days >= 0 && days < 90) out.push({ key: 'newAcct', text: t('新号'), cls: 'warn' });
 
     const er = engagementOf(stat);
@@ -167,10 +201,12 @@
 
   // 粉丝量分级 0..4，用于徽标配色
   function tier(followers) {
-    if (followers >= 1e6) return 4;
-    if (followers >= 1e5) return 3;
-    if (followers >= 1e4) return 2;
-    if (followers >= 1e3) return 1;
+    const n = Number(followers);
+    if (!Number.isFinite(n) || n < 0) return 0; // Infinity 此前直达最高档 t4
+    if (n >= 1e6) return 4;
+    if (n >= 1e5) return 3;
+    if (n >= 1e4) return 2;
+    if (n >= 1e3) return 1;
     return 0;
   }
 
@@ -196,7 +232,11 @@
 
   function fmtRatio(r) {
     if (!Number.isFinite(r) || r < 0) return '—';
-    return r >= 100 ? String(Math.round(r)) : r >= 10 ? r.toFixed(0) : r.toFixed(1);
+    if (r >= 1000) return Math.round(r).toLocaleString('en-US'); // 1e21 此前显示 "1e+21"
+    if (r >= 100) return String(Math.round(r));
+    if (r >= 10) return r.toFixed(0);
+    const s = r.toFixed(1);
+    return s === '10.0' ? '10' : s; // 9.96 进位后与 10 的写法一致
   }
 
   // 淡化条件：疑似互粉号或低活跃号（且对应标签开关打开）
@@ -206,14 +246,14 @@
 
   // 历史变化：在 history(数组 [[ts, followers], ...]) 里找约 7 天前的基准点
   function deltaFrom(history, current, now) {
-    if (!Array.isArray(history) || history.length < 2 || !Number.isFinite(current) || !Number.isFinite(now)) return null;
+    if (!Array.isArray(history) || history.length < 2 || !Number.isFinite(current) || current < 0 || current > 1e10 || !Number.isFinite(now)) return null;
     const MIN_AGE = 3 * 86400e3; const MAX_AGE = 14 * 86400e3;
     const WEEK = 7 * 86400e3;
     let best = null;
     for (const entry of history) {
       if (!Array.isArray(entry)) continue;
       const [ts, f] = entry;
-      if (!Number.isFinite(ts) || !Number.isFinite(f) || f < 0 || ts > now) continue;
+      if (!Number.isFinite(ts) || !Number.isFinite(f) || f < 0 || f > 1e10 || ts > now) continue; // 第十四轮 C：超大基准不造天文涨跌
       const age = now - ts;
       if (age < MIN_AGE || age > MAX_AGE) continue;
       if (!best || Math.abs(age - WEEK) < Math.abs(now - best.ts - WEEK)) best = { ts, f };
@@ -266,7 +306,10 @@
   // 每个方向命中了几个不同的词。"ai 视频" 这种中间有空格的先去掉空格
   function domainHits(text, domains) {
     // 先去掉链接和 @账号名(里面的词不是内容，比如 @t3dotcodes)，再把 "ai 视频" 这种中间的空格去掉
-    const t = String(text || '').slice(0, 20000).toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@\w+/g, ' ').replace(/ai\s+(?=[\u4e00-\u9fff])/g, 'ai');
+    // URL 只吃 ASCII 段：中文推文链接后常紧跟汉字无空格，\S+ 此前把整句
+    // 后文（含方向关键词）一起吞掉；全角＠提及同理剥除；ai+空格拼词
+    // 覆盖假名/谚文（ai 動画、ai 영상）。
+    const t = String(text || '').slice(0, 20000).toLowerCase().replace(/https?:\/\/[\x21-\x7e]+/g, ' ').replace(/[@\uff20][a-z0-9_]+/g, ' ').replace(/ai\s+(?=[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3])/g, 'ai');
     const out = {};
     for (const d of domains) { let n = 0; for (const rx of d.rxs) if (rx.test(t)) n++; if (n) out[d.key] = n; }
     return out;
@@ -287,7 +330,12 @@
     // 兜底方向(AI工具、成长、泛 AI)只在没有更具体方向时才作数
     const specific = rows.filter((r) => !r.fallback);
     const list = specific.length ? specific : rows;
-    return list.sort((a, b) => b.score - a.score || a.order - b.order).map(({ key, name, score }) => ({ key, name, score }));
+    // 自定义方向与内置同名（如都叫「AI编程」）此前两行同名并列，悬停卡
+    // 显示「AI编程 · AI编程」；按展示名去重，留分数高者（自定义权重优先）。
+    const seenName = new Set();
+    return list.sort((a, b) => b.score - a.score || a.order - b.order)
+      .filter((r) => !seenName.has(r.name) && seenName.add(r.name))
+      .map(({ key, name, score }) => ({ key, name, score }));
   }
 
   // 一条推文属于哪些方向(用来累计 tweetScores)

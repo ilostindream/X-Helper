@@ -184,9 +184,12 @@
   }
 
   function toMs(v) {
-    if (finite(v)) return v;
+    // 第十五轮 A：秒级漂移（数字/数字串）换毫秒、数字串毫秒不再 Date.parse
+    // 成 NaN 被窗口滤掉（此前 topInsights 秒级帖 count=0）。
+    if (finite(v)) return v >= 1e9 && v < 1e11 ? v * 1000 : v;
     if (v instanceof Date) return v.getTime();
     if (typeof v === 'string' && v.trim()) {
+      if (/^\d+$/.test(v.trim())) { const n = Number(v.trim()); return n >= 1e9 && n < 1e11 ? n * 1000 : n; }
       const t = Date.parse(v);
       return Number.isFinite(t) ? t : NaN;
     }
@@ -217,9 +220,14 @@
     const from = now - wd * DAY_MS;
 
     const rows = [];
+    const seenPostIds = new Set(); // 第十五轮 B：同 id 双源帖不双计总浏览/Top 双占位
     if (Array.isArray(posts)) {
       for (const p of posts) {
         if (!p || typeof p !== 'object') continue;
+        if (p.id != null && String(p.id)) {
+          if (seenPostIds.has(String(p.id))) continue;
+          seenPostIds.add(String(p.id));
+        }
         const t = toMs(p.createdAt);
         if (!Number.isFinite(t) || t < from || t > now) continue;
         const views = count(p.views);
@@ -296,16 +304,21 @@
 
   // ---- 粘贴文本解析：「日期 金额 认证浏览」逐行 ----
   // 日期支持 2026-12-01 / 2026/12/1 / 2026.12.1 / 2026年12月1日；
-  // 金额可带 $ 与千分位逗号；浏览可带千分位逗号及 k/K/m/M/万/亿 后缀；
+  // 金额可带 $ 与千分位逗号；浏览可带千分位逗号及 k/K/m/M/b/B/万/萬/亿/億 后缀
+  // （第十四轮 B 补 B 與繁体：旧版「1.2B」只认出 1.2、「3.4萬」只认出 3）；
   // 分隔符为空格、制表符、逗号、分号、竖线均可（数字内部逗号除外）。
   const DATE_RE = /(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/;
-  const NUM_RE = /\$?\s*-?\d[\d,]*(?:\.\d+)?\s*(?:[kKmM]|万|亿)?/g;
-  const SUFFIX = { k: 1e3, K: 1e3, m: 1e6, M: 1e6, '万': 1e4, '亿': 1e8 };
+  const NUM_RE = /\$?\s*-?\d[\d,]*(?:\.\d+)?\s*(?:[kKmMbB](?![A-Za-z])|万|萬|亿|億)?/g;
+  const SUFFIX = { k: 1e3, K: 1e3, m: 1e6, M: 1e6, b: 1e9, B: 1e9, '万': 1e4, '萬': 1e4, '亿': 1e8, '億': 1e8 };
 
   function parseNumberToken(tok) {
-    const m = String(tok).trim().match(/^(-?[\d,]+(?:\.\d+)?)\s*([kKmM万亿])?$/);
+    const m = String(tok).trim().match(/^(-?[\d,]+(?:\.\d+)?)\s*([kKmMbB万萬亿億])?$/);
     if (!m) return NaN;
-    const base = Number(m[1].replace(/,/g, ''));
+    // 小数逗号（1,2万）与 parseCompactMetricCount 同口径：单个逗号后 1-2 位
+    // 是小数点；千分位（1,234 / 1,234.56）照旧删逗号。旧版一律删逗号，
+    // 「1,2万」误读成 120000（第十四轮 B）。
+    const numStr = /^-?\d+,\d{1,2}$/.test(m[1]) ? m[1].replace(',', '.') : m[1].replace(/,/g, '');
+    const base = Number(numStr);
     if (!Number.isFinite(base)) return NaN;
     return m[2] ? base * SUFFIX[m[2]] : base;
   }
@@ -536,7 +549,11 @@
         samples.push({ date: p.date, amount, from: w.from, to: w.to, impV,
           rawImpV: r.sum, covered: r.covered, days: r.days, rpm: (amount / impV) * 1000 });
       }
-      const recent = samples.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, limit);
+      // 第十五轮 B：同日发放重复记录只留一期（双计会把 RPM 样本权重翻倍），
+      // 比较器同日回 0（此前恒 -1 顺序靠引擎实现）。
+      const byPayoutDate = new Map();
+      for (const x of samples) if (!byPayoutDate.has(x.date)) byPayoutDate.set(x.date, x);
+      const recent = [...byPayoutDate.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, limit);
       if (!recent.length) return { rpm: null, mode: 'none', samples: [] };
       const totalAmount = recent.reduce((t, x) => t + x.amount, 0);
       const totalImpV = recent.reduce((t, x) => t + x.impV, 0);
@@ -616,18 +633,23 @@
    */
   function snapshotDiff(prev, next) {
     if (!Array.isArray(prev) || !Array.isArray(next)) return null;
-    const keyOf = (p) => p && (p.id != null ? String(p.id) : (p.text ? String(p.text) : null));
+    // 第十五轮 B：无 id 时正文键带作者/时刻（不同帖同正文此前误配对），
+    // next 同键重复只出一行。
+    const keyOf = (p) => p && (p.id != null && String(p.id) ? 'id:' + String(p.id)
+      : (p.text ? 'text:' + String(p.text) + '|' + String(p.authorHandle || p.handle || '').replace(/^@+/, '').toLowerCase() + '|' + (Number(p.createdAt) || 0) : null));
     const before = new Map();
-    for (const p of prev) { const k = keyOf(p); if (k != null) before.set(k, p); }
+    for (const p of prev) { const k = keyOf(p); if (k != null && !before.has(k)) before.set(k, p); }
     const rows = [];
+    const seenNext = new Set();
     for (const p of next) {
       const k = keyOf(p);
+      if (k != null) { if (seenNext.has(k)) continue; seenNext.add(k); }
       const b = k != null ? before.get(k) : null;
       if (!b) continue;
       const v0 = count(b.views), v1 = count(p.views);
       rows.push(Object.assign({}, p, { viewsBefore: v0, viewsAfter: v1, viewsDelta: Math.max(0, v1 - v0) }));
     }
-    return rows.sort((x, y) => y.viewsDelta - x.viewsDelta);
+    return rows.sort((x, y) => y.viewsDelta - x.viewsDelta || String(y.id || '').localeCompare(String(x.id || ''))); // 第十五轮 B：并列定序
   }
 
   const api = {

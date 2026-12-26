@@ -48,8 +48,14 @@
     return { year, month, day, hour, minute, second, ymd, hm, h0, full };
   }
   function addCalendarDays(ymd, n) {
-    const ms = Date.parse(String(ymd || '') + 'T00:00:00Z');
-    if (!Number.isFinite(ms) || !Number.isFinite(n)) return '';
+    // 第十五轮 A：非法日历日（2026-02-31）此前 Date.parse 滚动成 3 月 3 日
+    // 再加减，nextMidnightMs/调用方拿到错日；与 dayStartMs 同口径先验真日。
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
+    if (!m || !Number.isInteger(n)) return '';
+    const yy = Number(m[1]), mm = Number(m[2]), dd = Number(m[3]);
+    const chk = new Date(Date.UTC(yy, mm - 1, dd));
+    if (chk.getUTCFullYear() !== yy || chk.getUTCMonth() !== mm - 1 || chk.getUTCDate() !== dd) return '';
+    const ms = chk.getTime();
     const out = ms + n * DAY;
     return Math.abs(out) <= 8.64e15 ? new Date(out).toISOString().slice(0, 10) : '';
   }
@@ -107,7 +113,9 @@
   function fmtHour(ms, tz) { return partsInTz(ms, tz).h0; }
   function fmtFull(ms, tz) { return partsInTz(ms, tz).full; }
   function utcOffsetMinutes(ms, tz) {
-    const ts = typeof ms === 'number' && Number.isFinite(ms) ? ms : Date.now();
+    // 第二十九轮 B：超 Date 范围的有限值 partsInTz 回退当前时刻，此处
+    // flooredSec 却仍用原值，偏移算出天文数字（fmtUtcOffset 显示假偏移）
+    const ts = typeof ms === 'number' && Number.isFinite(ms) && Math.abs(ms) <= 8.64e15 ? ms : Date.now();
     const p = partsInTz(ts, tz);
     const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     const flooredSec = Math.floor(ts / 1000) * 1000;
@@ -122,8 +130,9 @@
     const m = abs % 60;
     return m ? `UTC${sign}${h}:${pad2(m)}` : `UTC${sign}${h}`;
   }
-  function dayStartMs(ymd, tz) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
+  function dayStartMs(ymdRaw, tz) {
+    const ymd = String(ymdRaw || '').trim(); // 比较用修剪后键，带空格入参此前逐时推进错位
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
     if (!m) return NaN;
     const yy = Number(m[1]), mm = Number(m[2]), dd = Number(m[3]);
     const chk = new Date(Date.UTC(yy, mm - 1, dd));

@@ -14,7 +14,14 @@
   const TZ = () => (root.XAM && root.XAM.Timezone) || null;
 
   function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
-  function addDays(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10); }
+  function addDays(d, n) {
+    // 第十五轮 A：非法日历日不滚动（2026-02-31 此前变 3 月），回 '' 让调用方按无数据处理。
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+    if (!m || !Number.isInteger(n)) return '';
+    const base = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (base.getUTCFullYear() !== +m[1] || base.getUTCMonth() !== +m[2] - 1 || base.getUTCDate() !== +m[3]) return '';
+    return new Date(base.getTime() + n * DAY).toISOString().slice(0, 10);
+  }
   function resolveZone(tz) {
     const T = TZ();
     if (tz && T && typeof T.isValidTimezone === 'function' && T.isValidTimezone(tz)) return tz.trim();
@@ -34,6 +41,19 @@
   function inZone(snapshot, zone) {
     return snapshot && (!snapshot.tz || snapshot.tz === zone) ? snapshot : null;
   }
+  // 第二十九轮 B：日键真日校验（'zzzz'/'2026-02-30' 此前 trimDaily 按字符串
+  // 比较永久保留、followerTrend 拿它当窗口尾日，整盘趋势归零/移位）。
+  function validDayKey(k) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+    const ts = Date.parse(k + 'T00:00:00Z');
+    return Number.isFinite(ts) && isoDay(ts) === k;
+  }
+  // 粉丝计数合法域：有限、0..1e10（同工作台档案上限）；负数/NaN/超大按未知。
+  function fanCount(v) {
+    if (v == null || (typeof v !== 'number' && typeof v !== 'string') || (typeof v === 'string' && !v.trim())) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 && n <= 1e10 ? n : null;
+  }
   function trimDaily(daily, now) {
     const ts = Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     // 第十轮E：系统时钟被改快（或旅行后时区日期跳变叠加）时，按墙钟
@@ -50,7 +70,8 @@
     const anchor = maxKeyTs == null ? ts : Math.min(ts, maxKeyTs);
     const cutoff = new Date(anchor - KEEP_DAYS * DAY).toISOString().slice(0, 10);
     const out = {};
-    for (const k of Object.keys(daily || {})) if (k >= cutoff) out[k] = daily[k];
+    // 无效日键永不可能是真数据，裁剪时一并清掉（未来真日键保留，防时钟回拨误删）
+    for (const k of Object.keys(daily || {})) if (validDayKey(k) && k >= cutoff) out[k] = daily[k];
     return out;
   }
   function overviewTime(acct, now) {
@@ -60,7 +81,11 @@
 
   /* store.js recordFollowerSnapshot 原文口径 */
   function recordFollowerSnapshot(acct, now, tz) {
-    if (!acct || (acct.followers == null && acct.verifiedFollowers == null)) return acct;
+    if (!acct) return acct;
+    // 第二十九轮 B：负数/NaN/超大粉丝数此前原样入快照，今日增减算出假数/NaN；
+    // 畸形按未知（null），真 0 保留。只清洗本地取值，不改 acct 本体字段。
+    const folNow = fanCount(acct.followers), verNow = fanCount(acct.verifiedFollowers);
+    if (folNow == null && verNow == null) return acct;
     const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const zone = resolveZone(tz);
     acct.followerSnapshots = acct.followerSnapshots && typeof acct.followerSnapshots === 'object' ? acct.followerSnapshots : {};
@@ -72,28 +97,28 @@
       const canCarry = prev && (prev.tz || 'UTC') === zone && prev.updatedAt && prev.updatedAt <= dayStartMs && (dayStartMs - prev.updatedAt) <= SNAP_CARRY_MAX_MS;
       snap = {
         tz: zone,
-        openFollowers: canCarry && prev.followers != null ? prev.followers : (acct.followers != null ? acct.followers : null),
-        openVerified: canCarry && prev.verifiedFollowers != null ? prev.verifiedFollowers : (acct.verifiedFollowers != null ? acct.verifiedFollowers : null),
-        followers: acct.followers != null ? acct.followers : null,
-        verifiedFollowers: acct.verifiedFollowers != null ? acct.verifiedFollowers : null,
+        openFollowers: canCarry && fanCount(prev.followers) != null ? fanCount(prev.followers) : folNow,
+        openVerified: canCarry && fanCount(prev.verifiedFollowers) != null ? fanCount(prev.verifiedFollowers) : verNow,
+        followers: folNow,
+        verifiedFollowers: verNow,
         openAt: ts,
         updatedAt: ts,
       };
       acct.followerSnapshots[day] = snap;
     } else {
-      if (acct.followers != null) {
-        if (snap.openFollowers == null) snap.openFollowers = acct.followers;
-        snap.followers = acct.followers;
+      if (folNow != null) {
+        if (fanCount(snap.openFollowers) == null) snap.openFollowers = folNow;
+        snap.followers = folNow;
       }
-      if (acct.verifiedFollowers != null) {
-        if (snap.openVerified == null) snap.openVerified = acct.verifiedFollowers;
-        snap.verifiedFollowers = acct.verifiedFollowers;
+      if (verNow != null) {
+        if (fanCount(snap.openVerified) == null) snap.openVerified = verNow;
+        snap.verifiedFollowers = verNow;
       }
       snap.updatedAt = Math.max(snap.updatedAt || 0, ts);
     }
     const trimBefore = addDays(day, -(KEEP_SNAP_DAYS - 1));
     for (const k of Object.keys(acct.followerSnapshots)) {
-      if (k < trimBefore) delete acct.followerSnapshots[k];
+      if (!validDayKey(k) || k < trimBefore) delete acct.followerSnapshots[k];
     }
     return acct;
   }
@@ -104,14 +129,16 @@
     const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const utcDay = isoDay(ts);
     const row = (acct.followDaily && acct.followDaily[utcDay]) || (acct.recentFollows && acct.recentFollows[utcDay]) || null;
-    if (!row && acct.followers == null) return acct;
+    if (!row && fanCount(acct.followers) == null) return acct;
+    // 第二十九轮 B：fol 超大毒值（1e300）/粉丝 NaN 此前原样入轨迹，今日曲线假数
+    const dayCnt = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.min(1e12, Math.max(0, n)) : 0; };
     const pt = {
       ts,
       utcDay,
-      fol: row ? Math.max(0, Number(row.fol) || 0) : null,
-      unfol: row ? Math.max(0, Number(row.unfol) || 0) : null,
-      followers: acct.followers != null ? Number(acct.followers) : null,
-      verifiedFollowers: acct.verifiedFollowers != null ? Number(acct.verifiedFollowers) : null,
+      fol: row ? dayCnt(row.fol) : null,
+      unfol: row ? dayCnt(row.unfol) : null,
+      followers: fanCount(acct.followers),
+      verifiedFollowers: fanCount(acct.verifiedFollowers),
     };
     const list = Array.isArray(acct.followerTrace) ? acct.followerTrace : (acct.followerTrace = []);
     const last = list[list.length - 1];
@@ -130,7 +157,9 @@
       }
     }
     const cutoff = ts - 3 * DAY;
-    let trimmed = list.filter((p) => p && Number.isFinite(p.ts) && p.ts >= cutoff);
+    // 远期轨迹点（时钟跳变/脏写）此前 cutoff 只挡旧不挡未来，永久占尾部且新点乱序追加
+    let trimmed = list.filter((p) => p && Number.isFinite(p.ts) && p.ts >= cutoff && p.ts <= ts + 3600000)
+      .sort((a, b) => a.ts - b.ts);
     if (trimmed.length > 192) {
       const tailStart = Math.max(1, trimmed.length - 32);
       const thinned = [trimmed[0]];
@@ -161,9 +190,14 @@
         if (ov.followSource === 'legacy') acct.followSchemaVersion = 2;
       }
     }
-    acct.recentFollows = ov.recentFollows || {};
-    if (ov.verifiedFollowers != null) acct.verifiedFollowers = ov.verifiedFollowers;
-    if (ov.followers != null) acct.followers = ov.followers;
+    // 第二十九轮 B：本次响应无 Follow 回填点时 recentFollows 为空对象（未知≠真零），
+    // 此前整表覆盖把上次同步到的今日实时涨粉抹掉；非空才替换，旧行靠
+    // followerTrend 的 lastFinalized 过滤自然过期。切号清零由调用方先行。
+    if (ov.recentFollows && typeof ov.recentFollows === 'object' && !Array.isArray(ov.recentFollows)
+      && Object.keys(ov.recentFollows).length) acct.recentFollows = ov.recentFollows;
+    else if (!acct.recentFollows || typeof acct.recentFollows !== 'object') acct.recentFollows = {};
+    if (fanCount(ov.verifiedFollowers) != null) acct.verifiedFollowers = fanCount(ov.verifiedFollowers);
+    if (fanCount(ov.followers) != null) acct.followers = fanCount(ov.followers);
     recordFollowerSnapshot(acct, ts, tz);
     recordFollowerTrace(acct, ov, ts, opts);
     return acct;
@@ -204,9 +238,9 @@
         if (item.verifiedKnown && Number.isFinite(item.folV) && Number.isFinite(item.unfolV)) { verifiedKnown = true; folV += item.folV; unfolV += item.unfolV; }
         if (item.isLive) isLive = true;
         if (item.liveVerifiedDelta != null) liveVerifiedDelta = item.liveVerifiedDelta;
-        for (const p of (Array.isArray(item.topPosts) ? item.topPosts : [])) if (p && p.id && !postMap.has(p.id)) postMap.set(p.id, p);
+        for (const p of (Array.isArray(item.topPosts) ? item.topPosts : [])) if (p && p.id != null && String(p.id) && !postMap.has(String(p.id))) postMap.set(String(p.id), p); // 第十五轮 B：id 数字/字符串同键
       }
-      const topPosts = [...postMap.values()].sort((a, b) => (b.follows - a.follows) || (b.impressions - a.impressions)).slice(0, 3);
+      const topPosts = [...postMap.values()].sort((a, b) => ((Number(b.follows) || 0) - (Number(a.follows) || 0)) || ((Number(b.impressions) || 0) - (Number(a.impressions) || 0)) || String(b.id).localeCompare(String(a.id))).slice(0, 3); // 第十五轮 B：缺失字段不 NaN、并列定序
       out.push({
         from: valid[0].date, to: valid[valid.length - 1].date, date: valid[valid.length - 1].date,
         days: valid.length, fol, unfol, net: fol - unfol, folV, unfolV, netV: folV - unfolV,
@@ -218,7 +252,9 @@
 
   /* estimate.js buildLocalFollowerTrace 原文 */
   function buildLocalFollowerTrace(rawTrace, todayLocal, now, zone) {
-    rawTrace = (Array.isArray(rawTrace) ? rawTrace : []).filter((p) => p && typeof p === 'object');
+    rawTrace = (Array.isArray(rawTrace) ? rawTrace : []).filter((p) => p && typeof p === 'object'
+      && Number.isFinite(Number(p.fol)) && Math.abs(Number(p.fol)) <= 1e12
+      && Number.isFinite(Number(p.unfol)) && Math.abs(Number(p.unfol)) <= 1e12); // 第二十九轮 B：NaN/超大累计值不进今日曲线
     const dayStartMs = tzDayStartMs(todayLocal, zone);
     const dayEndMs = tzDayStartMs(addDays(todayLocal, 1), zone);
     const u0 = isoDay(dayStartMs);
@@ -275,8 +311,8 @@
       id: p.id,
       kind: p.kind === 'reply' || p.kind === 'article' ? p.kind : 'post',
       text: p.text || '', title: p.title || '',
-      impressions: Number(p.impressions != null ? p.impressions : p.views) || 0,
-      follows: Number(p.follows) || 0,
+      impressions: Number.isFinite(Number(p.impressions != null ? p.impressions : p.views)) ? Math.min(1e12, Math.max(0, Number(p.impressions != null ? p.impressions : p.views))) : 0, // 第十五轮 B：Infinity 不进排序
+      follows: Number.isFinite(Number(p.follows)) ? Math.min(1e12, Math.max(0, Number(p.follows))) : 0,
     };
   }
 
@@ -297,10 +333,14 @@
     const recentFollows = (acct && acct.recentFollows && typeof acct.recentFollows === 'object') ? acct.recentFollows : {};
     const snapshots = (acct && acct.followerSnapshots && typeof acct.followerSnapshots === 'object') ? acct.followerSnapshots : {};
     const snap = inZone(snapshots[todayLocal], zone);
-    const liveVerifiedDelta = snap && snap.verifiedFollowers != null && snap.openVerified != null
-      ? Number(snap.verifiedFollowers) - Number(snap.openVerified) : null;
-    const currentFollowers = acct && acct.followers != null ? Number(acct.followers)
-      : (snap && snap.followers != null ? Number(snap.followers) : null);
+    // 第二十九轮 B：存量快照畸形值（'abc'/负数/超大）此前 Number() 直算，
+    // liveVerifiedDelta/currentFollowers/series 出现 NaN 假数；合法域外按未知。
+    const snapFol = snap ? fanCount(snap.followers) : null;
+    const snapOpen = snap ? fanCount(snap.openFollowers) : null;
+    const snapVer = snap ? fanCount(snap.verifiedFollowers) : null;
+    const snapOpenVer = snap ? fanCount(snap.openVerified) : null;
+    const liveVerifiedDelta = snapVer != null && snapOpenVer != null ? snapVer - snapOpenVer : null;
+    const currentFollowers = fanCount(acct && acct.followers) != null ? fanCount(acct.followers) : snapFol;
     const todayTopPosts = [];
     for (const p of (acct && Array.isArray(acct.posts) ? acct.posts : [])) {
       if (!p || !p.id || !(Number(p.follows) > 0) || !Number.isFinite(p.createdAt)
@@ -308,8 +348,15 @@
       if (tzDayKey(p.createdAt, zone) !== todayLocal) continue;
       todayTopPosts.push(topPostOf(p));
     }
-    todayTopPosts.sort((a, b) => (b.follows - a.follows) || (b.impressions - a.impressions));
-    const topPostsTrimmed = todayTopPosts.slice(0, 3);
+    // 第十五轮 B：同 id 重复帖（归档+实时）只留 follows 高者，不双占 Top3
+    const byTopId = new Map();
+    for (const p of todayTopPosts) {
+      const prev = byTopId.get(String(p.id));
+      if (!prev || p.follows > prev.follows || (p.follows === prev.follows && p.impressions > prev.impressions)) byTopId.set(String(p.id), p);
+    }
+    const dedupedTop = [...byTopId.values()];
+    dedupedTop.sort((a, b) => (b.follows - a.follows) || (b.impressions - a.impressions) || String(b.id).localeCompare(String(a.id)));
+    const topPostsTrimmed = dedupedTop.slice(0, 3);
     const rawTrace = (Array.isArray(acct && acct.followerTrace) ? acct.followerTrace : [])
       .filter((p) => p && Number.isFinite(p.ts)).sort((a, b) => a.ts - b.ts);
     const built = buildLocalFollowerTrace(rawTrace, todayLocal, ts, zone);
@@ -318,10 +365,10 @@
     const liveRow = normalizeFollowRow(followDaily[todayUtc] || recentFollows[todayUtc]);
     if (!pts.length) {
       if (liveRow) {
-        pts = [{ ts: overviewTime(acct, ts) || ts, fol: liveRow.fol, unfol: liveRow.unfol, followers: currentFollowers, verifiedFollowers: acct && acct.verifiedFollowers != null ? Number(acct.verifiedFollowers) : null }];
-      } else if (snap && snap.followers != null && snap.openFollowers != null) {
-        const netSnap = Number(snap.followers) - Number(snap.openFollowers);
-        pts = [{ ts: snap.updatedAt || ts, fol: Math.max(0, netSnap), unfol: Math.max(0, -netSnap), followers: Number(snap.followers), verifiedFollowers: snap.verifiedFollowers != null ? Number(snap.verifiedFollowers) : null, isSnapshotOnly: true }];
+        pts = [{ ts: overviewTime(acct, ts) || ts, fol: liveRow.fol, unfol: liveRow.unfol, followers: currentFollowers, verifiedFollowers: fanCount(acct && acct.verifiedFollowers) }];
+      } else if (snapFol != null && snapOpen != null) {
+        const netSnap = snapFol - snapOpen;
+        pts = [{ ts: (Number.isFinite(snap.updatedAt) && snap.updatedAt > 0 && snap.updatedAt <= ts + 3600000) ? snap.updatedAt : ts, fol: Math.max(0, netSnap), unfol: Math.max(0, -netSnap), followers: snapFol, verifiedFollowers: snapVer, isSnapshotOnly: true }];
         isPartialDay = true;
       }
     }
@@ -329,7 +376,7 @@
       const startTs = u0 === u1 ? dayStartMs : u0End;
       if (pts[0].ts > startTs + 60000) {
         pts = [
-          { ts: startTs, fol: 0, unfol: 0, followers: snap && snap.openFollowers != null ? Number(snap.openFollowers) : null, verifiedFollowers: snap && snap.openVerified != null ? Number(snap.openVerified) : null, isDayStart: true },
+          { ts: startTs, fol: 0, unfol: 0, followers: snapOpen, verifiedFollowers: snapOpenVer, isDayStart: true },
           pts[0],
         ];
       }
@@ -395,9 +442,17 @@
     const followDaily = (acct && acct.followDaily && typeof acct.followDaily === 'object') ? acct.followDaily : {};
     const recentFollows = (acct && acct.recentFollows && typeof acct.recentFollows === 'object') ? acct.recentFollows : {};
     const snapshots = (acct && acct.followerSnapshots && typeof acct.followerSnapshots === 'object') ? acct.followerSnapshots : {};
-    const finalizedKeys = Object.keys(followDaily).sort();
+    // 第二十九轮 B：无效日键（'zzzz'/溢出日）与远期毒键（2999）此前当窗口
+    // 尾日，30 天趋势整盘归零/只剩毒行。无效键一律忽略；未来键在已有
+    // ≤今日+1 的真数据时忽略（全为未来键=系统时钟回拨，保留原窗口不空白）。
+    const maxDay = addDays(todayUtc, 1);
+    const validFin = Object.keys(followDaily).filter(validDayKey).sort();
+    const validLive = Object.keys(recentFollows).filter(validDayKey).sort();
+    const anyUsable = validFin.some((d) => d <= maxDay) || validLive.some((d) => d <= maxDay);
+    const finalizedKeys = anyUsable ? validFin.filter((d) => d <= maxDay) : validFin;
     const lastFinalized = finalizedKeys.length ? finalizedKeys[finalizedKeys.length - 1] : null;
-    const liveKeys = Object.keys(recentFollows).filter((d) => !followDaily[d] && (!lastFinalized || d > lastFinalized)).sort();
+    const liveKeys = (anyUsable ? validLive.filter((d) => d <= maxDay) : validLive)
+      .filter((d) => !followDaily[d] && (!lastFinalized || d > lastFinalized));
     const allKnownDays = [...new Set([...finalizedKeys, ...liveKeys])].sort();
     const schemaV2 = !!(acct && acct.followSchemaVersion === 2);
     const needsYearBackfill = range === 365 && (!schemaV2 || (finalizedKeys.length < 180 && !(acct && acct.followersBackfilledAt > 0)));
@@ -417,8 +472,15 @@
       (postsByDay[d] || (postsByDay[d] = [])).push(topPostOf(p));
     }
     for (const d of Object.keys(postsByDay)) {
-      postsByDay[d].sort((a, b) => (b.follows - a.follows) || (b.impressions - a.impressions));
-      postsByDay[d] = postsByDay[d].slice(0, 3);
+      // 第十五轮 B：同日同 id 去重（保留 follows 高者）+ 并列定序
+      const byId = new Map();
+      for (const post of postsByDay[d]) {
+        const prev = byId.get(String(post.id));
+        if (!prev || post.follows > prev.follows) byId.set(String(post.id), post);
+      }
+      postsByDay[d] = [...byId.values()]
+        .sort((a, b) => (b.follows - a.follows) || (b.impressions - a.impressions) || String(b.id).localeCompare(String(a.id)))
+        .slice(0, 3);
     }
     const to = allKnownDays[allKnownDays.length - 1];
     const from = addDays(to, -(range - 1));
@@ -436,8 +498,8 @@
       if (fin && fin.hasVerified) { verifiedKnownDays++; totalFollowV += fin.folV; totalUnfollowV += fin.unfolV; }
       const isLiveDay = !!live || d === todayUtc;
       const snap = isLiveDay ? (inZone(snapshots[d], zone) || inZone(snapshots[todayLocal], zone)) : null;
-      const liveVerifiedDelta = isLiveDay && snap && snap.verifiedFollowers != null && snap.openVerified != null
-        ? Number(snap.verifiedFollowers) - Number(snap.openVerified) : null;
+      const liveVerifiedDelta = isLiveDay && snap && fanCount(snap.verifiedFollowers) != null && fanCount(snap.openVerified) != null
+        ? fanCount(snap.verifiedFollowers) - fanCount(snap.openVerified) : null;
       slots.push({
         date: d, from: d, to: d, days: 1, fol: row.fol, unfol: row.unfol, net,
         folV: fin && fin.hasVerified ? fin.folV : 0,

@@ -71,18 +71,24 @@
    * recordHistory 对非数组 arr.push 抛错、doSave 排序对空数组取 [0]
    * 抛错，账号情报整模块在每次刷页时崩。归一化后只留合法形状，
    * 畸形条目丢弃降级为「无历史」，不崩、不洗成假数据。 */
-  function normFlHist(raw) {
+  function normFlHist(raw, now) {
     const out = {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    const t = (typeof now === 'number' && isFinite(now) && now > 0) ? now : Date.now();
     for (const h of Object.keys(raw).slice(-HIST_MAX_USERS)) {
+      if (h === '__proto__' || h === 'constructor' || h === 'prototype') continue; // 第十七轮 C：原型键不改 out 原型
       const arr = raw[h];
       if (!Array.isArray(arr)) continue;
       const pts = [];
       for (const p of arr.slice(-HIST_MAX_POINTS)) {
-        if (Array.isArray(p) && typeof p[0] === 'number' && isFinite(p[0]) && p[0] > 0 &&
-            typeof p[1] === 'number' && isFinite(p[1]) && p[1] >= 0) pts.push([p[0], p[1]]);
+        // 第十四轮 C：未来点（recordHistory 间隔判定被其压制、delta 基准错位）
+        // 与超大粉丝数（delta 显示天文负数）丢弃；乱序点排序后同刻去重。
+        if (Array.isArray(p) && typeof p[0] === 'number' && isFinite(p[0]) && p[0] > 0 && p[0] <= t + 5 * 60000 &&
+            typeof p[1] === 'number' && isFinite(p[1]) && p[1] >= 0 && p[1] <= 1e10) pts.push([p[0], p[1]]);
       }
-      if (pts.length) out[h] = pts;
+      pts.sort((a, b) => a[0] - b[0]);
+      const dedup = pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0]);
+      if (dedup.length) out[h] = dedup;
     }
     return out;
   }
@@ -90,16 +96,19 @@
     const out = new Map();
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
     for (const h of Object.keys(raw).slice(-HIST_MAX_USERS)) {
+      if (h === '__proto__' || h === 'constructor' || h === 'prototype') continue;
       const v = raw[h];
       if (!Array.isArray(v) || !v[1] || typeof v[1] !== 'object' || Array.isArray(v[1])) continue;
       const s = {};
       let n = 0;
       for (const k of Object.keys(v[1]).slice(0, 64)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
         const c = v[1][k];
-        if (typeof c === 'number' && isFinite(c) && c > 0) { s[k] = c; n += c; }
+        if (typeof c === 'number' && isFinite(c) && c > 0 && c <= 1e6) { s[k] = c; n += c; } // 第十四轮 C：方向计数上限
       }
       if (!n) continue;
-      out.set(h, { ts: (typeof v[0] === 'number' && isFinite(v[0]) && v[0] > 0) ? v[0] : 0, s: s, n: n });
+      // 第十四轮 C：未来 ts 不冒充最新方向分（applyFromStorage 按 ts 新者胜）
+      out.set(h, { ts: (typeof v[0] === 'number' && isFinite(v[0]) && v[0] > 0 && v[0] <= Date.now() + 5 * 60000) ? v[0] : 0, s: s, n: n });
     }
     return out;
   }
@@ -219,12 +228,15 @@
   function mergeUser(u) {
     const h = String(u.handle).toLowerCase();
     const cur = users.get(h) || { handle: h, name: '', avatar: '', followers: null, following: null, tweets: null, createdAt: null, bio: '', followedBy: null, iFollow: null };
-    if (u.name) cur.name = u.name;
-    if (u.avatar) cur.avatar = u.avatar;
-    if (typeof u.fc === 'number') cur.followers = u.fc;
-    if (typeof u.following === 'number') cur.following = u.following;
-    if (typeof u.tweets === 'number') cur.tweets = u.tweets;
-    if (u.createdAt) cur.createdAt = u.createdAt;
+    // 第三十八轮 C：摄入守卫——NaN/Infinity/负数计数此前 typeof number 直通，
+    // 粉丝数变 NaN 后徽标显示「— 粉丝」、历史落 [now,NaN] 毒点；非字符串
+    // name/avatar/createdAt 直达悬停卡。只认有限非负数与字符串/毫秒数。
+    if (typeof u.name === 'string' && u.name) cur.name = u.name;
+    if (typeof u.avatar === 'string' && u.avatar) cur.avatar = u.avatar;
+    if (Number.isFinite(u.fc) && u.fc >= 0) cur.followers = u.fc;
+    if (Number.isFinite(u.following) && u.following >= 0) cur.following = u.following;
+    if (Number.isFinite(u.tweets) && u.tweets >= 0) cur.tweets = u.tweets;
+    if ((typeof u.createdAt === 'string' && u.createdAt) || (Number.isFinite(u.createdAt) && u.createdAt > 0)) cur.createdAt = u.createdAt;
     if (typeof u.bio === 'string' && u.bio) cur.bio = u.bio;
     if (u.rel && typeof u.rel === 'object') {
       if (u.rel.fb === true || u.rel.fb === false) cur.followedBy = u.rel.fb;
@@ -258,11 +270,12 @@
     for (const t of list) {
       if (!t || !t.handle) continue;
       const h = String(t.handle).toLowerCase();
-      if (!users.has(h)) users.set(h, { handle: h, name: t.name || '', avatar: t.avatar || '', followers: (typeof t.fc === 'number' ? t.fc : null), following: null, tweets: null, createdAt: null, bio: '', followedBy: null, iFollow: null });
+      if (!users.has(h)) users.set(h, { handle: h, name: typeof t.name === 'string' ? t.name : '', avatar: typeof t.avatar === 'string' ? t.avatar : '', followers: (Number.isFinite(t.fc) && t.fc >= 0 ? t.fc : null), following: null, tweets: null, createdAt: null, bio: '', followedBy: null, iFollow: null });
+      if (typeof t.id !== 'string' && typeof t.id !== 'number') continue; // 缺 id 此前 String(undefined) 全表撞一个键、后续推文全被去重吞掉
       const id = String(t.id);
       if (tweetSeen.has(id)) continue;
       tweetSeen.add(id);
-      const viewsKnown = typeof t.views === 'number';
+      const viewsKnown = Number.isFinite(t.views) && t.views >= 0; // NaN 浏览量此前毒化 stats 合计、互动率永为样本不足
       const views = viewsKnown ? t.views : 0;
       const counts = (t.counts && typeof t.counts === 'object') ? t.counts : null;
       const interactions = counts
@@ -281,7 +294,7 @@
       }
     }
   }
-  const numOr0 = (v) => (typeof v === 'number' ? v : 0);
+  const numOr0 = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
 
   /* ---------- 渲染 ---------- */
   function handleOf(container) {
@@ -464,15 +477,22 @@
     });
   }
 
+  let pruneOrphansAt = 0;
   function decorateAll(dirty) {
     if (!S || !S.flEnabled) { cleanup(); return; }
     // 商店版 main.js 信息流装饰无侧栏路由门（:9878 等）+ 文章页不装饰
     if (/^\/(i\/account_analytics|i\/jf\/|settings\/|messages|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) { cleanup(); return; }
     pruneMem();
-    pruneOrphans();
+    // r42：孤儿清理是 2 次全文档 querySelectorAll，此前每批脏扫描都跑；
+    // 脏集路径节流 2s（全量照常），孤儿徽章最迟 2s 清掉不影响滚动。
+    // r54b 滚动中孤儿清理顺延
+    if (!dirty || (Date.now() - pruneOrphansAt > 2000 && Date.now() - lastScrollAt > 350)) { pruneOrphansAt = Date.now(); pruneOrphans(); }
     // 推文作者（信息流）
     const arts = [];
     for (const a of (dirty ? Array.from(dirty).filter((x)=>x&&x.isConnected) : document.querySelectorAll('article[data-testid="tweet"]'))) {
+      // r42：脏集里已挂徽章的推文跳过 rect 布局读与重复装饰，
+      // 签名刷新由全量扫描（2.5s 兜底/数据变化）完成。
+      if (dirty && a.querySelector && a.querySelector('.xamfl-badge')) continue;
       const r = a.getBoundingClientRect();
       if (r.bottom < -600 || r.top > window.innerHeight + 600) continue;   // 视口外很远的不装饰
       arts.push(a);
@@ -522,19 +542,24 @@
       let hit = false;
       for (const n of m.addedNodes) {
         if (n.nodeType !== 1 || isOurs(n)) continue;
-        if (n.matches && n.matches(REL) || (n.querySelector && n.querySelector(REL))) { hit = true; break; }
+        // r54b article 内增删直接命中
+        if (n.matches && n.matches(REL) || (n.closest && n.closest('article')) || (n.querySelector && n.querySelector(REL))) { hit = true; break; }
       }
       if (!hit) for (const n of m.removedNodes) { if (isOurs(n) && t.isConnected) { hit = true; break; } }
-      if (!hit && t.nodeType === 1 && t.closest && t.closest(REL) && [...m.addedNodes].some((n) => n.nodeType === 1 && !isOurs(n))) hit = true;
+      if (!hit && t.nodeType === 1 && t.closest && t.closest(REL)) { for (const n of m.addedNodes) if (n.nodeType === 1 && !isOurs(n)) { hit = true; break; } }
       if (hit) { scheduleRender(window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null); return; }
     }
   });
 
   /* ---------- 悬停详情卡 ---------- */
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
   function accountAge(createdAt, now) {
-    const d = new Date(createdAt);
-    if (isNaN(d)) return '';
+    // 秒级时间戳同 parse 层口径换算毫秒（此前落 1970 显示「56 年」）；
+    // 无效/未来注册时间返回空，调用方不推空行。
+    let ms = typeof createdAt === 'number' ? createdAt : Date.parse(createdAt);
+    if (Number.isFinite(ms) && ms >= 1e9 && ms < 1e11) ms *= 1000;
+    const d = new Date(ms);
+    if (isNaN(d) || d.getTime() <= 0 || d.getTime() > now + 86400000) return '';
     const nd = new Date(now);
     let months = (nd.getFullYear() - d.getFullYear()) * 12 + nd.getMonth() - d.getMonth() - (nd.getDate() < d.getDate() ? 1 : 0);
     months = Math.max(0, months);
@@ -551,11 +576,11 @@
     const rows = [];
     const F = (S && S.flCardFields) || {};   // 字段开关：未配置时全开（旧设置兼容）
     const on = (k) => F[k] !== false;
-    if (on('followers') && typeof u.followers === 'number') rows.push([t('粉丝'), u.followers.toLocaleString()]);
-    if (on('following') && typeof u.following === 'number') rows.push([t('关注'), u.following.toLocaleString()]);
+    if (on('followers') && typeof u.followers === 'number') rows.push([t('粉丝'), u.followers.toLocaleString('en-US')]);
+    if (on('following') && typeof u.following === 'number') rows.push([t('关注'), u.following.toLocaleString('en-US')]);
     if (on('ratio') && typeof u.followers === 'number' && typeof u.following === 'number') rows.push([t('粉丝/关注比'), P.fmtRatio(P.ratioOf(u))]);
-    if (on('tweets') && u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString()]);
-    if (on('created') && u.createdAt) rows.push([t('注册'), accountAge(u.createdAt, now)]);
+    if (on('tweets') && u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString('en-US')]);
+    if (on('created') && u.createdAt) { const age = accountAge(u.createdAt, now); if (age) rows.push([t('注册'), age]); }
     if (on('engagement')) rows.push([t('互动率'), er === null ? '<span class="dim">' + t('样本不足(需浏览量合计 ≥ 2000)') + '</span>' : `${(er * 100).toFixed(2)}%`]);
     if (on('delta') && S.flHistory && licPro()) {
       const d = P.deltaFrom(hist[handle], (typeof u.followers === 'number' ? u.followers : 0), now);
@@ -563,7 +588,7 @@
         const sign = d.diff > 0 ? '+' : d.diff < 0 ? '' : '±';
         const cls = d.diff > 0 ? 'up' : d.diff < 0 ? 'down' : '';
         const pct = d.base > 0 ? ` (${sign}${((d.diff / d.base) * 100).toFixed(1)}%)` : '';
-        rows.push([`${t('近 ')}${d.days}${t(' 天')}`, `<span class="${cls}">${sign}${d.diff.toLocaleString()}${pct}</span>`]);
+        rows.push([`${t('近 ')}${d.days}${t(' 天')}`, `<span class="${cls}">${sign}${d.diff.toLocaleString('en-US')}${pct}</span>`]);
       } else if (typeof u.followers === 'number') {
         rows.push([t('变化'), '<span class="dim">' + t('已开始记录，明日显示') + '</span>']);
       }

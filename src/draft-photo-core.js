@@ -7,6 +7,7 @@
 (function (root) {
   'use strict';
   const MAX_DRAFT_PHOTOS = 4;
+  const capG = (s, n) => { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (T && T.capGraphemes) return T.capGraphemes(s, n); const str = String(s == null ? '' : s); return str.length <= n ? str : [...str].slice(0, n).join(''); }; // 第十六轮 A：封顶按字素簇，slice 劈 emoji/ZWJ 留 � // 偏离原版：封顶口径
   let draftPhotoSeq = 0;
   function selectedDraftPhotos(media) {
     if (!media || typeof media !== 'object') return [];
@@ -79,7 +80,7 @@
       const normalized = line.replace(/\[[^\]]*\]\((https:\/\/x\.com\/[^)]+)\)/g, '$1');
       const match = normalized.match(/^\s*(?:[-*] |\d+[.)] )?https:\/\/x\.com\/([a-zA-Z0-9_]{1,15})\/status\/(\d{5,22})(?:\/photo\/\d+)?(?:\?[^\s|]*)?\s*\|\s*(.+)$/);
       if (!match || !match[3].trim()) continue;
-      links.set(match[2], { url: 'https://x.com/' + match[1] + '/status/' + match[2], summary: match[3].trim().slice(0, 140) });
+      links.set(match[2], { url: 'https://x.com/' + match[1] + '/status/' + match[2], summary: capG(match[3].trim(), 140) });
       if (links.size === 3) break;
     }
     return Array.from(links.values());
