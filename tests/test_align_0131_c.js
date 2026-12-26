@@ -32,7 +32,7 @@ ok(read('src/store-adapter.js').includes('includeUncounted=false'), 'radar inclu
 ok(read('src/inject.js').includes("if ('cursor' in merged || incoming.cursor)"), 'net-tap cursor 合并');
 ok(read('src/inject.js').includes('async function bmFetchUserTweets(reqId, handle)'), 'bmFetchUserTweets 只剩 reqId/handle 两参');
 ok(!read('src/inject.js').includes('opts.pageSize === 60'), 'creator-page 分页分支已移除');
-ok(!read('src/benchmarks-ui.js').includes('creatorPage') && !read('src/benchmarks-ui.js').includes('fetchRaw'), 'benchmarks 无 creatorPage/fetchRaw');
+ok(read('src/benchmarks-ui.js').includes('fetchCreatorPage: fetchCreatorPage'), 'benchmarks fetchCreatorPage 供 r23d 作者主页洞察本地拉帖（非原版服务端）');
 ok(!read('src/workbench.js').includes('creatorPage'), 'host 无 creatorPage');
 ok(read('src/workbench.js').includes('T.setCurrent(resolveZone())'), 'onSettings setCurrent');
 ok(read('src/workbench.js').includes('x-helper-diagnostic-${stamp}.json'), '诊断文件名时间戳');
@@ -42,7 +42,7 @@ ok(read('src/author-card.js').includes('handle, tweetId, theme, lang, zone, toda
 ok(read('src/share-poster.js').includes('const saveLabel = L =>'), 'share saveLabel');
 ok(!read('src/store-adapter.js').includes('saveLabel:') && !read('src/store-adapter.js').includes('fillLabel:'), 'adapter saveLabel/fillLabel 已随 xbti 移除');
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.282', 'manifest 不升版');
+ok(manifest.version === '1.9.283', 'manifest 不升版');
 
 /* ---- 行为锁（咱们） ---- */
 global.XAM = {};

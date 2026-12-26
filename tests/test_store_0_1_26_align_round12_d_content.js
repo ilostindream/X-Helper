@@ -91,6 +91,6 @@ assert.ok(translate.includes('scheduleScan(0);'), 'translate 路由即时扫');
 assert.ok(fl.includes('scheduleRender();'), 'follower 路由即时渲染');
 
 // main.js:9492-9500 window scroll 收精灵菜单
-assert.ok(wb.includes("window.addEventListener('scroll', () => { hideSpiritMenu();"), 'window scroll 收精灵菜单');
+assert.ok(wb.includes("window.addEventListener('scroll', () => {") && wb.includes('hideSpiritMenu(); hideTip();'), 'window scroll 收精灵菜单（r42 rAF 合并）');
 
 console.log('round12_d_content ok');

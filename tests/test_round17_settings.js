@@ -60,7 +60,7 @@ function loadBackground() {
 (async () => {
   check('manifest 不升版、权限口径不变、无媒体备份/原版域名残留', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.282');
+    assert.strictEqual(man.version, '1.9.283');
     assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
     assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
@@ -118,7 +118,7 @@ function loadBackground() {
       reviveNotes: []
     }, 'chrome-extension://ext-id/src/options.html'); // 第28轮E：meta_replace 限设置页发送方
     assert.strictEqual(r.ok, true);
-    assert.deepStrictEqual(store.xam_meta_v1.heat, { '1': { h: 'a', ts: 1, v: 2 } }, 'heat 不被替换通道改写');
+    assert.strictEqual(JSON.stringify(store.xam_meta_v1.heat), JSON.stringify({ '1': { h: 'a', ts: 1, v: 2 } }), 'heat 不被替换通道改写'); // 第十七轮 C：heat 经归一重建，跨 realm 用 JSON 比
     assert.ok(!('evil' in store.xam_meta_v1));
     assert.strictEqual(store.xam_meta_v1.notes.alice.t.length, 500);
     assert.strictEqual(store.xam_meta_v1.notes.alice.c, '#1d9bf0');

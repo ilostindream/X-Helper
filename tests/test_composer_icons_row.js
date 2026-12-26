@@ -47,9 +47,8 @@ ok('全站同类 ✦/✨ 字符图标清零（工作台/巡检/精灵面板改 S
   assert.ok(front.includes('✨ ') && front.includes('<i>✦</i>'), 'front ✦/✨ 为商店版原文案（开始写稿/跟随分身角标）');
 });
 
-ok('借势写一篇三语齐全', () => {
-  assert.ok(i18n.includes('"借势写一篇": "Draft a post"'), 'en');
-  assert.ok(i18n.includes('"借势写一篇": "記事を書く"'), 'ja');
+ok('借势写一篇已移除（2026-12-26 瘦身删孤儿词条）', () => {
+  assert.ok(!i18n.includes('"借势写一篇":'), 'en/ja 无死词条');
 });
 
 ok('四按钮横排收口：nowrap 行按撤销/润色/中译英/AI写稿顺序，评价留发送左侧', () => {

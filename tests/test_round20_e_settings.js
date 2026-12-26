@@ -21,7 +21,7 @@ function loadI18n() {
 
 check('manifest 不升版、权限与原版 optional 域名齐、无媒体备份/蓝V大神', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.282');
+  assert.strictEqual(man.version, '1.9.283');
   assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
   // 商店版 0.1.26 optional_host_permissions 九项全含（咱们另加 bigmodel/lkeap/xhelper/xarticle/https://*/* 自建域名）
   for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',
@@ -73,10 +73,11 @@ check('popup 页脚不再宣称不上传任何服务器（与 appDesc 外发口�
   const html = rd('src/popup.html').replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!html.includes('不上传任何服务器'));
   assert.ok(html.includes('数据主要存本机，AI/网站联动按配置外发'));
-  // 保留句是 i18n 既有键，en/ja 可译
+  // C路A组：绝对化孤儿键已删，诚实口径句 en/ja 可译
   const I = loadI18n();
-  assert.notStrictEqual(I.translate('en', '所有数据仅存本机浏览器'), '所有数据仅存本机浏览器');
-  assert.notStrictEqual(I.translate('ja', '所有数据仅存本机浏览器'), '所有数据仅存本机浏览器');
+  assert.strictEqual(I.translate('en', '所有数据仅存本机浏览器'), '所有数据仅存本机浏览器');
+  assert.notStrictEqual(I.translate('en', '数据主要存本机，AI/网站联动按配置外发'), '数据主要存本机，AI/网站联动按配置外发');
+  assert.notStrictEqual(I.translate('ja', '数据主要存本机，AI/网站联动按配置外发'), '数据主要存本机，AI/网站联动按配置外发');
 });
 
 check('options 权限说明覆盖自建代理可选域名（https://*/*），且为 i18n 既有句', () => {

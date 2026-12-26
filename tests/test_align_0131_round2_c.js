@@ -34,7 +34,7 @@ if (fs.existsSync(ORIG)) {
     else samePathDiff++;
   }
   ok(identical + samePathDiff + missing === 159, '清册清零：三类合计 159');
-  ok(identical === 6, '照搬逐字节一致 6（xbti/loading-dance/share-trial/mood 三图移除后），实得 ' + identical);
+  ok(identical === 4, '照搬逐字节一致 4（2026-12-26 瘦身删 mood 两图后），实得 ' + identical);
   ok(samePathDiff === 17, '同路径适配 17（xbti/loading-dance/payout-feedback 移除后），实得 ' + samePathDiff);
   // 服务端差距/明令不做文件不得以原路径混入
   for (const p of ['src/store/telemetry/usage.js', 'src/pro/local-ai/worker.js',

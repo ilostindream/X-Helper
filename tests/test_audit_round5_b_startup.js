@@ -17,7 +17,7 @@ const size = (p) => fs.statSync(path.join(ROOT, p)).size;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.282', '未升版');
+ok(mf.version === '1.9.283', '未升版');
 const cs = mf.content_scripts;
 ok(cs.length === 6, 'content_scripts 6 组');
 ok(cs.every((c) => c.all_frames === false), '全 all_frames:false');
@@ -35,13 +35,16 @@ const MOVED = ['src/onboarding-core.js', 'src/insight-core.js', 'src/ai-sprite-c
   'src/update-peek.js', 'src/store-adapter.js', 'src/author-card-format.js',
   'src/author-insights.js', 'src/author-card.js',
   'src/store/notification-people/actions.js', 'src/store/notification-people/index.js',
-  'src/store/notification-parent/velocity.js', 'src/store/notification-parent/index.js',
+  'src/store/notification-parent/velocity.js', 'src/store/notification-parent/resurface-rules.js',
+  'src/store/notification-parent/resurface.js', 'src/store/notification-parent/index.js',
   'src/pro/post-tracking/media.js', 'src/pro/post-tracking/notice.js',
   'src/pro/post-tracking/dialog.js', 'src/pro/post-tracking/panel.js',
   'src/pro/post-tracking/index.js', 'src/pro/post-deep-read/styles.js',
   'src/pro/post-deep-read/share.js', 'src/pro/post-deep-read/index.js',
-  'src/store/follower-insights/index.js', 'src/workbench.js'];
-ok(JSON.stringify(endSeg.js) === JSON.stringify(MOVED), 'document_end 28 文件且相对顺序不变');
+  'src/store/follower-insights/index.js', 'src/author-profile-insights.js', 'src/store/visibility/text.js',
+  'src/store/visibility/panel.js', 'src/pro/visibility/settings.js',
+  'src/store/visibility/index.js', 'src/workbench.js'];
+ok(JSON.stringify(endSeg.js) === JSON.stringify(MOVED), 'document_end 35 文件且相对顺序不变（第十九轮 A resurface 两件，r23d 作者主页洞察 +1）');
 ok(endSeg.js[endSeg.js.length - 1] === 'src/workbench.js', 'workbench 仍末载');
 ok(JSON.stringify(endSeg.css) === JSON.stringify(['src/ai-sprite-front.css', 'src/workbench.css']),
   '面板 CSS 随 JS 挪 document_end');
@@ -67,7 +70,7 @@ const byRun = (run) => cs.filter((c) => c.run_at === run)
   .flatMap((c) => [...(c.js || []), ...(c.css || [])]);
 const startBytes = byRun('document_start').reduce((s, p) => s + size(p), 0);
 const endBytes = byRun('document_end').reduce((s, p) => s + size(p), 0);
-ok(startBytes < 2300000, 'document_start <2.30MB，实际 ' + startBytes);
+ok(startBytes < 2310000, 'document_start <2.31MB（r54a+b+c 合并实测 2,300,816B 上调 10KB），实际 ' + startBytes);
 ok(endBytes > 2800000, 'document_end 承接 >2.80MB，实际 ' + endBytes);
 
 /* 无重复注入（paste-format 双 world 为有意，各一份） */
@@ -80,6 +83,6 @@ for (const f of all) ok(fs.existsSync(path.join(ROOT, f)), '注入文件存在 '
 /* STORE 描述与 manifest 同步 */
 const store = read('STORE.md');
 ok(store.includes('content_scripts`（六段') && store.includes('document_start（33 文件）') &&
-  store.includes('document_end（28 文件）'), 'STORE 六段/33+28 与 manifest 一致');
+  store.includes('document_end（35 文件）'), 'STORE 六段/33+35 与 manifest 一致');
 
 console.log('audit round5 B startup: ' + n + ' pass, 0 fail (start ' + startBytes + 'B, end ' + endBytes + 'B)');

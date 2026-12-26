@@ -166,9 +166,9 @@ ok(!JSON.stringify(patch).includes('Authorization') && !JSON.stringify(patch).in
   'Bug2 bg 模板凭据/服务端键不落盘');
 
 /* ---- 键表计数与双表一致 ---- */
-ok(SK.EXPORT_EXTRA_KEYS.length === 7 && SK.EXPORT_EXTRA_KEYS.includes('xamAuthorNotes'), '键数 EXPORT_EXTRA=7 含作者备注');
+ok(SK.EXPORT_EXTRA_KEYS.length === 8 && SK.EXPORT_EXTRA_KEYS.includes('xamAuthorNotes') && SK.EXPORT_EXTRA_KEYS.includes('xam_acct_copilot_v1'), '键数 EXPORT_EXTRA=8 含作者备注+copilot（第十五轮 C）');
 eq(SK.EXPORT_LOCAL_KEYS, ['xam_unfollow_quota_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2'], '键数 EXPORT_LOCAL=3');
-ok(SK.exportHistoryKeys().length === 44, '键数 导出历史=44');
+ok(SK.exportHistoryKeys().length === 45, '键数 导出历史=45（第十五轮 C copilot 入表）');
 ok(SK.DEEP_READ_PREFIX === 'xam_deep_read_v1:', '深度解读前缀单一来源');
 const sw = require(path.join(root, 'src/sw-core.js'));
 eq(sw.storageKeys.EXPORT_EXTRA_KEYS, SK.EXPORT_EXTRA_KEYS, 'sw-core EXTRA 与 settings 相等');

@@ -29,13 +29,13 @@ t('remaining：inject 对标抓取抓限流头并随 finish 回传', () => {
   const seg = inject.slice(inject.indexOf('async function bmFetchUserTweets'), inject.indexOf('window.__xamSetSelfId'));
   assert.ok(seg.includes("res.headers.get('x-rate-limit-remaining')"));
   assert.ok(seg.includes("res.headers.get('x-rate-limit-reset')"));
-  assert.strictEqual((seg.match(/finish\(\{[^}]*rateRemaining, rateReset \}\)/g) || []).length, 7, '成功3+429三处+最终失败1处（XBTI 移除：creator-page 分页 429 两处已删，9→7）');
+  assert.strictEqual((seg.match(/finish\(\{[^}]*rateRemaining, rateReset \}\)/g) || []).length, 9, '成功3+429五处+最终失败1处（第十七轮 B users/show 与 UserByScreenName 429 早停加两处）');
 });
 
 t('remaining：benchmarks-ui 成功/失败都透传 rateRemaining/rateReset', () => {
   assert.ok(bmUi.includes('rateRemaining: res.rateRemaining, rateReset: res.rateReset'));
   // XBTI 移除：fetchRaw/creatorPage 三处透传已删，5→2
-  assert.strictEqual((bmUi.match(/rateRemaining: res\.rateRemaining/g) || []).length, 2);
+  assert.strictEqual((bmUi.match(/rateRemaining: res\.rateRemaining/g) || []).length, 3); // r23d fetchRaw 抽取后成功/失败/fetchTweets 三处透传
 });
 
 t('remaining：workbench bmApplyFetch 全状态过闸且字段名对齐 rateReset', () => {

@@ -30,7 +30,7 @@ ok(inject.includes('bmInFlight[flightKey]') && inject.includes('delete bmInFligh
 ok(inject.includes("String(j.screen_name || '').toLowerCase() === low"), 'users/show 与 low 比较');
 ok(inject.includes('String(res0.handle).toLowerCase() === low'), 'UserByScreenName 与 low 比较');
 /* profile bio/website（对标抓取仍消费） */
-ok(inject.includes('bio: String(j.description || \'\').slice(0, 1200)'), 'users/show profile 带 bio');
+ok(inject.includes("bio: capG(String(j.description || ''), 1200)"), 'users/show profile 带 bio');
 ok(inject.includes('extractAuthorRecordFromNode(res0.raw)'), 'GraphQL profile 展开作者记录（bio/website）');
 
 /* ---- 2) 作者档案桥 + panelHostApi ---- */
@@ -46,7 +46,7 @@ ok(wb.includes("acct.userId = (account && account.userId) || acct.userId || '';"
 
 /* ---- 3) benchmarks fetchTweets（fetchRaw/creatorPage 已移除） ---- */
 const bench = read('src/benchmarks-ui.js');
-ok(!bench.includes('fetchRaw') && !bench.includes('creatorPage'), 'benchmarks-ui 无 fetchRaw/creatorPage');
+ok(bench.includes('function fetchRaw') && bench.includes('fetchCreatorPage: fetchCreatorPage'), 'benchmarks-ui fetchRaw/fetchCreatorPage 供 r23d 作者主页洞察');
 ok(bench.includes('fetchTweets: fetchTweets'), 'benchmarks.fetchTweets 保留');
 ok(bench.includes('rateRemaining: res.rateRemaining, rateReset: res.rateReset'),
   'fetchTweets 回限流字段供记闸');

@@ -23,7 +23,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const readOrig = (p) => fs.readFileSync(path.join(ORIG, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 /* ---- workbench share-trial 入口/会员页/feedback ---- */
 {

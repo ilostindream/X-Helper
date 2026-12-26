@@ -13,7 +13,7 @@ has(wb, "height = Math.min(640, window.innerHeight - 24)");
 has(wb, "r.top + (r.height - height) / 2");
 has(wb, "alignItems = 'center'");
 has(wb, "(tiles.indexOf(tile) + 1) + ' / ' + tiles.length");
-has(wb, "document.addEventListener('scroll', hideGalleryHover, true)");
+has(wb, "document.addEventListener('scroll', hideGalleryHover, { capture: true, passive: true })"); // r54a passive
 has(wb, '}, 200);');
 // hover CSS 照 styles.js:3386-3397
 has(css, '.xwb-hover-preview span{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;background:#101419db');

@@ -79,7 +79,7 @@ ok(poster.includes("typeof s === 'number'"), 'fmtDay 认毫秒时间戳');
 ok(poster.includes('getUTCMonth()') && poster.includes('getUTCDate()'), 'fmtDay UTC 取日');
 ok(!poster.includes("return m ? Number(m[2]) + '/' + Number(m[3]) : String(s || '');"), 'fmtDay 不再原样透传');
 ok(wb.includes('e.nextPayoutDateText ||'), '海报 next 优先日期字符串');
-ok(poster.includes("ratio != null ? '×' + ratio.toFixed(1) : ''") && poster.includes('data.share / 0.1'), '蓝V占比 ×倍数');
+ok(poster.includes('fmtShareRatio(data.share)') && poster.includes('n / 0.1'), '蓝V占比 ×倍数（fmtShareRatio 钳制畸形 share）');
 ok(poster.includes('QR.draw(g, SITE_URL, qx, qy, qs'), '二维码链接 SITE_URL（数据卡页脚 drawExposureFooter 原版 drawFooter 版式）');
 // fmtDay 行为：1797552000000 = 2026-12-18 UTC → 12.18（round11 对齐原版点分补零）
 {

@@ -31,12 +31,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(s.includes('.xwb-body.pt-open'), 'pt-open 去二次挤压');
   ok(s.includes(':where(.xwb-root .pt-nav'), 'button reset 零特异性收窄');
 }
-/* B: WAR 11 条声明（xbti/年度报告/loading-dance 移除后）、无 xbti 资源 */
+/* B: WAR 7 条声明（xbti/年度报告/loading-dance 移除后；第十八轮 B 再删 6 条页面无引用；r23d 作者主页洞察空态精灵图 +2）、无 xbti 资源 */
 {
   const m = JSON.parse(read('manifest.json'));
   const war = m.web_accessible_resources || [];
   const res = war.flatMap((w) => w.resources || []);
-  ok(res.length === 11, 'WAR 11 条声明: ' + res.length);
+  ok(res.length === 7, 'WAR 7 条声明: ' + res.length);
   ok(!res.some((r) => r.includes('xbti')), 'WAR 无 xbti 资源');
   ok(!res.some((r) => r.includes('loading-dance')), 'WAR 无 loading-dance 资源');
   const cs = m.content_scripts || [];
@@ -52,7 +52,7 @@ for (const f of ['README.md', 'STORE.md', 'docs/privacy.html']) {
 }
 {
   const s = read('STORE.md');
-  ok(s.includes('共 11 条静态资源声明'), 'STORE WAR 条数实情');
+  ok(s.includes('共 7 条静态资源声明'), 'STORE WAR 条数实情');
   ok(!s.includes('几乎所有功能都能单独开关'), 'STORE 开关宣称修正');
   const c = read('CHANGELOG.md');
   ok(c.includes('XBTI 创作类型入口与面板'), 'CHANGELOG 入口口径');

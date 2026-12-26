@@ -15,7 +15,7 @@ ok(content.includes("'.xam-ai-btn,.xam-polish-btn,.xam-a2e-btn,.xam-undo-btn,.xa
 ok(content.includes("{ e.preventDefault(); e.stopPropagation(); }"), 'mousedown preventDefault+stopPropagation');
 
 // window scroll/resize 收 tip + metric/spotlight 重定位：商店版 main.js:9479-9500
-ok(wb.includes("window.addEventListener('scroll', () => { hideSpiritMenu(); hideTip(); scheduleMetricPos(); scheduleSpotlight();"), 'window scroll 收 tip+重定位');
+ok(wb.includes("window.addEventListener('scroll', () => {") && wb.includes('hideSpiritMenu(); hideTip(); scheduleMetricPos(); scheduleSpotlight();') && wb.includes('wbScrollRaf'), 'window scroll 收 tip+重定位（r42 passive+rAF 合并）');
 ok(wb.includes("window.addEventListener('resize', () => { hideSpiritMenu(); hideTip(); scheduleMetricPos(); scheduleSpotlight();"), 'window resize 收 tip+重定位');
 ok(wb.includes('function scheduleSpotlight()'), 'scheduleSpotlight rAF 合并');
 ok(wb.includes('function scheduleMetricPos()'), 'scheduleMetricPos rAF 合并');

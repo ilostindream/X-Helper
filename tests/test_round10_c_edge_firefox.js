@@ -52,7 +52,7 @@ t('实际 chrome.* API 面只有 Edge 全支持的五类，无单边 API', () =>
 
 t('browser.* 只是注入 chrome 的本地参数名，无全局 browser 命名空间混用', () => {
   const files = srcJs.filter((f) => /\bbrowser\.(runtime|storage|alarms|tabs)/.test(R(f)));
-  assert.deepStrictEqual(files.sort(), ['src/pro/post-tracking/background.js', 'src/update-check-background.js']);
+  assert.deepStrictEqual(files.sort(), ['src/pro/post-tracking/background.js', 'src/store/visibility/background.js', 'src/update-check-background.js']);
   assert.ok(R('src/update-check-background.js').includes('const browser = api || (typeof chrome'));
   assert.ok(R('src/pro/post-tracking/background.js').includes('request(msg,sender,chrome,'));
   assert.ok(!/window\.browser|globalThis\.browser/.test(srcAll));

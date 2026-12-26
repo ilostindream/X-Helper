@@ -44,7 +44,7 @@ assert.ok(content.includes("if (!S.enterReply || e.key !== 'Enter' || e.isTruste
   assert.ok(content.includes("bkWrap.addEventListener('focusout', bkScheduleHide)"), 'bk focusout 排关');
   assert.ok(content.includes("bkWrap.matches(':hover')"), 'bk scheduleHide hover 守卫');
   assert.ok(content.includes('bkRestoreFocus'), 'bk 重渲染恢复焦点');
-  assert.ok(content.includes('if (bkTweet === id) bkRender(\'error\')'), 'bk 旧请求失败不覆盖新菜单');
+  assert.ok(content.includes('if (alive()) bkRender(\'error\')'), 'bk 旧请求失败不覆盖新菜单（第三十三轮 C 代次守卫）');
 }
 
 // AI 菜单：studio-actions.js:74 closePicker 复位 aria-expanded；
@@ -83,8 +83,9 @@ assert.ok(content.includes("if (!S.enterReply || e.key !== 'Enter' || e.isTruste
   assert.ok(content.includes('rankListEl.addEventListener(\'keydown\''), 'rank row keydown');
   assert.ok(content.includes('data-act="sync" role="button" tabindex="0"'), 'panel row keyboard');
   assert.ok(content.includes('<a data-act="auto" role="button" tabindex="0">'), 'panel footer keyboard');
-  const seg = content.slice(content.indexOf("wrap.addEventListener('keydown'"),
-    content.indexOf("wrap.addEventListener('keydown'") + 500);
+  // 第十三轮 C：Esc 分层处理器排在 Enter/Space 处理器之前，按注释定位后者
+  const kbAt = content.indexOf("wrap.addEventListener('keydown'", content.indexOf('面板行/页脚键盘可达'));
+  const seg = content.slice(kbAt, kbAt + 500);
   assert.ok(seg.includes("el.tagName === 'BUTTON') return;"), 'panel 原生 button 不双触发');
   assert.ok(seg.includes('e.keyCode === 229'), 'panel IME 守卫');
 }

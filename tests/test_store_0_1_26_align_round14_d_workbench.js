@@ -81,7 +81,7 @@ t('底栏同步态', () => {
   assert.ok(wb.includes("'正在同步…', 'Syncing…'") && wb.includes("'busy'"));
   assert.ok(wb.includes("state === 'warn' ? 4000 : 1800"));
   assert.ok(wb.includes("lang() === 'en' ? agoTxt"));
-  assert.ok(wb.includes("'刚刚已同步'"));
+  assert.ok(wb.includes("'刚刚同步'")); // r24e 原版 0.1.45 view.js:765
 });
 
 // view.js:623-636 mini barPill 仅随下次发放倒计时

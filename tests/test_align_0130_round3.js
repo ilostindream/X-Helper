@@ -37,7 +37,7 @@ ok(41 + 74 + 34 + 3 + 5 === 157, '归类计数合计 157');
   }
   ok(missing.length === 0, 'getURL icons 引用零缺失: ' + missing.join(','));
   for (const mood of ['flex', 'shock']) {
-    ok(fs.existsSync(path.join(ROOT, 'icons/mood-' + mood + '.png')), 'mood 文件 ' + mood);
+    ok(!fs.existsSync(path.join(ROOT, 'icons/mood-' + mood + '.png')), 'mood 原图已删（2026-12-26 瘦身，只留内嵌） ' + mood);
   }
 }
 

@@ -41,7 +41,7 @@ const tip = read('tip.js');
   assert.strictEqual((content.match(/Math\.abs\(cx - st\.sx\) \+ Math\.abs\(cy - st\.sy\) <= 3/g) || []).length, 2,
     '面板+榜单双拖拽 3px 阈值');
   assert.strictEqual((content.match(/st\.moved = true;/g) || []).length, 2, '双拖拽 moved 标记');
-  assert.ok(content.includes('if (drag.wasDock) { dock(drag.wasDock); if (drag.wasOpen) setOpen(true); }'),
+  assert.ok(content.includes('if (drag.wasDock) { dock(drag.wasDock, grip && drag.el === grip); if (drag.wasOpen) setOpen(true); }'),
     '面板纯点击恢复贴边+展开');
   assert.ok(content.includes('if (drag.wasDock) { dockRank(drag.wasDock); if (drag.wasOpen) setRankDockOpen(true); }'),
     '榜单纯点击恢复贴边+展开');

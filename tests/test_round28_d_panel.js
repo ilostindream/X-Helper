@@ -41,7 +41,7 @@ has('aria-pressed="\' + (String(patrolDraft[key])', '巡检分段 aria-pressed')
 has("'Try again in about ' + wait + ' min'", '趋势冷却英文');
 has("'Refresh trend insight (updated '", '趋势刷新悬浮英文');
 has("'Updated ' + C.ago(hotAt", '热点更新状态英文');
-ok((wb.match(/L3\('互动', 'Eng'/g) || []).length >= 2, '互动 Eng 无点两处');
+ok(wb.includes('xwb-radar-view-count') && wb.includes("L3('互动率', 'Engagement rate'"), 'radar 浏览量徽章+互动率悬停（0.1.45 取代互动 Eng 行）');
 // 爆款 view.js:2308/2354
 has("days came from replies, which don't count toward rewards.", '回复占比英文整句');
 // 对标 view.js:4336/4396/4400/4629/4660/4673/4702/4709

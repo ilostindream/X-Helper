@@ -13,9 +13,10 @@ t('三板块独立 soft+10px 白隔原值', () => {
   assert.ok(css.includes('.xwb-root .fol-card{margin-top:10px;padding:15px 11px 9px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}'));
   assert.ok(css.includes('.xwb-body{flex:1;overflow-y:auto;padding:2px 14px 10px;position:relative;background:var(--bg)}'));
 });
-t('曝光卡闭合后才渲染今日实时与涨粉卡', () => {
+t('今日实时与涨粉卡在工作台最上面（Stone 2026-12-25）', () => {
   const seg = js.slice(js.indexOf('const chartHtml'), js.indexOf('renderCelebrate() +', js.indexOf('const chartHtml')));
-  assert.ok(seg.includes('renderLiveCards() +\n      renderFollowerCard()'));
+  assert.ok(seg.includes('return renderLiveCards() +\n      renderFollowerCard() +\n      renderOnboardingGuide'));
+  assert.ok(!seg.includes("'</div>' +\n      renderLiveCards()"));
 });
 console.log(`panel-section-separation: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

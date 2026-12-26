@@ -20,12 +20,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 }
 {
   const s = read('src/background.js');
-  ok(/redactKey\(String\(\(j\.error/.test(s), '非流式错误体过 redactKey');
+  ok(/ee\.body = redactKey\(raw, cfg\.key\)/.test(s), '非流式错误体过 redactKey（第十七轮 B 原文只挂内部 body）');
 }
 {
   const s = read('src/benchmarks-ui.js');
   ok(s.includes("if (!/^[a-z0-9_]{1,15}$/i.test(handle)) handle = 'unknown'"), 'buildVoiceLines handle 白名单');
-  ok(/var name = String\(v\.name \|\| handle\)\.replace\(\/<{3}\[\^>\]\*>{3}\/g/.test(s), 'buildVoiceLines name 净化');
+  ok(s.includes('var name = capCp(String(v.name || handle)'), 'buildVoiceLines name 净化（第十八轮 A 剥藏字单行封顶）');
 }
 {
   const s = read('src/workbench.js');

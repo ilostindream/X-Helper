@@ -58,8 +58,8 @@ ok('fmtHour/fmtHM 按统计时区，上海/纽约标签不同且正确', () => {
 });
 ok('collectExposure chart 标签走 m.tz；workbench 传 tz', () => {
   const sp = read('src/share-poster.js');
-  assert.ok(sp.includes('label: fmtHour(h.ts, m.tz || null)'));
-  assert.ok(sp.includes('label: fmtHM(pt.ts, m.tz || null)'));
+  assert.ok(sp.includes('label: fmtHour(num(h.ts), m.tz || null)'));
+  assert.ok(sp.includes('label: fmtHM(num(pt.ts), m.tz || null)'));
   assert.ok(read('src/workbench.js').includes('tz: resolveZone()'));
   assert.ok(sp.includes('dayKey'), '保存文件名日期走统计时区');
 });

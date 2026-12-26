@@ -134,7 +134,7 @@ async function main() {
     assert.ok(!s.includes("'[data-v=\"' + focusV"));
     assert.ok(s.includes('pendingFocus'));
     assert.ok(s.includes("root.querySelector('[data-act=\"fan-list\"][data-v=\"\"]')"));
-    assert.ok(s.includes("const nt = root.querySelectorAll('[role=\"tab\"]')[j]"));
+    assert.ok(s.includes("'.xwb-set-tabs [role=\"tab\"]'") && s.includes("'#xwbTabs [role=\"tab\"]'")); // r22a 回焦限定 tablist，主页签 display:none 仍在 DOM
     assert.ok(s.includes('tabindex="\' + (wbSetTab === \'general\' ? \'0\' : \'-1\')'));
   });
   await t('数值抽查：粉丝洞察 topics 钮 margin-top 3px、通知/深度解读样式关键值', () => {

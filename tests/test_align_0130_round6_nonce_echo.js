@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 const inject = read('src/inject.js'), tap = read('src/earnings-tap.js'),
   grok = read('src/grok-client.js');

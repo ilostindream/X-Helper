@@ -92,7 +92,7 @@ t('导入：空 Markdown/只有标题/空链接/HTTP 人话/文件误报已修',
   assert.ok(s.includes('这份 Markdown 是空的'));
   assert.ok(s.includes('只有标题、没有正文'));
   assert.ok(s.includes('还没填文章链接'));
-  assert.ok(s.includes('链接打不开（HTTP '));
+  assert.ok(s.includes('function fetchErrText') && !s.includes('链接打不开（HTTP '), '第十七轮 B 链接错误人话不裸码');
   assert.ok(!s.includes("log(t('文件过大'))"), '文件误报已除');
 });
 

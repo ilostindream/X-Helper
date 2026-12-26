@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 /* ---- 分享得试用已完整删除（2026-12-22 精简）：资产/WAR/词条全删 ---- */
 ok(!fs.existsSync(path.join(ROOT, 'src/store/share-trial')), 'share-trial 目录已删');
@@ -22,7 +22,7 @@ ok(!read('manifest.json').includes('spirit-revoked'), 'manifest WAR 无 spirit-r
 /* ---- i18n 新文案三语（en 照原版 L() 第二参） ---- */
 const en = JSON.parse(read('src/i18n-en.json')), ja = JSON.parse(read('src/i18n-ja.json'));
 const NEW = {
-  '查看详情': 'Details',
+
 };
 for (const [zh, e] of Object.entries(NEW)) {
   ok(en[zh] === e, 'en: ' + zh);

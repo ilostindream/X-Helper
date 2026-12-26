@@ -66,8 +66,8 @@ t('文档无已移除/未跟随功能残留宣称', () => {
   assert.ok(read('README.md').includes('0.1.38 选择性对齐（v1.9.282）'));
   assert.ok(!read('README.md').includes('无远程代码。') && read('README.md').includes('abs.twimg.com'), '远程代码限定表述+具名 abs.twimg.com');
   assert.ok(read('STORE.md').includes('帖子深度解读'), 'STORE 功能清单须含深度解读');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.282'));
-  assert.ok(read('src/popup.js').includes("'v1.9.282'"), 'popup 更新说明须含定版条目');
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.283'));
+  assert.ok(read('src/popup.js').includes("'v1.9.283'"), 'popup 更新说明须含定版条目');
 });
 
 t('隐私披露含深度解读/粉丝洞察本地存储（STORE 与 privacy 同步）', () => {

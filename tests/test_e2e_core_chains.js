@@ -21,6 +21,10 @@ async function ta(name, fn) {
   catch (e) { fail++; console.log('  ✗ ' + name + ' → ' + (e && e.message)); }
 }
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+// buildEarnings(..., 480) 的 daysToNext 按 UTC+8 日历日算（gapfill67 锁定）；
+// fixture 造「2 天后发放日」须同口径取 +8 日键，用 UTC 日键则 UTC 16:00 后
+// （+8 已跨日）少算 1 天，2026-12-26 00 时 HKT 两条收益断言 1!==2 即此因。
+const dayKey480 = (ms) => dayKey(ms + 480 * 60000);
 const NOW = Date.now();
 const DAY = 86400000;
 
@@ -302,7 +306,7 @@ const DAY = 86400000;
         { payout_date: prevPayDate, amount: 30 },
       ],
       enrollment_status: 'enrolled', total_earnings: 85,
-      next_payout_date: dayKey(NOW + 2 * DAY),
+      next_payout_date: dayKey480(NOW + 2 * DAY),
     });
     await flush();
     const meta = store.get('xam_earnings_sync_v1');
@@ -364,11 +368,11 @@ const DAY = 86400000;
         { date: '2026-12-10', amount: 50 }, { date: '2026-12-10', amount: 55 },
         { date: '2026-11-25', amount: 0 }, { date: '2026-11-11' },
       ],
-      nextPayoutDate: Date.parse(dayKey(NOW + 2 * DAY) + 'T00:00:00Z'),
+      nextPayoutDate: Date.parse(dayKey480(NOW + 2 * DAY) + 'T00:00:00Z'),
     } }, NOW, 480);
     assert.deepStrictEqual(m.payouts.map((p) => [p.date, p.amount]),
       [['2026-12-10', 55], ['2026-11-25', 0]]);
-    assert.strictEqual(m.nextPayoutDateText, dayKey(NOW + 2 * DAY));
+    assert.strictEqual(m.nextPayoutDateText, dayKey480(NOW + 2 * DAY));
     assert.strictEqual(m.daysToNext, 2);
   });
 

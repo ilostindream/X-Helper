@@ -8,7 +8,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 // ---- manifest：权限/可选域名/引用/三语 ----
 check('manifest 权限口径：storage+alarms（原版）+unlimitedStorage，无 nativeMessaging/update_url', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.282'); // 本轮不升版
+  assert.strictEqual(man.version, '1.9.283'); // 本轮不升版
   assert.strictEqual(man.manifest_version, 3);
   for (const p of ['storage', 'alarms', 'unlimitedStorage']) assert.ok(man.permissions.includes(p), p);
   assert.ok(!('optional_permissions' in man) && !('update_url' in man));

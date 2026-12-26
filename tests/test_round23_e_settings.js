@@ -33,14 +33,15 @@ check('popup 互关标记补本尊行：与设置页七种同序同色、REL_DEF
   assert.ok(rd('src/popup.js').includes("{ k: 'self', label: '本尊' }"), 'REL_DEFS 含 self');
 });
 
-check('popup 更新说明最近四版为 278/277/276/275 且 277 含 0.1.26 对齐项', () => {
+check('popup 更新说明最近七版为 283–277 且 277 含 0.1.26 对齐项', () => {
   const pop = rd('src/popup.js');
   const head = pop.slice(pop.indexOf("const CHANGELOG = ["), pop.indexOf("'v1.9.259'"));
   const vers = [...head.matchAll(/'(v1\.9\.\d+)'/g)].map((m) => m[1]);
-  assert.deepStrictEqual(vers, ['v1.9.282', 'v1.9.281', 'v1.9.280', 'v1.9.279', 'v1.9.278', 'v1.9.277', 'v1.9.276'], '最近七版连续');
+  assert.deepStrictEqual(vers, ['v1.9.283', 'v1.9.282', 'v1.9.281', 'v1.9.280', 'v1.9.279', 'v1.9.278', 'v1.9.277'], '最近七版连续');
   assert.ok(head.includes('对齐商店版 0.1.26：更新提示与刷新重连提示'), '277 对齐项');
   assert.ok(head.includes('一键全部点赞、评论巡检升级、分享/Grok 适配'), '277 点赞/巡检项');
-  assert.ok(head.includes('媒体备份功能已移除，推文归档保留'), '276 仅保留已移除说明');
+  assert.ok(head.includes('整合面板六项设置'), '283 整合面板六项');
+  assert.ok(head.includes('老帖新互动提醒与追踪本地趋势'), '283 0.1.45 项');
 });
 
 check('i18n 新更新说明行 en/ja 可译且 EN/JA 键集仍齐平、品牌 X助手', () => {
@@ -79,7 +80,7 @@ check('文档口径：无复制为 Markdown/自绘13形象/旧页签旧间隔残
 
 check('manifest 不升版、原版 optional 九域名齐、无媒体备份/服务端/post-markdown 引入、引用齐全', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.282');
+  assert.strictEqual(man.version, '1.9.283');
   // 商店版 0.1.26 manifest optional_host_permissions 九项（咱们另加 bigmodel/lkeap/xhelper/xarticle/https://*/*）
   for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',
     'https://api.moonshot.ai/*', 'https://api.moonshot.cn/*', 'https://dashscope.aliyuncs.com/*',

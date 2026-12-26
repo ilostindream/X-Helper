@@ -14,7 +14,7 @@ const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 三种形态：借势写 compact 富卡 / 引用原帖卡 / 回复 rail（原版 view.js:4012/3965/5292）
 ok(front.includes('function richSourceCard(src)') && front.includes('xf-src-card xf-src-compact'), '借势写 compact 富卡');
-ok(front.includes('function quotedOriginCard(src)') && front.includes("t('引用原帖')"), '引用原帖卡');
+ok(front.includes('function quotedOriginCard(src)') && !front.includes('xf-q-tag is-origin'), '引用原帖卡（0.1.46 去标签）');
 ok(front.includes('function replyRailHtml(src)') && front.includes('xf-src-with-parent') && front.includes('xf-src-dot on'), '回复父帖 rail');
 ok(front.includes("activeTask === 'reply'") && front.includes('isQuoteMode()') && front.includes('hasRichSource(src)'), '形态分发');
 ok(front.includes('id="xfSourceCard"') && front.includes('function syncSourceCard(fallbackText)'), '来源卡容器与同步');
@@ -49,7 +49,7 @@ ok(css.includes('.xf-src-card.xf-src-compact .xf-src-body-text{font-size:11.5px;
 ok(css.includes('.xf-q-origin-txt{font-size:11.5px;line-height:1.45') && css.includes('-webkit-line-clamp:4'), '引用卡正文4行');
 ok(css.includes('.xf-src-rail{width:8px') && css.includes('.xf-src-dot.on{background:var(--xf-blue)'), 'rail 数值');
 ok(css.includes('.xf-gallery-item{display:block;position:relative;flex:0 0 min(80px,29%);aspect-ratio:3/4'), '画廊格数值');
-ok(css.includes('.xf-q-tag.is-origin{background:rgba(29,155,240,.12)'), '引用原帖标签色');
+ok(!css.includes('.xf-q-tag.is-origin') && css.includes('.xf-src-art-badge{flex:none;white-space:nowrap;'), '0.1.46 引用卡去标签/长文徽标不换行');
 
 // 三语
 ok(i18n.includes('"引用原帖": "Quoted Post"') && i18n.includes('"引用原帖": "引用元の投稿"'), '引用原帖三语');

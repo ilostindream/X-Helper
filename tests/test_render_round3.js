@@ -44,10 +44,10 @@ const notif = read('src/store/notification-people/index.js');
 t('通知缎带 popover 焦点滚动 350ms 内不误关、之后滚动仍关', () => {
   assert.ok(notif.includes('function hideOnScroll() { if (Date.now() - shownAt >= 350) hide(); }'),
     '缺焦点滚动宽限');
-  assert.ok(notif.includes("window.addEventListener('scroll', hideOnScroll, true)"), 'window scroll 未走宽限');
-  assert.ok(notif.includes("rail.addEventListener('scroll', hideOnScroll)"), 'rail scroll 未走宽限');
+  assert.ok(notif.includes("window.addEventListener('scroll', hideOnScroll, { capture: true, passive: true })"), 'window scroll 未走宽限'); // r54a passive
+  assert.ok(notif.includes("rail.addEventListener('scroll', hideOnScroll, { passive: true })"), 'rail scroll 未走宽限');
   assert.ok(notif.includes("window.removeEventListener('scroll', hideOnScroll, true)"), 'hide 未摘宽限监听');
-  assert.ok(notif.includes("window.addEventListener('resize', hide)"), 'resize 仍应立即关');
+  assert.ok(notif.includes("window.addEventListener('resize', hide, { passive: true })"), 'resize 仍应立即关'); // r54a passive
 });
 
 const optionsCss = read('src/options.css');

@@ -107,7 +107,7 @@ check('D peek 相关性条藏赞/转赞阈值 0.2，无统计不渲染 span', ()
   const wb = rd('src/workbench.js');
   assert.ok(wb.includes('likes >= 5 && marks / likes >= 0.2'), '藏赞比阈值 0.2');
   assert.ok(wb.includes('likes >= 5 && rts / likes >= 0.2'), '转赞比阈值 0.2');
-  assert.ok(wb.includes("(statText ? '<span>' + esc(statText) + '</span>' : '')"), '无统计不渲染右侧 span');
+  assert.ok(wb.includes("(statText ? '<span class=\"xwb-hotpeek-stat\">' + esc(statText) + '</span>' : '')"), '无统计不渲染右侧 span');
   assert.ok(wb.includes("if (r) left = ic('sparkle') + ' ' + left;"), 'personal 理由 sparkle 图标');
 });
 check('D sourceType 三入口发送+前台消费（formula-topic/hero-spirit/bm-free）', () => {
@@ -170,7 +170,7 @@ check('E 数组型 payload 一律拒（merge/meta/archive/mutual/ai/bridge/pro�
 });
 check('E privacy 三引擎披露齐全、无媒体收集残留、日期同步', () => {
   const pv = rd('docs/privacy.html'), store = rd('STORE.md');
-  assert.ok(pv.includes('生效日期：2026-12-22') && store.includes('生效日期：2026-12-22'), '生效日期 12-22 两处同步');
+  assert.ok(pv.includes('生效日期：2026-12-24') && store.includes('生效日期：2026-12-24'), '生效日期 12-24 两处同步');
   assert.ok(pv.includes('自备 Key') && pv.includes('Grok 引擎经 X 页面 Grok 私密对话')
     && pv.includes('Pro 引擎发往 xhelper.pages.dev'), '三引擎披露');
   assert.ok(pv.includes('服务端尚未上线') && pv.includes('不假装成功'), 'Pro 未上线诚实降级');

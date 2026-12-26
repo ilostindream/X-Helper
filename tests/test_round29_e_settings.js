@@ -78,8 +78,8 @@ for (const f of ['src/options.html', 'src/popup.html']) {
 
 // manifest/文档口径：权限与 STORE 逐条说明对得上、content_scripts 四段（round11 去重）
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.282', '不升版');
-ok(man.content_scripts.length === 6 && man.content_scripts[1].js.length === 33 && man.content_scripts[2].js.length === 28, 'manifest 六段/33+28 文件同 STORE');
+ok(man.version === '1.9.283', '不升版');
+ok(man.content_scripts.length === 6 && man.content_scripts[1].js.length === 33 && man.content_scripts[2].js.length === 35, 'manifest 六段/33+35 文件同 STORE（第十九轮 A resurface 两件入 end；r23d 作者主页洞察 +1）');
 const store = read('STORE.md');
 for (const p of man.permissions) ok(store.includes('`' + p + '`'), 'STORE 权限说明含 ' + p);
 for (const hst of man.host_permissions) ok(store.includes(hst.replace('https://', '').replace('/*', '')), 'STORE host 说明含 ' + hst);

@@ -53,7 +53,7 @@ ok(dirty.lastCheckedAt === 0 && dirty.failCount === 0 && dirty.snoozeUntil === 0
 ok(US.normalizeState({ lastCheckedAt: String(NOW), failCount: '2' }).failCount === 2,
   'normalizeState 纯数字串兼容旧存量');
 ok(US.cooldownMsForFailures(true) === US.CHECK_INTERVAL_MS, 'cooldown 布尔不冒充失败次数');
-ok(US.shouldCheckRemote({ lastCheckedAt: NOW, failCount: 0 }, null) === false,
+ok(US.shouldCheckRemote({ lastCheckedAt: Date.now(), failCount: 0 }, null) === false, // 第十七轮 C：远期 lastCheckedAt 为毒值立即到期，now=null 用当前时刻
   'shouldCheckRemote now=null 不洗成 0（退避判定不错位）');
 const snoozed = US.applySnooze({}, null);
 ok(snoozed.snoozeUntil > Date.now(), 'applySnooze now=null 按当前时间稍后');
@@ -78,7 +78,7 @@ for (const [name, s] of [['README', readme], ['STORE', store], ['privacy', priva
   ok(s.includes('Grok 生图待 Stone 拍板、未移植'), name + ' Grok 生图口径保持待拍板未移植');
   ok(!/媒体备份(功能)?(已恢复|重新上线)/.test(s), name + ' 媒体备份不宣称恢复');
 }
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '版本号保持 1.9.277');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '版本号保持 1.9.277');
 
 console.log(`round35_e: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

@@ -54,7 +54,7 @@ for (const id of ['xwbShare','xwbReply','xwbRefresh'])
   ok(toolsRow.includes('id="' + id + '"') && toolsRow.includes('xwb-ico'), '头部图标行动作 ' + id);
 ok(!css.includes('.xwb-tip-layer.narrow'), 'v1.9.260 无窄版黑底样式');
 // 三语
-for (const s of ['评论区巡检设置', '低打扰（每日最多 1 批）', '免回复黑名单', '立即巡检']) {
+for (const s of ['评论区巡检设置', '免回复黑名单', '立即巡检']) {
   ok(i18n.split('"' + s + '"').length >= 3, '三语词条 ' + s);
 }
 console.log(pass + ' passed, ' + fail + ' failed');

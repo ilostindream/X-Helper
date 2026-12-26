@@ -19,9 +19,9 @@ const manifest = JSON.parse(read('manifest.json'));
 const topSection = (changelog.split('\n## ').find((s) => s.startsWith('v1.9.279 ')) || ''); // 未定版/281/280 段在最上，本文件验 279 定版段（按标题定位防段序漂移）
 
 /* ---- 版本/品牌不升不漂移 ---- */
-ok(manifest.version === '1.9.282', '未升版');
+ok(manifest.version === '1.9.283', '未升版');
 ok(manifest.homepage_url === 'https://xhelper.yoxp.com/', '品牌域名 xhelper.yoxp.com');
-ok(readme.includes('当前版本 v1.9.282'), 'README 版本与 manifest 一致');
+ok(readme.includes('当前版本 v1.9.283'), 'README 版本与 manifest 一致');
 
 /* ---- 0.1.31 三处文档均有条目 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store], ['CHANGELOG', changelog]]) {
@@ -69,7 +69,7 @@ for (const [name, doc] of [['README', readme], ['STORE', store], ['privacy', pri
   ok(!doc.includes('悬停帖子流公开帖缓存'), name + ' 无帖子流缓存落盘披露残留');
 }
 ok(!store.includes('分享试用状态') && !privacy.includes('分享试用状态'), '试用状态披露已删');
-ok(store.includes('生效日期：2026-12-22') && privacy.includes('生效日期：2026-12-22'), '隐私生效日期同步更新');
+ok(store.includes('生效日期：2026-12-24') && privacy.includes('生效日期：2026-12-24'), '隐私生效日期同步更新');
 
 /* ---- 计数与实物一致（动态对 manifest/配置） ---- */
 const warCount = manifest.web_accessible_resources.reduce((a, g) => a + g.resources.length, 0);
@@ -80,7 +80,7 @@ ok(manifest.content_scripts.length === 6 && store.includes('content_scripts`（�
 const featRows = (readme.match(/^\| \d+ \|/gm) || []).length;
 const featCfg = (read('src/monetization-config.js').match(/\{ id: '/g) || []).length;
 ok(featRows === featCfg && featRows > 0, 'README 功能目录行数=' + featRows + ' 与 monetization 配置一致');
-const optAi = manifest.optional_host_permissions.filter((h) => !h.includes('*/*') && !h.includes('localhost') && !h.includes('127.0.0.1') && !h.includes('xarticle')).length;
+const optAi = manifest.optional_host_permissions.filter((h) => !h.includes('*/*') && !h.includes('localhost') && !h.includes('127.0.0.1') && !h.includes('[::1]') && !h.includes('xarticle')).length; // 第十八轮 B 补 [::1] 回环不计 AI 服务商
 ok(store.includes('optional_host_permissions: ' + optAi + ' 个 AI 服务商域名'), 'STORE AI 服务商域名数=' + optAi);
 
 /* ---- 价格已定（含美元档）、购买通道以官网为准 ---- */

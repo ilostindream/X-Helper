@@ -10,10 +10,10 @@ const S = require('../src/ai-sprite-core.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
 
 // core/radar.js parseCompactMetricCount + core/parse.js parseCount：
-// 单位集 KkMmBb万萬亿億，单位后紧跟字母不算单位
+// 单位集 KkMmBb万萬亿億，单位后紧跟字母不算单位（第二十九轮 B 扩韩语 천만억）
 {
   const content = read('content.js');
-  assert.ok(content.includes('[万萬亿億KkMmBb](?![A-Za-z])'), 'content parseCountText 单位集+守卫');
+  assert.ok(content.includes('[万萬亿億천만억KkMmBb](?![A-Za-z])'), 'content parseCountText 单位集+守卫');
   assert.ok(content.includes("u === '萬'") && content.includes("u === 'm'") && content.includes("u === 'b'"));
   const ctx = { window: {}, console };
   ctx.window = ctx; ctx.globalThis = ctx;

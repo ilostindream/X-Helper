@@ -29,7 +29,7 @@ assert.ok(!refs.some((p) => /post-markdown|grok-image|media-backup/.test(p)), 'p
 });
 
 check('manifest optional_host 与 STORE 逐条说明对齐（9 服务商+xhelper+xarticle+通配+回环）', () => {
-assert.strictEqual(manifest.optional_host_permissions.length, 13);
+assert.strictEqual(manifest.optional_host_permissions.length, 14); // 第十八轮 B 补 http://[::1]/* 回环候选
 const store = rd('STORE.md');
 manifest.optional_host_permissions.forEach((h) => {
 const host = h.replace('https://', '').replace('http://', '').replace('/*', '');
@@ -100,9 +100,9 @@ assert.ok(store.includes(s), 'STORE 缺 ' + s);
 });
 
 check('文档版本与定版口径：280、媒体备份不恢复、post-markdown 不做、Pro 未上线', () => {
-assert.strictEqual(manifest.version, '1.9.282');
+assert.strictEqual(manifest.version, '1.9.283');
 const readme = rd('README.md'), store = rd('STORE.md'), log = rd('CHANGELOG.md');
-[readme, store].forEach((d) => assert.ok(d.includes('1.9.282')));
+[readme, store].forEach((d) => assert.ok(d.includes('1.9.283')));
 assert.ok(log.includes('媒体备份不恢复') && log.includes('post-markdown、媒体备份按定不做'));
 assert.ok(log.includes('Grok 生图待 Stone 拍板未移植'));
 assert.ok(readme.includes('Pro 服务端未上线') && store.includes('服务端未上线'));

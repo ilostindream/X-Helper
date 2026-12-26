@@ -12,9 +12,11 @@ const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), 
 const manifest = JSON.parse(read('manifest.json'));
 const js = manifest.content_scripts.flatMap((c) => c.js || []); // 第五轮 B：notification 组在 document_end 段，顺序按全段拼接核
 ok(js.indexOf('src/store/notification-parent/velocity.js') ===
-   js.indexOf('src/store/notification-parent/index.js') - 1, 'velocity 紧贴 parent 前（原版顺序）');
+   js.indexOf('src/store/notification-parent/resurface-rules.js') - 1 &&
+   js.indexOf('src/store/notification-parent/resurface.js') ===
+   js.indexOf('src/store/notification-parent/index.js') - 1, 'velocity→resurface→parent 原版顺序（0.1.45）');
 eq(manifest.permissions, ['storage', 'unlimitedStorage', 'alarms'], '权限未扩大');
-ok(manifest.version === '1.9.282', '未升版');
+ok(manifest.version === '1.9.283', '未升版');
 
 // followBackLabel 阈值（原版：followers>1000 且 following>=followers）
 const fmt = require(path.join(ROOT, 'src/author-card-format.js'));

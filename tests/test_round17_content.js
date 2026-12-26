@@ -22,7 +22,7 @@ ok((content.match(/width:min\(216px,calc\(100vw - 16px\)\)/g) || []).length === 
 ok((content.match(/scrollIntoView\(\{ block: 'nearest' \}\)/g) || []).length >= 2, 'AI/bk 方向键 scrollIntoView nearest');
 
 // Esc 回焦：studio-actions.js:90 closePicker(true) / main.js:7047 tip Esc
-ok(content.includes('const bkAnchorEl = bkAnchor;'), 'bk Esc 回焦锚点');
+ok(content.includes('const bkAnchorEl = bkAnchor, bkTweetId = bkTweet;'), 'bk Esc 回焦锚点'); // 第三十五轮 B：回焦前核对本体 id
 ok(content.includes('const wmFocused = document.activeElement === writeMenuHost;'), 'writeMenu Esc 焦点内回焦');
 
 // 热榜设置 picker 口径：aria-expanded/开聚焦/Esc 回焦⚙

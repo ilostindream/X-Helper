@@ -14,16 +14,16 @@ const wb = read('src/workbench.js'), css = read('src/workbench.css');
 let pass = 0, fail = 0;
 const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
-ok('上屏位：本期曝光卡内、波形正下方、今日实时之上（view.js:1838）', () => {
+ok('上屏位：本期曝光卡内、波形正下方（view.js:1838；今日实时已按 Stone 2026-12-25 移到最上面）', () => {
   const expo = wb.indexOf('class="xwb-expo">');
   const chart = wb.indexOf('chartHtml +', expo);
   const call = wb.indexOf('renderExposureInsights(e, cyc)', expo);
-  const live = wb.indexOf('renderLiveCards() +', expo);
-  assert.ok(expo > 0 && chart > expo && call > chart && live > call, [expo, chart, call, live].join(','));
+  const live = wb.lastIndexOf('return renderLiveCards() +', expo);
+  assert.ok(expo > 0 && chart > expo && call > chart && live > 0 && live < expo, [expo, chart, call, live].join(','));
   // 调用点唯一（另一处是函数定义），且在曝光卡闭合之前
   assert.strictEqual(wb.split('renderExposureInsights(e, cyc)').length - 1, 2);
   assert.strictEqual(wb.split('? renderExposureInsights(e, cyc)').length - 1, 1);
-  assert.ok(wb.indexOf("'</div>' +", call) < live);
+  assert.ok(wb.indexOf("'</div>' +", call) > call);
 });
 
 ok('波形门控：nochart 占位时不渲染洞察（view.js:1838 wave && …）', () => {

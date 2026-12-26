@@ -56,5 +56,35 @@ t('STORE.md 包名版本与 manifest 一致（交叉验证 checkStore）', () =>
   assert.strictEqual(err, null, err || '');
 });
 
+/* 第二十轮 C 路：v1.9.283 定版功能（整合面板六项/0.1.42/0.1.45）须在 README/STORE/
+ * CHANGELOG 定版段同步出现，防文档落后于定版包；已删功能不得写成现行。 */
+t('README/STORE 同步 v1.9.283 定版口径（六项设置/0.1.45 老帖新互动）', () => {
+  for (const f of ['README.md', 'STORE.md']) {
+    const text = R(f);
+    for (const kw of ['整合面板', '生效范围', '最低浏览量', '0.1.45', '老帖新互动', '追踪本地趋势', '¥18/$3.9', 'AGPL-3.0-only']) {
+      assert.ok(text.includes(kw), f + ' 缺口径词：' + kw);
+    }
+  }
+});
+
+t('CHANGELOG 首段为当前定版且不宣称隐私 6 项已修', () => {
+  const text = R('CHANGELOG.md');
+  const rel = text.indexOf('## v' + V + ' —');
+  const prev = text.indexOf('## v1.9.282 —');
+  assert.ok(rel >= 0 && prev > rel, 'CHANGELOG 缺当前定版段或顺序不对');
+  assert.ok(text.slice(rel, prev).includes('待 Stone 放行'), '定版段须标注隐私 6 项待放行');
+  assert.ok(!text.includes('未定版（试用中'), 'CHANGELOG 不得残留未定版段标题');
+});
+
+t('STORE 详细描述不把已删功能写成现行功能', () => {
+  const text = R('STORE.md');
+  const desc = text.slice(text.indexOf('**详细描述**'), text.indexOf('## 二、'));
+  for (const line of desc.split('\n')) {
+    if (/XBTI|年度报告|发薪庆祝|loading-dance|分享得试用|媒体备份/.test(line)) {
+      assert.ok(/已移除|已删|不跟|不恢复|移除/.test(line), '已删功能残留宣称：' + line.slice(0, 80));
+    }
+  }
+});
+
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
 if (fail) process.exitCode = 1;

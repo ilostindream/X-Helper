@@ -33,7 +33,7 @@ ok(bg.includes("msg.type === 'xam_ai' && (isXSender(sender) || isOptionsSender(s
 ok(bg.includes('if (!isXSender(sender)) { sendResponse({ ok: false, code: \'forbidden-sender\''), 'pro 系列限 X 页');
 ok(bg.includes("port.name !== 'xam_ai_stream' || !isXSender(port.sender)"), 'ai_stream 限 X 页');
 ok(!bg.includes("'unfollowers', 'activity'") && bg.includes('delete out.unfollowers'), 'mutual 死字段不复活');
-ok(bg.includes('const legacyRel = base.rel'), 'meta 替换白名单+legacy rel 迁移');
+ok(bg.includes('const legacyRel = plainObjBg(base.rel) ? base.rel : null'), 'meta 替换白名单+legacy rel 迁移'); // 第十七轮 C
 
 // settings 归一：内部 @ 不洗假 handle；自定义规则 id 唯一（popup 无 id 不再同 id 被 content 去重）
 global.window = global; require(path.join(root, 'src/settings.js'));
@@ -71,7 +71,7 @@ for (const [name, t] of [['STORE', store], ['privacy', priv]]) {
 ok(priv.includes('90 天曝光补齐') && priv.includes('accountOverviewDailyQuery'), 'privacy 补 90 天补齐明细');
 ok(store.includes('接收方（网站联动部分）'), 'STORE 接收方限定网站联动');
 ok(!read('src/monetization-config.js').includes('docs/MONETI'+'ZATION.md §1'), 'monetization 仓内口径指 README');
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '不升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '不升版');
 
 console.log(`round28_e_settings: ${pass} pass ${fail} fail`);
 process.exit(fail ? 1 : 0);

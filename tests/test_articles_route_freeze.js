@@ -28,7 +28,7 @@ t('isArticlesRoute 覆盖 compose/articles 与 articles', () => {
 t('rankPageType 文章页返回 null，不沿用浮层类型', () => {
   const m = content.match(/function rankPageType\(\) \{[\s\S]*?\n  \}/);
   assert.ok(m, '找不到 rankPageType');
-  assert.ok(m[0].includes('if (isArticlesRoute()) return null;'));
+  assert.ok(m[0].includes('if (isArticlesRoute()) { rankLastRealType = null; return null; }')); // 第十三轮 D：文章页同时清浮层沿用类型
   assert.ok(m[0].indexOf('isArticlesRoute') < m[0].indexOf("seg0 === 'compose'"), '文章页判定须在 compose 浮层判定之前');
 });
 
@@ -50,7 +50,8 @@ t('浮动面板文章页隐藏、离开恢复', () => {
   assert.ok(content.includes("if (host) host.style.display = 'none';"));
   assert.ok(content.includes("if (rankHost) rankHost.style.display = 'none';"));
   assert.ok(content.includes('if (host && !panelClosed)'));
-  assert.ok(content.includes("if (isArticlesRoute()) host.style.display = 'none';   // 布局重放"));
+  assert.ok(content.includes('const hide = panelClosed || isArticlesRoute() || !panelScopeOn();'));   // 统一显隐（整合面板生效范围，Stone 2026-12-23）
+  assert.ok(content.includes('applyPanelVisibility();   // 布局重放 cssText 后仍保持文章页/范围外隐藏'));
 });
 
 t('scheduleRank/render 文章页不渲染', () => {

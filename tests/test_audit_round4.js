@@ -72,9 +72,10 @@ t('总线订阅侧整批自有跳过（translate/follower/archive/x-rank）+ 翻
   }
   has('src/translate.js', 'if (dirty && !dirty.size) return;', '翻译空脏集未真跳过');
 });
-t('reply-all 标签相等守卫 + slot.before===bar 归位判定', () => {
+t('reply-all 标签相等守卫 + 原版插入守卫归位判定（0.1.45 scan:1311-1314，r23g）', () => {
   has('src/reply-review.js', 'span.textContent !== label');
-  has('src/reply-review.js', 'slot.before !== replyAllBar');
+  has('src/reply-review.js', 'const targetBefore = slot.before === replyAllBar ? replyAllBar.nextSibling : (slot.before || null);');
+  has('src/reply-review.js', 'replyAllBar.parentElement !== slot.parent || (targetBefore && replyAllBar.nextSibling !== targetBefore)');
 });
 t('composer 挤压回退记忆 + viewsMark 关开关全局清理只做一次', () => {
   has('src/content.js', 'composerSqueezeMemo.set(box');
@@ -170,7 +171,7 @@ t('handle 探测不到先清旧装饰 + author-insights 错误集合封顶', () 
 console.log('\n== 第四轮审计 D：窄屏小修 ==');
 t('热榜/今日活跃 apply 尺寸与视口取 min', () => {
   has('src/content.js', 'Math.min(S.rankW || 280, Math.max(160, window.innerWidth - 16))');
-  has('src/content.js', 'Math.min(S.panelWidth || 306, Math.max(160, window.innerWidth - 16))');
+  has('src/content.js', 'Math.min(S.panelWidth || 306, Math.max(160, window.innerWidth - 40))');   // 第二十二轮 E：窄屏限宽预留左手柄位 32+右缘 8
 });
 t('主题属性变化失效 themeCache', () => {
   has('src/content.js', "themeCache = { at: 0, v: '', key: '' }; syncXamTheme();");

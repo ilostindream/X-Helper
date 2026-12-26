@@ -32,18 +32,18 @@ assert.ok(C.peekSnoozeUntil('today', now) >= now + 4 * 3600000, 'today snooze at
 const js = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 for (const s of ['scheduleHotPeek', 'maybeHotPeek', 'showHotPeek', 'hotPeekNext', 'hotPeekMute',
-  "t('起势热帖')", "L3('热度推荐 · 平均每小时 '", "L3('来自热点列表'", "t('换一条')", "t('引用写一条')", "t('借势写一条')", "L3('免打扰', 'Mute'", "暂停全部提醒", "减少热帖推荐", "关闭热帖推荐", // 0.1.30 mute menu 改版
-  'xwb-hotpeek-media', 'xwb-hotpeek-play', 'xwb-hotpeek-dur', 'data-peek="quote"', 'data-peek="expand"',
+  "t('起势热帖')", "L3('热度推荐 · 平均每小时 '", "L3('来自热点列表'", "t('换一条')", "t('写引用帖')", "t('借势写原稿')", "t('直接写原稿')", "t('起势引用贴')", "L3('免打扰', 'Mute'", "暂停全部提醒", "减少热帖推荐", "关闭热帖推荐", // 0.1.30 mute menu 改版
+  'xwb-hotpeek-gallery', 'xwb-hotpeek-tile', 'xwb-hotpeek-play', 'xwb-hotpeek-dur', 'xwb-hotpeek-grip', 'bindHotPeekGrip', 'xam_hot_peek_pos_v1', 'FEED_SPIRITS', 'data-peek="quote"', 'data-peek="expand"',
   "setToggle('aiSpriteQuotes', '小精灵自动弹出',", // 第十九轮：提示改四态动态文案（view.js:46 autoPeekHint）,
   'xam_hot_peek_v1', 'xam_ai_sprite_state_v1']) assert(js.includes(s), 'workbench wires ' + s);
 assert(css.includes('.xwb-hotpeek-wrap{--bg:#fff;') && css.includes('position:fixed;z-index:2147483450;transition:top .2s'), 'card anchored placement');
 assert(js.includes('positionHotPeek') && js.includes('peekPlacement'), 'peek placement formula');
 assert(/\.xwb-hotpeek-sprite\{position:absolute;top:-44px;right:40px;width:66px;height:60px/.test(css), 'sprite peeks above card');
-assert(css.includes('.xwb-hotpeek-sub{display:flex;justify-content:space-between') && css.includes('background:#e8f5fe'), 'heat pill blue bar');
-assert(css.includes('.xwb-hotpeek-media img{display:block;width:100%;aspect-ratio:16/9'), 'media 16/9 thumb');
-assert(css.includes('.xwb-hotpeek{position:relative;width:328px;max-width:calc(100vw - 24px)'), 'card 328 wide');
+assert(css.includes('.xwb-hotpeek-sub{display:flex;align-items:center;justify-content:space-between') && css.includes('background:var(--neutral);color:var(--neutral-ink);font-size:11px'), 'rel bar neutral (styles.js:3419-3423)');
+assert(css.includes('.xwb-hotpeek-tile:only-child{flex-basis:100%;height:106px') && css.includes('.xwb-hotpeek-tile:only-child img{object-fit:contain'), 'gallery single 106 contain (styles.js:3637,3651)');
+assert(css.includes('.xwb-hotpeek{position:relative;display:flex;flex-direction:column;width:328px;max-width:calc(100vw - 24px)'), 'card 328 wide');
 const i18n = require('./helpers/i18n.js').virtualSource();
-for (const k of ['起势热帖', '热度推荐', '平均每小时', '换一条', '引用写一条', '借势写一条', '小精灵自动弹出',
+for (const k of ['起势热帖', '热度推荐', '平均每小时', '换一条', '写引用帖', '借势写原稿', '直接写原稿', '起势引用贴', '小精灵自动弹出',
   '发现高匹配热点时主动探头递稿', '减少出现频率', '关闭自动弹出'])
   assert(i18n.split('"' + k + '"').length - 1 >= 2, k + ' trilingual');
 
@@ -69,4 +69,22 @@ for (const k of ['弹出冷却（分钟）', '每天最多弹出（次）'])
 const inj = fs.readFileSync('src/inject.js', 'utf8');
 assert(inj.includes('duration_millis'), 'inject captures video duration');
 assert(js.includes('videoDur'), 'workbench stores videoDur');
+// 起势热帖 grip + 0.1.45 全 UI 数值守卫
+for (const v of ['.xwb-hotpeek-grip{position:absolute;right:100%;top:10px;width:24px;height:38px',
+  '.xwb-hotpeek-wrap:not(:hover)>.xwb-hotpeek-grip:not(:focus-visible,:active){opacity:0;pointer-events:none}',
+  '.xwb-hotpeek-grip{transition:opacity .12s ease}',
+  '.xwb-hotpeek-wrap.xwb-embedded .xwb-hotpeek-grip{display:none}',
+  '.xwb-hotpeek-hd b{font-size:12px;font-weight:600;line-height:1.45',
+  '.xwb-hotpeek-cap.vel-viral{background:rgba(220,38,38,.14);color:#b91c1c}',
+  '.xwb-hotpeek-swap{border:0;background:transparent;color:var(--mute);padding:2px 6px',
+  '.xwb-hotpeek-x{width:24px;height:24px',
+  '.xwb-hotpeek-src{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)',
+  '.xwb-hotpeek-ava{width:24px;height:24px',
+  '.xwb-hotpeek-name{font-size:11.5px;font-weight:700',
+  '.xwb-hotpeek-src p{margin:0;font-size:12px;line-height:1.48',
+  '.xwb-hotpeek-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:10px',
+  '.xwb-hotpeek-quote.sec,.xwb-hotpeek-go.sec{background:var(--bg);color:var(--blue);border:1px solid var(--line)}',
+  'animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)']) assert(css.includes(v), 'hotpeek 0.1.45 value ' + v);
+for (const v of ['saveHotPeekPos', 'ArrowLeft: [-16, 0]', 'hotPeekDragging', "cap.tier === 'hot' ? 'viral'", "quoteSource ? postBtn + quoteBtn : quoteBtn + postBtn", 'x.verified ? IC.verified'])
+  assert(js.includes(v), 'hotpeek grip/align wiring ' + v);
 console.log('hot peek align ok');

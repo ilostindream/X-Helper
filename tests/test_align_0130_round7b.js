@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.282', '未升版');
+ok(manifest.version === '1.9.283', '未升版');
 ok(manifest.permissions.includes('unlimitedStorage'), 'unlimitedStorage 已申请（10MB 非硬配额）');
 
 /* ---- 1) 行为：mergeAuthors 作者总数封顶 20000（base+add 累计） ---- */
@@ -56,8 +56,8 @@ const checks = [
   ['src/workbench.js', 'function capSmallMap(map, cap, keep)', '小账本统一封顶 helper'],
   ['src/workbench.js', 'capSmallMap(Object.assign({}, voiceLooks, { [handle]: look }), 100, handle)', 'voice_looks 封顶 100'],
   ['src/ai-sprite-front.js', 'mergedKeys.length - 20', '精灵分账封顶 20'],
-  ['src/content.js', 'c.folders.slice(0, 200)', 'bk_folders 载入封顶 200'],
-  ['src/content.js', 'items.slice(0, 200).map', 'bk_folders 拉取封顶 200'],
+  ['src/content.js', 'bkNormFolders(c.folders)', 'bk_folders 载入封顶 200（第三十三轮 C 缓存走归一函数内封顶）'],
+  ['src/content.js', 'bkNormFolders(items)', 'bk_folders 拉取封顶 200（第二十九轮 C 归一函数内封顶）'],
 ];
 for (const [f, frag, m] of checks) ok(read(f).includes(frag), m);
 

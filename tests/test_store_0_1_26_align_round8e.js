@@ -38,7 +38,7 @@ for (const t of ['xam_open_tab', 'xam_open_options', 'xam_close_self', 'xam_clos
   ok(new RegExp("msg\\.type === '" + t + "'[^\\n]*sender\\.frameId === 0 && isXDomainUrl\\(sender\\.url\\)").test(bg),
     t + ' sender X 域名校验（原版 openPublishedPost）');
 // 硬编码中文错误走 t()
-for (const s of ['Grok 生成失败', 'Grok 调用失败', 'AI 接口返回错误', '话题榜页面结构已变化'])
+for (const s of ['Grok 生成失败', 'Grok 调用失败', '话题榜页面结构已变化']) // 第十七轮 B：AI 接口错误改 aiHttpHint 人话
   ok(bg.includes("t('" + s + "')"), 'bg 错误文案 t() ' + s);
 
 // ---- 设置绑定审计：bind id 在 html、key 在 DEFAULTS、fill 回填齐 ----
@@ -70,8 +70,8 @@ for (const k of Object.keys(EN))
   if (cjk.test(EN[k])) ok((EN[k].includes('@创作者handle') && EN[k].includes('{这里填你的说话风格备注')) ||
     (PROTOCOL_MARKS.has(k) && EN[k] === k && JA[k] === k),
     'EN 含中文仅限字面占位符 ' + k.slice(0, 30));
-const tri = Object.keys(EN).find(k => k.startsWith('三处翻译共用一套引擎') && k.includes('中译英'));
-ok(tri && EN[tri].includes('ZH → EN') && JA[tri].includes('中→英'), '三处翻译按钮名与 t(中译英) 译名一致');
+// 2026-12-26 瘦身：三处翻译旧说明文案已不在源码，孤儿词条已删；按钮名键保留
+ok(EN['中译英'] && JA['中译英'], '中译英按钮名三语齐全');
 ok(JA['蓝V大神'] === 'Xアシスタント' && EN['蓝V大神'] === 'X Helper', '蓝V大神 品牌译名三语一致');
 // rev 版本号键值一致
 for (const [name, D] of [['EN', EN], ['JA', JA]])

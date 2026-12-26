@@ -31,7 +31,7 @@ ok(content.includes('合成 click 不一键发布、不换一个刷 AI'), 'regen
 ok(content.includes('合成 click 不替换草稿/不填入/不刷新'), 'AI 卡动作守卫');
 ok(content.includes('async function bkOnClick(ev, internal)') &&
   content.includes('if (!internal && ev.isTrusted === false) return;') &&
-  count(content, 'bkOnClick({ target:') === 2 &&
+  count(content, 'bkOnClick({ target:') === 1 && // 第三十三轮 C contains 回读不再递归续跑，只剩键盘 Enter 一处
   count(content, '}, true);') >= 2, '书签菜单守卫+内部续跑放行');
 ok(content.includes('合成 Enter 不切换文件夹/不新建'), '书签键盘守卫');
 ok(content.includes('const panelKb = new WeakSet();') &&

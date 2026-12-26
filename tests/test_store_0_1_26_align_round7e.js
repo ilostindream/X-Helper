@@ -23,8 +23,9 @@ for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'http
   'https://api.siliconflow.cn/*', 'http://localhost/*', 'http://127.0.0.1/*'])
   ok(man.optional_host_permissions.includes(h), 'optional_host 含原版 ' + h);
 const war = man.web_accessible_resources[0].resources;
-for (const r of ['icons/icon32.png', 'icons/icon48.png', 'icons/icon128.png'])
-  ok(war.includes(r) && fs.existsSync(path.join(ROOT, r)), 'web_accessible 含 ' + r + '（原版 resources 三图标）');
+for (const r of ['icons/icon32.png', 'icons/icon48.png'])
+  ok(!war.includes(r) && fs.existsSync(path.join(ROOT, r)), 'web_accessible 不含仅作 manifest 图标的 ' + r + '（第十八轮 B 最小化，偏离原版三图标 WAR）');
+ok(war.includes('icons/icon128.png') && fs.existsSync(path.join(ROOT, 'icons/icon128.png')), 'web_accessible 含 icons/icon128.png（海报/二维码 getURL 引用）');
 ok(man.content_scripts[0].world === 'MAIN' && man.content_scripts[0].run_at === 'document_start',
   '首组 MAIN/document_start（原版 content_scripts[0]）');
 ok(man.content_scripts.every(cs => cs.all_frames === false), 'all_frames=false（原版缺省 false，显式等价）');

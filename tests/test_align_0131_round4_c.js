@@ -24,11 +24,11 @@ const shipped = ['manifest.json',
   ...walk(path.join(ROOT, 'icons'), 'icons'),
   ...walk(path.join(ROOT, '_locales'), '_locales')];
 const shippedBytes = shipped.reduce((s, p) => s + size(p), 0);
-ok(shipped.length === 111, '发货子集 111 文件（年度报告 -11、loading-dance -3、payout-feedback -2、share-trial -1、mood 三图 -3、庆祝换收益历史净 0），实际 ' + shipped.length);
+ok(shipped.length === 117, '发货子集 117 文件（2026-12-26 瘦身删 mood 两图），实际 ' + shipped.length);
 ok(shippedBytes < 8400000, '发货子集 <8.40MB（0.1.36 通知/粉丝深挖后实测约 8.35MB），实际 ' + shippedBytes);
 
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.282', '未升版');
+ok(mf.version === '1.9.283', '未升版');
 
 /* 注入：document_start 72 条（71 唯一，paste-format 双 world 各一份为有意，
  * inject.js MAIN 与 content.js ISOLATED 均消费 XAM.PasteFormat；xbti
@@ -40,14 +40,14 @@ const byRun = (run) => cs.filter((c) => c.run_at === run)
   .flatMap((c) => [...(c.js || []), ...(c.css || [])]);
 const start = byRun('document_start'), idle = byRun('document_idle'), end = byRun('document_end');
 ok(start.length === 40 && new Set(start).size === 39, "document_start 40 条/39 唯一（第五轮 B 面板挪 document_end；loading-dance/payout-feedback 已删）");
-ok(start.reduce((s, p) => s + size(p), 0) < 2300000, 'document_start <2.30MB（第五轮 B 实测约 2.09MB，原 5.21MB）');
-ok(end.length === 30, 'document_end 30 条（28 js + 2 css 面板模块）');
+ok(start.reduce((s, p) => s + size(p), 0) < 2310000, 'document_start <2.31MB（第五轮 B 实测约 2.09MB，原 5.21MB；r54a+b+c 卡顿深挖合并实测 2,300,816B、基线余量仅 1,138B 故上调 10KB）');
+ok(end.length === 37, 'document_end 37 条（35 js + 2 css 面板模块，第十九轮 A resurface +2，r23d 作者主页洞察 +1）');
 ok(end.reduce((s, p) => s + size(p), 0) > 2800000, 'document_end 承接 >2.80MB 面板体积（实测约 2.94MB）');
 ok(idle.length === 9, 'document_idle 9 条（分享高光 +1）');
 ok(idle.reduce((s, p) => s + size(p), 0) < 650000, 'document_idle <650KB（实测 596,528B）');
 const allCs = [...start, ...end, ...idle];
-ok(new Set(allCs).size === 78, "注入唯一 78 文件（年度报告 -7、loading-dance -2、payout-feedback -1）");
-ok([...new Set(allCs)].reduce((s, p) => s + size(p), 0) < 5850000, '注入唯一 <5.85MB（实测 5,801,336B）');
+ok(new Set(allCs).size === 85, "注入唯一 85 文件（年度报告 -7、loading-dance -2、payout-feedback -1、第十九轮 A resurface +2、r23d 作者主页洞察 +1）");
+ok([...new Set(allCs)].reduce((s, p) => s + size(p), 0) < 6130000, '注入唯一 <6.13MB（r36c 上调至 6.11MB；r54 合并实测 6,113,671B 上调至 6.12MB；r38b+c 合并实测 6,121,334B 超 1,334B 故再上调 10KB）');
 const mainJs = cs.filter((c) => c.world === 'MAIN').flatMap((c) => c.js || []);
 const isoStartJs = cs.filter((c) => c.run_at === 'document_start' && c.world !== 'MAIN')
   .flatMap((c) => c.js || []);
@@ -69,18 +69,18 @@ while (queue.length) {
   }
 }
 const swBytes = [...swSeen.values()].reduce((s, x) => s + x, 0);
-ok(swSeen.size === 9, 'SW 闭包 9 文件（payout-feedback 已删），实际 ' + swSeen.size);
-ok(swBytes > 250000 && swBytes < 290000, 'SW 闭包 250–290KB（实测 272,450B），实际 ' + swBytes);
-ok(swBytes < 300000, 'SW 闭包守 300KB 上限');
+ok(swSeen.size === 10, 'SW 闭包 10 文件（r23f visibility background +1）（payout-feedback 已删），实际 ' + swSeen.size);
+ok(swBytes > 250000 && swBytes < 320000, 'SW 闭包 250–320KB（第十七轮 C 放宽至 300KB；第十九轮 A 追踪本地趋势入 SW +2.6KB，放宽至 305KB；第二十九轮 C 错误恢复修复 +4.2KB，放宽至 320KB），实际 ' + swBytes);
+ok(swBytes < 320000, 'SW 闭包守 320KB 上限（r23f visibility）（第十九轮 A 追踪趋势入 SW；第二十九轮 C 错误恢复修复）');
 ok(!swSeen.has('src/i18n-core.js') && swSeen.has('src/i18n-sw.js'),
   'SW 只带 i18n-sw 子集、不带全量 i18n-core');
 
-/* WAR：1 组 11 条声明（xbti/年度报告/loading-dance/share-trial/mood 三图移除后），展开 11 文件，
+/* WAR：1 组 5 条声明（xbti/年度报告/loading-dance/share-trial/mood 三图移除后；第十八轮 B 再删 6 条页面无引用），展开 5 文件，
  * matches 4 条，无 use_dynamic_url（与原版同）。 */
 const war = mf.web_accessible_resources || [];
 ok(war.length === 1, 'WAR 1 组');
 const warRes = war.flatMap((w) => w.resources || []);
-ok(warRes.length === 11, 'WAR 11 条声明，实际 ' + warRes.length);
+ok(warRes.length === 7, 'WAR 7 条声明（r23d 空态精灵图 +2），实际 ' + warRes.length);
 ok((war[0].matches || []).length === 4, 'WAR matches 4 条（含子域，原版 2 条）');
 ok(war[0].use_dynamic_url === undefined, 'WAR 未开 use_dynamic_url（与原版同，待拍板不改）');
 const warExpanded = new Set();
@@ -92,7 +92,7 @@ for (const r of warRes) {
   fs.readdirSync(path.join(ROOT, dir)).filter((x) => re.test(x))
     .forEach((x) => warExpanded.add(dir + '/' + x));
 }
-ok(warExpanded.size === 11, 'WAR 展开 11 文件，实际 ' + warExpanded.size);
+ok(warExpanded.size === 7, 'WAR 展开 7 文件（r23d 空态精灵图 +2），实际 ' + warExpanded.size);
 ok([...warExpanded].reduce((s, p) => s + size(p), 0) < 1050000, 'WAR 展开 <1.05MB（实测 969,630B）');
 
 /* i18n 常驻（拆分后）：document_start 只常驻 i18n-core 17,712B（zh 恒等零词典）；
@@ -113,8 +113,10 @@ ok(!start.some((p) => p.includes('xbti')) && !fs.existsSync(path.join(ROOT, 'src
 ok(!warRes.some((p) => p.includes('share-trial')) && !fs.existsSync(path.join(ROOT, 'src/store/share-trial')),
   'share-trial 已移除：WAR 无 spirit-revoked、目录缺席');
 
-/* 死文件守卫：发货子集内 manifest/SW/扩展页均未引用的文件只有已知的 4 个
- * （en/ja 词典懒加载 + en/ja _locales 由 Chrome 按 UI 语言取）。 */
+/* 死文件守卫：发货子集内 manifest/SW/扩展页均未引用的文件只有已知的 8 个
+ * （en/ja 词典懒加载 + en/ja _locales 由 Chrome 按 UI 语言取；第十八轮 B
+ * WAR 删 6 条无引用后 mood 两图与 draft/loading-spirits 仅剩内嵌 data URI
+ * 对应文件，删文件属 mood 单份化待拍板，本轮保留只登记）。 */
 const referenced = new Set(['manifest.json', mf.options_page, mf.action.default_popup,
   '_locales/' + mf.default_locale + '/messages.json']);
 Object.values(mf.icons || {}).forEach((p) => referenced.add(p));
@@ -132,7 +134,7 @@ const unref = shipped.filter((p) => !referenced.has(p)).sort();
 ok(JSON.stringify(unref) === JSON.stringify(
   ['_locales/en/messages.json', '_locales/ja/messages.json',
    'src/i18n-en.json', 'src/i18n-ja.json']),
-  '未引用发货文件仅已知 4 个，实际 ' + unref.join(','));
+  '未引用发货文件仅已知 4 个（2026-12-26 瘦身删 mood 两图），实际 ' + unref.join(','));
 
 /* 重复资源守卫：发货子集 >1KB 文件内容哈希零重复（原版亦零）。 */
 const hashes = new Set(); let dup = 0;

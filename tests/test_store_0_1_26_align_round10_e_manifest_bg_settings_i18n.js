@@ -12,7 +12,7 @@ check('manifest 引用文件全存在且 content_scripts 无重复注入', () =>
   for (const w of man.web_accessible_resources) refs.push(...w.resources);
   refs.push(...Object.values(man.icons), man.background.service_worker, man.options_page, man.action.default_popup);
   for (const r of refs) assert.ok((r.includes('*') ? fs.readdirSync(path.join(R, path.dirname(r))).length > 0 : fs.existsSync(path.join(R, r))), '缺文件 ' + r);
-  assert.strictEqual(man.version, '1.9.282'); // 本轮不升版
+  assert.strictEqual(man.version, '1.9.283'); // 本轮不升版
   assert.ok(man.permissions.includes('alarms') && man.permissions.includes('storage')); // 原版 manifest permissions
   assert.ok(!JSON.stringify(man).includes('nativeMessaging')); // 原版 local-ai 专用，咱们无此通道不照搬
 });

@@ -4,8 +4,9 @@
  *   postMessage 通道，日志只有固定 stage 串；
  * - runtime 消息分发先过 isExtSender，两新后台各自 sender 校验；
  * - crafted 导入剥离 settings.proEmail/proActive/proPeriodEnd，新存储键
- *   （xam_post_tracking:/xam:card-tab:/xam_spirit_pause_v1:/xam_acct_copilot_v1）
- *   不在导入白名单、带了也进不来；
+ *   （xam_post_tracking:/xam:card-tab:/xam_spirit_pause_v1:）不在导入
+ *   白名单、带了也进不来；xam_acct_copilot_v1（模板默认偏好）第十五轮 C
+ *   起入备份白名单往返（模板 id 使用时校验，crafted 值不执行）；
  * - callXamProApi 路径形状闸 + 回包 4M 封顶 + 不带 Cookie/不跟重定向；
  * - i18n EN/JA 键集相等；新模块 L(zh,en) 占位符/数字一致（zh/en 逐字
  *   对照 0.1.30 官方包归一化 diff 为零漂移，2026-12-20 双跑实证）；
@@ -43,7 +44,13 @@ ok(!/xguru\.org/i.test(read('manifest.json')), 'manifest 无 xguru.org');
 // 适配层 loadBitmap 拉图；消息只经 runtime sendMessage→bgHandlers）
 for (const f of newFiles) {
   const body = read(f);
-  ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource/.test(body), '新模块无直连网络 ' + f);
+  // 第二十三轮 F 豁免：visibility/index 本地自查带登录态同源查 X 搜索建议/
+  // 最新搜索（同 bridge.js 口径，不接原版服务端），其余新模块仍零直连
+  if (f === 'src/store/visibility/index.js') {
+    ok((body.match(/\bfetch\s*\(/g) || []).length === 1 && body.includes("'https://x.com'+path"), 'visibility 本地自查仅同源 fetch ' + f);
+  } else {
+    ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource/.test(body), '新模块无直连网络 ' + f);
+  }
   ok(!/\.postMessage\s*\(|addEventListener\(\s*['"]message['"]/.test(body), '新模块无 postMessage 通道 ' + f);
   for (const m of body.matchAll(/console\.(\w+)\(([^)]*)\)/g)) {
     ok(m[1] === 'warn' && /'\[X Helper\] notification card: '\+stage/.test(m[2]),
@@ -94,9 +101,11 @@ const crafted = plan({}, {
 }, [], '2026-12-20', () => '');
 eq(crafted.xam_settings_v1, { lang: 'en' }, 'crafted settings pro 三字段剥离、其余保留');
 for (const k of ['xam_post_tracking:stone:abc', 'xam:card-tab:nonce', 'xam_spirit_pause_v1:stone',
-                 'xam_acct_copilot_v1', 'xam_license_v1', 'xam_bridge_v1']) {
+                 'xam_license_v1', 'xam_bridge_v1']) {
   ok(!(k in crafted), 'crafted 新键/凭据键不入导入 ' + k);
 }
+eq(crafted.xam_acct_copilot_v1, { stone: { templateDefaults: {} } },
+  '第十五轮 C copilot 模板默认随备份导入');
 
 // ---- callXamProApi：路径闸 / 回包封顶 / 请求形状 ----
 async function proApiTest() {

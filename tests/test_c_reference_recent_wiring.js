@@ -105,7 +105,7 @@ t('静态接线：三处调用传 opts、悬浮/说明条/采样/now 均已接',
   const wb = read('src/workbench.js');
   assert.ok(wb.includes("enrolled: verifiedOk && meta.status === 'enrolled'"), 'workbench opts');
   assert.ok(wb.includes('renderReferenceTip(false)') && wb.includes('renderReferenceTip(earned)') && wb.includes('renderEarnedTip()'), 'reference tips');
-  assert.ok(wb.includes('xwb-reference-note') && wb.includes('暂无发放记录，按每万次蓝 V 曝光'), 'reference note');
+  assert.ok(wb.includes('xwb-reference-note') && wb.includes('暂无发放记录，暂按行业参考单价每千次蓝V曝光'), 'reference note');
   assert.ok((wb.match(/C\.recordViewSample\(/g) || []).length >= 2, 'ingest sampling');
   assert.ok(wb.includes('buildTrendPrompt(items, trendRunLang, keywords, Date.now())'), 'trend now');
   assert.ok(read('src/options.js').includes("ee.method==='reference'"), 'options reference');

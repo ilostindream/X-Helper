@@ -144,7 +144,7 @@ ok('海报最近使用置顶 + 1080×1350 + 填入发帖框', () => {
   assert.ok(src.includes('W = 1080') && src.includes('H = 1350'));
   assert.ok(src.includes('fillComposer') && src.includes('ClipboardEvent'));
   assert.ok(src.includes('QrCore'));
-  assert.ok(fs.existsSync(path.join(root, 'icons/mood-shock.png')), '年报 mood PNG 随仓（原版 icons/mood-*.png，0.1.29 对齐）');
+  assert.ok(!fs.existsSync(path.join(root, 'icons/mood-shock.png')), 'mood 原图已删（2026-12-26 瘦身，只留内嵌 data URI）');
 });
 
 /* ---- 聚光灯 / 庆祝第二步 ---- */
@@ -156,14 +156,14 @@ ok('聚光灯步骤判定照原版', () => {
   assert.strictEqual(OC.spotlightStep({ dismissed: true, pathname: '/home' }), null);
   assert.strictEqual(OC.spotlightStep({ pathname: '/i/account_analytics' }), 'step1');
 });
-ok('persona chips 开关 + 2000 字截断', () => {
+ok('persona chips 开关 + 2500 字截断（第三十五轮 C 与输入框同口径）', () => {
   assert.strictEqual(OC.PERSONA_CHIPS.length, 4);
   let d = OC.togglePersonaChip('', '口语短句，少用破折号');
   d = OC.togglePersonaChip(d, '干货清单，结论先行');
   assert.ok(d.includes('口语短句') && d.includes('干货清单'));
   d = OC.togglePersonaChip(d, '口语短句，少用破折号');
   assert.ok(!d.includes('口语短句') && d.includes('干货清单'));
-  assert.strictEqual(OC.togglePersonaChip('x'.repeat(3000), 'y').length, 2000);
+  assert.strictEqual(OC.togglePersonaChip('x'.repeat(3000), 'y').length, 2500);
   assert.strictEqual(OC.CELEBRATE_TRUST.length, 3);
 });
 

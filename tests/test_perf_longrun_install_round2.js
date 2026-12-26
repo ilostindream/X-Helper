@@ -30,7 +30,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       onAlarm: { addListener() {} },
     },
     storage: { local: { get: async () => ({}), set: async () => {} } },
-    runtime: { getManifest: () => ({ version: '1.9.282' }), onStartup: { addListener() {} }, onInstalled: { addListener() {} } },
+    runtime: { getManifest: () => ({ version: '1.9.283' }), onStartup: { addListener() {} }, onInstalled: { addListener() {} } },
   };
   for (let wake = 0; wake < 5; wake++) uc.install(api);
   ok(creates === 1, 'SW 唤醒 5 次 alarm 只创建 1 次，实际 ' + creates);
@@ -136,7 +136,7 @@ function loadSettings() {
   ok(missing.length === 0, 'manifest 引用零缺失（' + refs.size + ' 项）' + (missing.length ? ' 缺 ' + missing.join(',') : ''));
   ok(JSON.stringify(mf.permissions) === JSON.stringify(['storage', 'unlimitedStorage', 'alarms']),
     '权限最小集不变：' + mf.permissions.join(','));
-  ok(mf.version === '1.9.282' && read('README.md').includes('v1.9.282'), '版本冻结 1.9.282 与 README 一致（不升版）');
+  ok(mf.version === '1.9.283' && read('README.md').includes('v1.9.283'), '版本冻结 1.9.283 与 README 一致（不升版）');
   ok(!JSON.stringify(mf).includes('xbti') && !JSON.stringify(mf).includes('annual-report'), 'manifest 无 XBTI/年度报告残留引用');
 }
 

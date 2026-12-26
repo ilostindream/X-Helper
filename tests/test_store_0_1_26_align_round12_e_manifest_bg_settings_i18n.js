@@ -7,7 +7,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 
 check('manifest 不升版、无媒体备份权限残留、xhelper 双声明与文档口径一致', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.282');
+  assert.strictEqual(man.version, '1.9.283');
   assert.ok(!man.permissions.includes('downloads'));
   assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup/i));
   // xhelper：host（版本检查/桥接）+ optional（设置页统一申请流程）双声明为既定

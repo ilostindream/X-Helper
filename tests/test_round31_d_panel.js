@@ -33,8 +33,8 @@ has(wb, "L3('暂停全部提醒', 'Pause all alerts'", '0.1.30 mute menu 改版�
 ok(!wb.includes("t('之后仍可从热点或推文旁打开')"), '热帖旧副文案已清（设置页同义句不在此列）');
 
 // --- 热帖展开阈值/标签（view.js:4075-4079）---
-has(wb, "[...String(body || '')].length > (mediaInner ? 60 : 155)", '展开字符阈值纯文155/媒体60');
-has(wb, "split('\\n').length > (mediaInner ? 3 : 6)", '展开行数阈值纯文6/媒体3');
+has(wb, "[...String(body || '')].length > (pureText ? 155 : 60)", '展开字符阈值纯文155/媒体60');
+has(wb, "split('\\n').length > (pureText ? 6 : 3)", '展开行数阈值纯文6/媒体3');
 has(wb, "L3('展开', 'More', '展開')", '展开 More');
 has(wb, "L3('收起', 'Less', '折りたたむ')", '收起 Less');
 ok(!wb.includes("String(body || '').length > 90"), '旧 90 字阈值已清');

@@ -77,7 +77,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 /* ---- 静态锁：单例/备忘/短路/批量挂载/content-visibility 不回退 ---- */
 {
   const wc = read('src/workbench-core.js');
-  ok((wc.match(/new Intl\.Segmenter/g) || []).length === 2, 'workbench-core Segmenter 构造只剩单例两处');
+  ok((wc.match(/new Intl\.Segmenter/g) || []).length === 3, 'workbench-core Segmenter 构造只剩单例三处（字素/zh 分词/ja 分词，第三十一轮 A 日文分词）');
   ok(wc.includes('const tokenMemo = new Map();') && wc.includes('tokenMemo.size >= 1024'), 'tokenizeWords 备忘有界 1024');
   ok(wc.includes('function capGraphemes(s, cap)') && wc.includes('if (str.length <= cap) return str;'), 'capGraphemes 长度短路');
   ok(!wc.includes('graphemes(raw).slice(0, cap)'), 'cleanLibText 不再逐条全量分词封顶');

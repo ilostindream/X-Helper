@@ -72,7 +72,7 @@ ok('B21 trend7 本周完整才对比', () => {
   assert.ok(read('src/earnings-core.js').includes('cur.covered === 7 && prev.covered === 7'));
 });
 ok('B13 benchmarks 译文保留+600 截断', () => {
-  assert.ok(read('src/benchmarks-core.js').includes("translatedText: String((hasNewTrans ? t.translatedText : (prev && prev.translatedText)) || '').slice(0, 600)")); // 第十三轮 B 区 hasNewTrans 门控
+  assert.ok(read('src/benchmarks-core.js').includes("translatedText: clipChars(String((hasNewTrans ? t.translatedText : (prev && prev.translatedText)) || ''), 600)")); // 第十三轮 B 区 hasNewTrans 门控
 });
 ok('B30 Grok 空成功 invalid_response、有增量生成中断', () => {
   const ab = read('src/ai-brain-core.js');

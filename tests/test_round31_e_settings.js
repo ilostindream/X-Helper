@@ -68,7 +68,7 @@ ok(read('src/reply-review-core.js').includes('REPLY_DELAY_MIN_MS = 2500') &&
 
 // manifest/_locales：不升版、三语键一致、EN 描述补同步可关闭且 ≤132
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.282', '不升版');
+ok(man.version === '1.9.283', '不升版');
 const locales = {};
 for (const l of ['zh_CN', 'en', 'ja']) locales[l] = JSON.parse(read('_locales/' + l + '/messages.json'));
 ok(['en', 'ja'].every(l => Object.keys(locales[l]).sort().join() === Object.keys(locales.zh_CN).sort().join()),

@@ -143,10 +143,7 @@ t('回退整理 文章注释内联填入（删对话框叠加层）', () => {
     'findCaptionEntryBelow', '回退125基线+原生代码块+内联注释', 'fillInlineCaption']) {
     assert.ok(art.includes(k), k);
   }
-  const i18n = require('./helpers/i18n.js').virtualSource();
-  for (const k of ['已唤出「添加说明」入口，点击打开注释框', '⚠ 没找到图片注释框，编辑器内可编辑元素清单：', '已打开「编辑字幕」对话框，填入注释…', '⚠ 编辑字幕已填入但没找到「保存」按钮，不降级重复粘贴：']) {
-    assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);
-  }
+  // 2026-12-26 瘦身：注释框旧提示文案已不在源码，孤儿词条已删，不再断言三语键
 });
 console.log(`\n0.1.24 第一批：${pass} 通过，${fail} 失败`);
 process.exit(fail ? 1 : 0);

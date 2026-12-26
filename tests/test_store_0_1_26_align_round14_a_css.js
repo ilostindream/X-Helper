@@ -22,9 +22,9 @@ ok('workbench：深色 topicrow/hitgo hover 对齐 ins-topic-btn/ins-topic-go', 
   has(wb, 'html[data-xam-theme="dark"] .xwb-topicrow:hover .xwb-hitgo');
 });
 
-ok('workbench：深色 probadge/foot-rate/chip-xs hover 对齐原版', () => {
+ok('workbench：深色 probadge/chip-xs hover 对齐原版（r24e foot-rate 深色特殊式已按 0.1.45 删除）', () => {
   has(wb, 'html[data-xam-theme="dark"] .xwb-card .xwb-probadge:hover,html[data-xam-theme="dark"] .xwb-probadge:hover{background:rgba(245,179,1,.24)}');
-  has(wb, 'html[data-xam-theme="dark"] .xwb-foot-chip.xwb-foot-rate:hover{background:rgba(29,155,240,.18);box-shadow:inset 0 0 0 1px rgba(29,155,240,.45)}');
+  assert.ok(!wb.includes('.xwb-foot-rate:hover'), 'r24e 好评 hover 与其它 chip 同式');
   has(wb, 'html[data-xam-theme="dark"] .xwb-chip-xs:hover,html[data-xam-theme="dark"] .xwb-pick .xwb-chip-xs:hover{border-color:var(--blue);color:var(--blue)}');
   has(wb, 'html[data-xam-theme="dark"] .xwb-chip-xs.pri:hover');
 });
