@@ -140,4 +140,4 @@
 
 本项目以 **AGPL-3.0-only** 发布，协议全文见根目录 `LICENSE`。
 
-本扩展基于开源扩展 **XGuru（蓝V大神）**（https://github.com/mileson/xguru，作者 mileson / 超级峰，AGPL-3.0-only）二次开发：多项功能实现、AI 小推形象与动效、风格模板图标、铃铛图标等移植或对齐自 XGuru，在此致谢，移植部分保留原版权与协议声明。「X助手」名称、图标与 xhelper.yoxp.com 域名为 @lostindream 的品牌标识，不随 AGPL 协议授权；二次分发请更换品牌名称与图标，避免混淆来源。
+本扩展基于开源扩展 **XGuru（蓝V大神）**（[mileson/xguru](https://github.com/mileson/xguru)，作者 mileson / 超级峰，AGPL-3.0-only）二次开发：多项功能实现、AI 小推形象与动效、风格模板图标、铃铛图标等移植或对齐自 XGuru，在此致谢，移植部分保留原版权与协议声明。「X助手」名称、图标与 xhelper.yoxp.com 域名为 @lostindream 的品牌标识，不随 AGPL 协议授权；二次分发请更换品牌名称与图标，避免混淆来源。
