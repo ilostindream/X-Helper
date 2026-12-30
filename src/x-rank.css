@@ -1,0 +1,343 @@
+/* X助手 · X 榜单右栏组件样式
+ * 挂在 Shadow DOM 内，类名统一 xrk- 前缀；只跟随 X 的明暗主题，不改动 X 自身样式。
+ */
+:host {
+  --xrk-bg: #ffffff;
+  --xrk-bg-soft: #f7f9f9;
+  --xrk-bg-hover: #eff3f4;
+  --xrk-text: #0f1419;
+  --xrk-muted: #536471;
+  --xrk-faint: #8b98a5;
+  --xrk-line: #eff3f4;
+  --xrk-accent: #1d9bf0;
+  --xrk-accent-soft: rgba(29, 155, 240, .12);
+  --xrk-top: #f4212e;
+  --xrk-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--xrk-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+:host([data-theme="dark"]) {
+  --xrk-bg: #000000;
+  --xrk-bg-soft: #16181c;
+  --xrk-bg-hover: #1d1f23;
+  --xrk-text: #e7e9ea;
+  --xrk-muted: #71767b;
+  --xrk-faint: #5c636b;
+  --xrk-line: #2f3336;
+  --xrk-accent: #1d9bf0;
+  --xrk-accent-soft: rgba(29, 155, 240, .18);
+  --xrk-shadow: none;
+}
+
+* { box-sizing: border-box; }
+
+.xrk-card {
+  background: var(--xrk-bg);
+  border: 1px solid var(--xrk-line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--xrk-shadow); 
+}
+
+.xrk-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px 8px;
+}
+.xrk-hd-main { min-width: 0; flex: 1; }
+.xrk-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.xrk-title-ico { font-size: 14px; }
+.xrk-status {
+  font-size: 11px;
+  color: var(--xrk-faint);
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.xrk-stale { color: #f7931a; }
+.xrk-tools { display: flex; gap: 2px; flex: 0 0 auto; }
+.xrk-btn {
+  border: 0;
+  background: transparent;
+  color: var(--xrk-muted);
+  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: inherit;
+}
+.xrk-btn { transition: background .14s ease, color .14s ease, transform .12s ease; } /* 原版 styles.js .pill-f 动效 + .tools .icon-btn transform .12s */
+.xrk-btn:hover { background: var(--xrk-bg-soft); color: var(--xrk-text); }
+.xrk-btn:active { transform: scale(.93); } /* 原版 styles.js .tools .icon-btn:active */
+.xrk-btn:disabled { opacity: .45; cursor: default; }
+.xrk-btn.is-on { color: var(--xrk-accent); background: var(--xrk-accent-soft); }
+
+.xrk-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 6px 8px;
+  border-bottom: 1px solid var(--xrk-line);
+}
+.xrk-tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--xrk-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 1px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+/* 四个页签的 emoji 图标：与 🌍 同款风格，独立控制字号避免挤压文字 */
+.xrk-tab-ic {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+.xrk-tab { transition: background .14s ease, color .14s ease; } /* 原版 styles.js .pill-f 动效 */
+.xrk-tab:hover { background: var(--xrk-bg-soft); color: var(--xrk-text); } /* 原版 styles.js .seg:hover:not(.on) */
+.xrk-tab.is-active { color: var(--xrk-accent); background: var(--xrk-accent-soft); }
+
+.xrk-filters { padding: 8px 10px; border-bottom: 1px solid var(--xrk-line); }
+.xrk-frow { display: flex; align-items: center; gap: 5px; margin: 3px 0; flex-wrap: wrap; }
+.xrk-flabel { font-size: 11px; color: var(--xrk-faint); min-width: 30px; }
+.xrk-chip {
+  border: 1px solid var(--xrk-line);
+  background: transparent;
+  color: var(--xrk-muted);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.3;
+}
+.xrk-chip { transition: background .14s ease, color .14s ease, border-color .14s ease; } /* 原版 styles.js .pill-f 动效 */
+.xrk-chip:hover { background: var(--xrk-bg-soft); color: var(--xrk-text); } /* 原版 styles.js .pill-f:hover:not(.on) */
+.xrk-chip.is-active {
+  border-color: var(--xrk-accent);
+  color: var(--xrk-accent);
+  background: var(--xrk-accent-soft);
+  font-weight: 700;
+}
+
+.xrk-list {
+  max-height: 430px;
+  min-height: 80px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--xrk-line) transparent;
+}
+.xrk-list::-webkit-scrollbar { width: 10px; height: 10px; } /* 原版 scrollbarStyles */
+.xrk-list::-webkit-scrollbar-track, .xrk-list::-webkit-scrollbar-corner { background: transparent; }
+.xrk-list::-webkit-scrollbar-thumb { background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+.xrk-list.xp-scrolling::-webkit-scrollbar-thumb { background-color: rgba(83,100,113,.26); }
+.xrk-list::-webkit-scrollbar-thumb:hover { background-color: rgba(83,100,113,.44); }
+.xrk-list::-webkit-scrollbar-thumb:active { background-color: rgba(83,100,113,.56); }
+:host([data-theme="dark"]) .xrk-list.xp-scrolling::-webkit-scrollbar-thumb { background-color: rgba(231,233,234,.22); }
+:host([data-theme="dark"]) .xrk-list::-webkit-scrollbar-thumb:hover { background-color: rgba(231,233,234,.38); }
+:host([data-theme="dark"]) .xrk-list::-webkit-scrollbar-thumb:active { background-color: rgba(231,233,234,.52); } /* 原版 scrollbarStyles 明暗值 */
+
+.xrk-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--xrk-line);
+  cursor: pointer;
+  transition: background .12s ease; /* 原版 styles.js .cp-row */
+}
+.xrk-row:last-child { border-bottom: 0; }
+.xrk-row:hover { background: var(--xrk-bg-soft); }
+.xrk-rank {
+  flex: 0 0 20px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--xrk-faint);
+  padding-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.xrk-rank.is-top { color: var(--xrk-top); }
+.xrk-main { flex: 1; min-width: 0; }
+.xrk-topic-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--xrk-text);
+  word-break: break-word;
+  display: block;
+}
+.xrk-row:hover .xrk-topic-title { color: var(--xrk-accent); }
+.xrk-meta {
+  font-size: 11px;
+  color: var(--xrk-faint);
+  margin-top: 2px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xrk-expand {
+  flex: 0 0 auto;
+  border: 1px solid var(--xrk-line);
+  background: transparent;
+  color: var(--xrk-muted);
+  border-radius: 6px;
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+.xrk-expand:hover { color: var(--xrk-accent); border-color: var(--xrk-accent); }
+
+.xrk-details { padding: 0 12px 10px 40px; }
+.xrk-tags { font-size: 11px; color: var(--xrk-accent); margin-bottom: 6px; word-break: break-word; }
+.xrk-sample {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--xrk-bg-soft);
+  margin-top: 5px;
+  cursor: pointer;
+}
+.xrk-sample { transition: background .12s ease; } /* 原版 styles.js .cp-row 动效 */
+.xrk-sample:hover { background: var(--xrk-bg-hover); }
+.xrk-sample-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.38; /* 原版 styles.js .cp-row-txt */
+  color: var(--xrk-text);
+  word-break: break-word;
+}
+.xrk-sample-meta { display: block; font-size: 10.5px; color: var(--xrk-faint); margin-top: 3px; }
+
+.xrk-post-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.38; font-weight: 500; /* 原版 styles.js .cp-row-txt */
+  color: var(--xrk-text);
+  word-break: break-word;
+}
+.xrk-post-author { display: block; font-size: 11px; color: var(--xrk-faint); margin-top: 3px; }
+/* v1.9.53：海外推文的中文机翻，弱于原文但保持可读 */
+.xrk-global-zh {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--xrk-muted);
+  word-break: break-word;
+}
+.xrk-stat { flex: 0 0 auto; text-align: right; min-width: 52px; padding-top: 1px; }
+.xrk-stat b { display: block; font-size: 13px; color: var(--xrk-accent); font-variant-numeric: tabular-nums; }
+.xrk-stat small { display: block; font-size: 10px; color: var(--xrk-faint); }
+
+.xrk-msg { padding: 24px 14px; text-align: center; color: var(--xrk-muted); font-size: 12.5px; }
+.xrk-msg.is-error { color: #f4212e; }
+.xrk-msg p { margin: 0 0 8px; }
+.xrk-retry {
+  border: 1px solid var(--xrk-line);
+  background: var(--xrk-bg-soft);
+  color: var(--xrk-text);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.xrk-retry:hover { border-color: var(--xrk-accent); color: var(--xrk-accent); }
+
+.xrk-ft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--xrk-line);
+  font-size: 10.5px;
+  color: var(--xrk-faint);
+}
+.xrk-ft span { cursor: pointer; }
+.xrk-ft span:hover { color: var(--xrk-accent); }
+.xrk-src {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 62%;
+}
+
+.xrk-collapsed { padding: 10px 12px; }
+.xrk-collapsed .xrk-btn { width: auto; padding: 0 12px; font-size: 12px; gap: 5px; }
+
+/* 键盘焦点/按下态照原版 styles.js .panel-actions button:focus-visible/:active */
+.xrk-btn:focus-visible,.xrk-tab:focus-visible,.xrk-chip:focus-visible,.xrk-expand:focus-visible,.xrk-retry:focus-visible{outline:2px solid var(--xrk-accent);outline-offset:-2px}
+.xrk-btn:active:not(:disabled),.xrk-tab:active,.xrk-chip:active,.xrk-retry:active{background:var(--xrk-bg-hover)}
+.xrk-row:active{background:var(--xrk-bg-hover)}
+
+/* 第十八轮 A 区：reduced-motion 此前全无，停 btn/tab/chip/row/sample 过渡（原版 styles.js .pill-f 动效口径） */
+@media (prefers-reduced-motion:reduce){.xrk-btn,.xrk-tab,.xrk-chip,.xrk-row,.xrk-sample,.xrk-list::-webkit-scrollbar-thumb{transition:none}}
+
+/* ===== 第二十五轮 A 区 CSS 数值/动效遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:2310-2312 .pill-f transition background/color .14s ease：
+   咱们 .xrk-expand/.xrk-retry hover 变色此前无过渡、.xrk-ft span hover 同；
+   .xrk-expand 此前无 :active（同文件其余钮照 styles.js:200
+   .panel-actions button:active background var(--line)，此处 --xrk-bg-hover） */
+.xrk-expand,.xrk-retry{transition:background .14s ease,color .14s ease,border-color .14s ease}
+.xrk-ft span{transition:color .14s ease}
+.xrk-expand:active{background:var(--xrk-bg-hover)}
+@media (prefers-reduced-motion:reduce){.xrk-expand,.xrk-retry,.xrk-ft span{transition:none}}
+
+/* ===== 第二十八轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:199 .panel-actions button:focus-visible
+   outline 2px solid var(--blue)/outline-offset -2px：
+   咱们 .xrk-row/.xrk-sample/.xrk-ft span 皆 tabindex=0 可聚焦，此前无焦点环 */
+.xrk-row:focus-visible,.xrk-sample:focus-visible,.xrk-ft span:focus-visible{outline:2px solid var(--xrk-accent);outline-offset:-2px}
+
+/* 第十六轮 A：超长无空格串（长 URL/哈希/无空格英文）不撑版——
+   overflow-wrap:anywhere 在根上继承全子树且压 min-content；
+   用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
+   RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
+:host{overflow-wrap:anywhere}
