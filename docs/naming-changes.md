@@ -1,0 +1,1022 @@
+# 详细改动列表（删减路线：命名规范 + 版本降 0.0.1 + 分享/海报/P0/微博整删）
+
+基底：旧版 1.9.284 完整复制为 X-Helper-legacy，首 commit d4b9800；版本号降 0.0.1。改名对照由 git rename 检测生成（646 项；其余文件为内容改动/删除，见下）。
+
+## 一、文件/目录改名（非测试 11 项）
+
+- `STORE.md` → `LISTING.md`
+- `docs/XGURU-STUDY.md` → `docs/upstream-study.md`
+- `mobile-ai/STORE.md` → `mobile-ai/LISTING.md`
+- `store-assets/PERMISSION-JUSTIFICATIONS.md` → `listing-assets/PERMISSION-JUSTIFICATIONS.md`
+- `store-assets/SUBMISSION-CHECKLIST.md` → `listing-assets/SUBMISSION-CHECKLIST.md`
+- `store-assets/edge-logo-300x300.png` → `listing-assets/edge-logo-300x300.png`
+- `store-assets/promo-workbench-1280x800.png` → `listing-assets/promo-workbench-1280x800.png`
+- `tools/gen_readme_sections.js` → `tools/generate-readme-sections.js`
+- `tools/make_icons_from_photo.py` → `tools/make-icons-from-photo.py`
+- `tools/make_social_preview.py` → `tools/make-social-preview.py`
+- `tools/sync-load-dir.js` → `tools/sync-load-directory.js`
+
+## 二、test 命名改动（635 项，模块+行为命名，*.test.js）
+
+- `mobile-ai/tests/smoke_runtime.js` → `mobile-ai/tests/runtime-smoke.test.js`
+- `mobile-ai/tests/test_mobile_ai.js` → `mobile-ai/tests/mobile-ai.test.js`
+- `tests/run_all.js` → `tests/run-all.js`
+- `tests/smoke_desktop.js` → `tests/desktop-smoke.test.js`
+- `tests/test_about_qid_rotation.js` → `tests/about-qid-rotation.test.js`
+- `tests/test_acct_tip_following.js` → `tests/acct-tip-following.test.js`
+- `tests/test_align_0129_round10.js` → `tests/content-inject-archive-collect-regression.test.js`
+- `tests/test_align_0129_round4.js` → `tests/workbench-ai-sprite-core-ai-sprite-front-regression.test.js`
+- `tests/test_align_0129_round8.js` → `tests/settings-popup-workbench-regression.test.js`
+- `tests/test_align_0129_round9a.js` → `tests/options-background-workbench-regression.test.js`
+- `tests/test_align_0129_round9b.js` → `tests/content-inject-author-insights-regression.test.js`
+- `tests/test_align_0129_round9c.js` → `tests/popup-options-settings-regression.test.js`
+- `tests/test_align_0130_en_render.js` → `tests/en-render.test.js`
+- `tests/test_align_0130_round10_perf.js` → `tests/perf.test.js`
+- `tests/test_align_0130_round11a.js` → `tests/background-sw-core-settings-regression.test.js`
+- `tests/test_align_0130_round11b.js` → `tests/settings-content-workbench-regression.test.js`
+- `tests/test_align_0130_round12a.js` → `tests/i18n-core-i18n-en-i18n-ja-regression.test.js`
+- `tests/test_align_0130_round12b.js` → `tests/background-i18n-sw-i18n-en-regression.test.js`
+- `tests/test_align_0130_round13a.js` → `tests/ai-brain-core-background-i18n-sw-regression.test.js`
+- `tests/test_align_0130_round13b.js` → `tests/i18n-core-background-i18n-en-regression.test.js`
+- `tests/test_align_0130_round2_a.js` → `tests/extension-regression.test.js`
+- `tests/test_align_0130_round2_c.js` → `tests/index-module-adapter-background-regression.test.js`
+- `tests/test_align_0130_round3.js` → `tests/content-workbench-background-regression.test.js`
+- `tests/test_align_0130_round4.js` → `tests/content-notice-module-adapter-regression.test.js`
+- `tests/test_align_0130_round5.js` → `tests/options-background-benchmarks-ui-regression.test.js`
+- `tests/test_align_0130_round6_keyboard_redirect.js` → `tests/keyboard-redirect.test.js`
+- `tests/test_align_0130_round6_nonce_echo.js` → `tests/nonce-echo.test.js`
+- `tests/test_align_0130_round7_leaks.js` → `tests/leaks.test.js`
+- `tests/test_align_0130_round7b.js` → `tests/text-core-reply-review-core-earnings-ui-regression.test.js`
+- `tests/test_align_0131_a.js` → `tests/background-module-adapter-benchmarks-ui-regression.test.js`
+- `tests/test_align_0131_b.js` → `tests/i18n-en-i18n-ja-module-adapter-regression.test.js`
+- `tests/test_align_0131_round2_a.js` → `tests/inject-content-workbench-regression.test.js`
+- `tests/test_align_0131_round2_b.js` → `tests/tz-inject-workbench-regression.test.js`
+- `tests/test_align_0131_round2_c.js` → `tests/usage-worker-format-regression.test.js`
+- `tests/test_align_0131_round3.js` → `tests/inject-workbench-exposure-core-regression.test.js`
+- `tests/test_align_0131_round4_a.js` → `tests/settings-earnings-tz-workbench-core-regression.test.js`
+- `tests/test_align_0131_round4_b.js` → `tests/monetization-config-regression.test.js`
+- `tests/test_align_0131_round4_c.js` → `tests/paste-format-i18n-core-i18n-sw-regression.test.js`
+- `tests/test_align_0131_round5_b.js` → `tests/panel-workbench-regression.test.js`
+- `tests/test_align_0131_round5_c.js` → `tests/workbench-panel-regression.test.js`
+- `tests/test_align_0136_incidental_b.js` → `tests/incidental-b.test.js`
+- `tests/test_align_0138_quote.js` → `tests/quote.test.js`
+- `tests/test_align_0138_round10_b.js` → `tests/workbench-options-popup-regression.test.js`
+- `tests/test_align_0140_assessment.js` → `tests/assessment.test.js`
+- `tests/test_align_0142_round16.js` → `tests/reply-review-core-regression.test.js`
+- `tests/test_align_0142_round17a.js` → `tests/reply-review-core-regression-reply-review-core.test.js`
+- `tests/test_align_0146_round27a.js` → `tests/earnings-dashboard-core-workbench-options-regression.test.js`
+- `tests/test_article_image_caption.js` → `tests/article-image-caption.test.js`
+- `tests/test_article_import_code_block.js` → `tests/article-import-code-block.test.js`
+- `tests/test_article_import_panel_collapse.js` → `tests/article-import-panel-collapse.test.js`
+- `tests/test_article_import_rev9_completeness.js` → `tests/article-import-rev9-completeness.test.js`
+- `tests/test_articles_route_freeze.js` → `tests/articles-route-freeze.test.js`
+- `tests/test_audit_align_round.js` → `tests/audit-coverage.test.js`
+- `tests/test_audit_c_engine_pro_share.js` → `tests/audit-c-engine-pro-share.test.js`
+- `tests/test_audit_e_entry_align.js` → `tests/audit-e-entry.test.js`
+- `tests/test_audit_earnings_hot_bench_align.js` → `tests/audit-earnings-hot-bench.test.js`
+- `tests/test_audit_fix_writing_patrol.js` → `tests/audit-fix-writing-patrol.test.js`
+- `tests/test_audit_round2.js` → `tests/audit.test.js`
+- `tests/test_audit_round4.js` → `tests/audit-settings.test.js`
+- `tests/test_audit_round5_b_startup.js` → `tests/audit-b-startup.test.js`
+- `tests/test_audit_round5_c_error_recovery.js` → `tests/audit-c-error-recovery.test.js`
+- `tests/test_bench_fetch_chain.js` → `tests/bench-fetch-chain.test.js`
+- `tests/test_bench_hot_composer_b.js` → `tests/bench-hot-composer-b.test.js`
+- `tests/test_bm_drawer_align.js` → `tests/bm-drawer.test.js`
+- `tests/test_broom_flight_align.js` → `tests/broom-flight.test.js`
+- `tests/test_c_reference_recent_wiring.js` → `tests/reference-recent-wiring.test.js`
+- `tests/test_cache_poison_round14c.js` → `tests/cache-poison.test.js`
+- `tests/test_cbatch_core.js` → `tests/workbench-core-regression.test.js`
+- `tests/test_cbatch_studio_share.js` → `tests/studio-share.test.js`
+- `tests/test_clipboard_drag_round16c.js` → `tests/clipboard-drag.test.js`
+- `tests/test_composer_icons_row.js` → `tests/composer-icons-row.test.js`
+- `tests/test_copilot_blue_quote_align.js` → `tests/copilot-blue-quote.test.js`
+- `tests/test_creator_card_removed.js` → `tests/creator-card-removed.test.js`
+- `tests/test_delta_arrow_colors.js` → `tests/delta-arrow-colors.test.js`
+- `tests/test_doc_version_consistency.js` → `tests/doc-version-consistency.test.js`
+- `tests/test_e2e_core_chains.js` → `tests/e2e-core-chains.test.js`
+- `tests/test_e_since_payout_align.js` → `tests/since-payout.test.js`
+- `tests/test_earnings_eye_toggle.js` → `tests/earnings-eye-toggle.test.js`
+- `tests/test_expo_card_align.js` → `tests/expo-card.test.js`
+- `tests/test_export_integrity_round15c.js` → `tests/export-integrity.test.js`
+- `tests/test_firstrun_banner_hidden.js` → `tests/firstrun-banner-hidden.test.js`
+- `tests/test_followers_head_trend_merge.js` → `tests/followers-head-trend-merge.test.js`
+- `tests/test_formula_stats_line.js` → `tests/formula-stats-line.test.js`
+- `tests/test_gallery_lightbox_patrol_high.js` → `tests/gallery-lightbox-patrol-high.test.js`
+- `tests/test_hero_mood_system.js` → `tests/hero-mood-system.test.js`
+- `tests/test_hit_list_align.js` → `tests/hit-list.test.js`
+- `tests/test_hot_high_match.js` → `tests/hot-high-match.test.js`
+- `tests/test_hot_peek_align.js` → `tests/hot-peek.test.js`
+- `tests/test_hot_radar_visible_fallback.js` → `tests/hot-radar-visible-fallback.test.js`
+- `tests/test_hot_row_btn_align.js` → `tests/hot-row-btn.test.js`
+- `tests/test_hot_term_quality.js` → `tests/hot-term-quality.test.js`
+- `tests/test_hot_velocity_pool.js` → `tests/hot-velocity-pool.test.js`
+- `tests/test_i18n_coverage_audit.js` → `tests/i18n-coverage-audit.test.js`
+- `tests/test_i18n_orphan_report.js` → `tests/i18n-orphan-report.test.js`
+- `tests/test_inline_reply_align.js` → `tests/inline-reply.test.js`
+- `tests/test_l8_seg2_parse_core.js` → `tests/seg2-parse-core.test.js`
+- `tests/test_l8_seg2_state_authority.js` → `tests/seg2-state-authority.test.js`
+- `tests/test_l8_seg3_c_neutralize_registry.js` → `tests/seg3-c-neutralize-registry.test.js`
+- `tests/test_l8_seg3_patrol.js` → `tests/seg3-patrol.test.js`
+- `tests/test_l8_seg3_presets.js` → `tests/seg3-presets.test.js`
+- `tests/test_layout_tip_src_hidden.js` → `tests/layout-tip-src-hidden.test.js`
+- `tests/test_like_all_cupid_align.js` → `tests/like-all-cupid.test.js`
+- `tests/test_media_round16b.js` → `tests/media.test.js`
+- `tests/test_mini_grip_hover.js` → `tests/mini-grip-hover.test.js`
+- `tests/test_monetization_config.js` → `tests/monetization-config.test.js`
+- `tests/test_net_round17b.js` → `tests/net.test.js`
+- `tests/test_notif_reply_scroll_overlap.js` → `tests/notif-reply-scroll-overlap.test.js`
+- `tests/test_numparse_round14b.js` → `tests/numparse.test.js`
+- `tests/test_options_esc_scope.js` → `tests/options-esc-scope.test.js`
+- `tests/test_options_group_nesting.js` → `tests/options-group-nesting.test.js`
+- `tests/test_panel_a11y_round13c.js` → `tests/panel-a11y.test.js`
+- `tests/test_panel_consistency_r11c.js` → `tests/panel-consistency.test.js`
+- `tests/test_panel_data_round13b.js` → `tests/panel-data.test.js`
+- `tests/test_panel_grip_hover.js` → `tests/panel-grip-hover.test.js`
+- `tests/test_panel_merge.js` → `tests/panel-merge.test.js`
+- `tests/test_panel_route_account_round13d.js` → `tests/panel-route-account.test.js`
+- `tests/test_panel_route_align.js` → `tests/panel-route.test.js`
+- `tests/test_panel_scroll_zoom_round14d.js` → `tests/panel-scroll-zoom.test.js`
+- `tests/test_panel_section_separation.js` → `tests/panel-section-separation.test.js`
+- `tests/test_panel_settings.js` → `tests/workbench-settings-content-panel-settings-regression.test.js`
+- `tests/test_patrol_auto_peek.js` → `tests/patrol-auto-peek.test.js`
+- `tests/test_patrol_dual_send_limit_round2.js` → `tests/patrol-dual-send-limit.test.js`
+- `tests/test_patrol_peek_icon_align.js` → `tests/patrol-peek-icon.test.js`
+- `tests/test_patrol_reply_diversity.js` → `tests/patrol-reply-diversity.test.js`
+- `tests/test_patrol_scan_abort_empty.js` → `tests/patrol-scan-abort-empty.test.js`
+- `tests/test_patrol_settings_align.js` → `tests/patrol-settings.test.js`
+- `tests/test_patrol_single_reply.js` → `tests/patrol-single-reply.test.js`
+- `tests/test_peek_position_align.js` → `tests/peek-position.test.js`
+- `tests/test_perf_budget_round8.js` → `tests/perf-budget.test.js`
+- `tests/test_perf_longrun_install_round2.js` → `tests/perf-longrun-install.test.js`
+- `tests/test_privacy_consistency.js` → `tests/privacy-consistency.test.js`
+- `tests/test_r10_e_clock_tz.js` → `tests/clock-tz.test.js`
+- `tests/test_r10_f_ai_menu_first_click.js` → `tests/f-ai-menu-first-click.test.js`
+- `tests/test_r11_d_panel_leaks.js` → `tests/panel-leaks.test.js`
+- `tests/test_r18b_permissions.js` → `tests/permissions.test.js`
+- `tests/test_r18c_b_diag_tpl_redact.js` → `tests/diag-tpl-redact.test.js`
+- `tests/test_r18c_privacy_disclosure.js` → `tests/privacy-disclosure.test.js`
+- `tests/test_r18c_probe_redaction.js` → `tests/probe-redaction.test.js`
+- `tests/test_r19c_error_keyboard.js` → `tests/error-keyboard.test.js`
+- `tests/test_r20b_i18n.js` → `tests/i18n-en-i18n-ja-workbench-core-i18n-regression.test.js`
+- `tests/test_r22a_hotpeek_set_regress.js` → `tests/hotpeek-set-regress.test.js`
+- `tests/test_r22b_account_isolation.js` → `tests/account-isolation.test.js`
+- `tests/test_r23a_regression.js` → `tests/content-background-earnings-ui-regression.test.js`
+- `tests/test_r24d_motion_interrupt_ai_recovery.js` → `tests/motion-interrupt-ai-recovery.test.js`
+- `tests/test_r25b_hotkey_archive_export.js` → `tests/hotkey-archive-export.test.js`
+- `tests/test_r26a_regression.js` → `tests/author-profile-insights-index-text-regression.test.js`
+- `tests/test_r26b_popup_settings_sync.js` → `tests/popup-settings-sync.test.js`
+- `tests/test_r27c_article_import_md.js` → `tests/article-import-md.test.js`
+- `tests/test_r28b_regression.js` → `tests/earnings-dashboard-core-workbench-resurface-rules-regression.test.js`
+- `tests/test_r29c_error_recovery.js` → `tests/error-recovery.test.js`
+- `tests/test_r32b_translate.js` → `tests/translate.test.js`
+- `tests/test_r33c_bookmark_folders.js` → `tests/bookmark-folders.test.js`
+- `tests/test_r35b_scroll_bookmark.js` → `tests/scroll-bookmark-settings.test.js`
+- `tests/test_r35c_onboarding.js` → `tests/onboarding.test.js`
+- `tests/test_r36b_regression.js` → `tests/settings-content-onboarding-core-regression.test.js`
+- `tests/test_r37b_i18n_slim_regression.js` → `tests/i18n-slim-regression.test.js`
+- `tests/test_r37c_paste_format.js` → `tests/paste-format.test.js`
+- `tests/test_r38b_jank_regression.js` → `tests/jank-regression.test.js`
+- `tests/test_r38c_follower_lens.js` → `tests/follower-lens.test.js`
+- `tests/test_r54a_timers_observers_scroll.js` → `tests/timers-observers-scroll.test.js`
+- `tests/test_r54c_scroll_visual.js` → `tests/scroll-visual.test.js`
+- `tests/test_r6c_theme_consistency.js` → `tests/theme-consistency.test.js`
+- `tests/test_r8_c_malformed_data.js` → `tests/malformed-data.test.js`
+- `tests/test_r9_invariants.js` → `tests/invariants.test.js`
+- `tests/test_r9_perf_soft_scan.js` → `tests/perf-soft-scan.test.js`
+- `tests/test_r9_property_core.js` → `tests/property-core.test.js`
+- `tests/test_regen_toolbar.js` → `tests/regen-toolbar.test.js`
+- `tests/test_rel_pos_default_avatar.js` → `tests/rel-pos-default-avatar.test.js`
+- `tests/test_release_sync.js` → `tests/release-sync.test.js`
+- `tests/test_rename_audit.js` → `tests/rename-audit.test.js`
+- `tests/test_reply_flight_metric_alerts.js` → `tests/reply-flight-metric-alerts.test.js`
+- `tests/test_reply_style_setting.js` → `tests/reply-style-setting.test.js`
+- `tests/test_review_sprite_inline.js` → `tests/review-sprite-inline.test.js`
+- `tests/test_round10_c_edge_firefox.js` → `tests/edge-firefox.test.js`
+- `tests/test_round10_d_quota_degrade.js` → `tests/quota-degrade.test.js`
+- `tests/test_round17_content.js` → `tests/content-regression.test.js`
+- `tests/test_round17_core.js` → `tests/core-regression.test.js`
+- `tests/test_round17_css.js` → `tests/css-regression.test.js`
+- `tests/test_round17_settings.js` → `tests/background-options-popup-settings-regression.test.js`
+- `tests/test_round17_workbench.js` → `tests/workbench-regression.test.js`
+- `tests/test_round18_closeout.js` → `tests/closeout.test.js`
+- `tests/test_round18_content.js` → `tests/content-regression-strict.test.js`
+- `tests/test_round18_core.js` → `tests/ai-brain-core-core-regression.test.js`
+- `tests/test_round18_css.js` → `tests/css-regression-keyframes.test.js`
+- `tests/test_round18_settings.js` → `tests/background-options-popup-settings-regression-background.test.js`
+- `tests/test_round18a_prompt_injection.js` → `tests/prompt-injection.test.js`
+- `tests/test_round19_content.js` → `tests/content-regression-content.test.js`
+- `tests/test_round19_core.js` → `tests/core-regression-copilot.test.js`
+- `tests/test_round19_d_workbench.js` → `tests/workbench-regression-studio.test.js`
+- `tests/test_round19_settings.js` → `tests/background-options-popup-settings-regression-options.test.js`
+- `tests/test_round19b_perf.js` → `tests/perf-content.test.js`
+- `tests/test_round20_a_css.js` → `tests/css-regression-content.test.js`
+- `tests/test_round20_b_core.js` → `tests/core-regression-estimate.test.js`
+- `tests/test_round20_c_content.js` → `tests/content-regression-assert.test.js`
+- `tests/test_round20_d_panel.js` → `tests/panel-regression.test.js`
+- `tests/test_round20_e_settings.js` → `tests/settings-popup-options-regression.test.js`
+- `tests/test_round21_align.js` → `tests/workbench-benchmarks-core-workbench-core-regression.test.js`
+- `tests/test_round21_e_settings.js` → `tests/background-options-settings-regression.test.js`
+- `tests/test_round22_b_core.js` → `tests/workbench-core-ai-brain-core-text-core-core-regression.test.js`
+- `tests/test_round22_c_content.js` → `tests/content-regression-can-start-private-chat.test.js`
+- `tests/test_round22_d_panel.js` → `tests/workbench-panel-regression-workbench.test.js`
+- `tests/test_round22_e_settings.js` → `tests/background-options-settings-regression-background.test.js`
+- `tests/test_round22d_risk_fragment.js` → `tests/risk-fragment.test.js`
+- `tests/test_round23_a_css.js` → `tests/css-regression-placeholder.test.js`
+- `tests/test_round23_b_core.js` → `tests/text-core-earnings-core-earnings-dashboard-core-core-regression.test.js`
+- `tests/test_round23_c_native_grok.js` → `tests/native-grok.test.js`
+- `tests/test_round23_d_panel.js` → `tests/workbench-ai-sprite-front-reply-review-panel-regression.test.js`
+- `tests/test_round23_e_settings.js` → `tests/options-popup-settings-regression.test.js`
+- `tests/test_round23_g_reply_all_bar_align.js` → `tests/g-reply-all-bar.test.js`
+- `tests/test_round24_align.js` → `tests/text-core-earnings-core-ai-sprite-core-regression.test.js`
+- `tests/test_round25_b_core.js` → `tests/text-core-earnings-tz-earnings-core-core-regression.test.js`
+- `tests/test_round25_c_content.js` → `tests/content-regression-parse-x-url.test.js`
+- `tests/test_round25_e_manifest_bg_settings_i18n_docs.js` → `tests/manifest-bg-settings-i18n-docs.test.js`
+- `tests/test_round26_a_css.js` → `tests/css-regression-payout.test.js`
+- `tests/test_round26_b_core.js` → `tests/core-regression-strict.test.js`
+- `tests/test_round26_c_content.js` → `tests/content-regression-feed-btn-copy.test.js`
+- `tests/test_round26_d_panel.js` → `tests/workbench-panel-regression-content.test.js`
+- `tests/test_round27_a_css.js` → `tests/css-regression-container.test.js`
+- `tests/test_round27_b_core.js` → `tests/core-regression-fixture.test.js`
+- `tests/test_round27_c_content.js` → `tests/content-regression-inject.test.js`
+- `tests/test_round27_d_panel.js` → `tests/workbench-earnings-ui-panel-regression.test.js`
+- `tests/test_round27_e_docs.js` → `tests/docs.test.js`
+- `tests/test_round28_b_core.js` → `tests/core-regression-build-batch-reply-prompt.test.js`
+- `tests/test_round28_c_content.js` → `tests/content-regression-bind-auto-hide-scrollbars.test.js`
+- `tests/test_round28_e_settings.js` → `tests/background-content-options-settings-regression.test.js`
+- `tests/test_round29_a_css.js` → `tests/css-regression-active.test.js`
+- `tests/test_round29_b_core.js` → `tests/core-regression-demand.test.js`
+- `tests/test_round29_c_content.js` → `tests/content-regression-shadow.test.js`
+- `tests/test_round29_e_settings.js` → `tests/settings-options-background-regression.test.js`
+- `tests/test_round30_a_css.js` → `tests/css-regression-transition.test.js`
+- `tests/test_round30_b_core.js` → `tests/core-regression-content.test.js`
+- `tests/test_round30_c_content.js` → `tests/content-regression-pointerover.test.js`
+- `tests/test_round30_e_settings.js` → `tests/settings-background-license-core-regression.test.js`
+- `tests/test_round31_a_css.js` → `tests/css-regression-bmgroups.test.js`
+- `tests/test_round31_b_core.js` → `tests/core-regression-update.test.js`
+- `tests/test_round31_c_content.js` → `tests/content-regression-backdrop.test.js`
+- `tests/test_round31_e_settings.js` → `tests/settings-options-background-regression-settings.test.js`
+- `tests/test_round32_deep_align.js` → `tests/deep.test.js`
+- `tests/test_round33_b_core.js` → `tests/core-regression-sanitize.test.js`
+- `tests/test_round33_c_content.js` → `tests/content-regression-ensure-tip.test.js`
+- `tests/test_round33_d_panel.js` → `tests/workbench-panel-regression-gallery.test.js`
+- `tests/test_round34_a_css.js` → `tests/css-regression-important.test.js`
+- `tests/test_round34_b_core.js` → `tests/core-regression-top-posts.test.js`
+- `tests/test_round34_c_content.js` → `tests/content-regression-handle-route-change.test.js`
+- `tests/test_round34_e_settings.js` → `tests/popup-options-background-settings-regression.test.js`
+- `tests/test_round35_a_css.js` → `tests/css-regression-reduced.test.js`
+- `tests/test_round35_b_core.js` → `tests/core-regression-benchmarks.test.js`
+- `tests/test_round35_c_content.js` → `tests/content-regression-initial.test.js`
+- `tests/test_round35_e_settings.js` → `tests/options-popup-update-state-core-settings-regression.test.js`
+- `tests/test_round35_f_integration.js` → `tests/f-integration.test.js`
+- `tests/test_round36_a_css.js` → `tests/css-regression-visible.test.js`
+- `tests/test_round36_b_core.js` → `tests/core-regression-overview.test.js`
+- `tests/test_round36_c_content.js` → `tests/content-regression-gallery.test.js`
+- `tests/test_round36_e_settings.js` → `tests/background-settings-update-check-background-regression.test.js`
+- `tests/test_round37_a_css.js` → `tests/css-regression-motion.test.js`
+- `tests/test_round37_b_core.js` → `tests/core-regression-classify-progress.test.js`
+- `tests/test_round37_c_content.js` → `tests/content-regression-trusted.test.js`
+- `tests/test_round37_d_panel.js` → `tests/workbench-benchmarks-ui-earnings-ui-panel-regression.test.js`
+- `tests/test_round37_e_settings.js` → `tests/background-settings-license-core-regression.test.js`
+- `tests/test_round38_a_css.js` → `tests/css-regression-animation.test.js`
+- `tests/test_round38_b_core.js` → `tests/core-regression-parse-overview.test.js`
+- `tests/test_round38_e_settings.js` → `tests/settings-options-regression.test.js`
+- `tests/test_round39_a_css.js` → `tests/css-regression-appearance.test.js`
+- `tests/test_round39_b_core.js` → `tests/core-regression-jetfuel.test.js`
+- `tests/test_round39_c_content.js` → `tests/content-regression-repeat.test.js`
+- `tests/test_round39_d_panel.js` → `tests/workbench-panel-regression-placeholder.test.js`
+- `tests/test_round39_e_settings.js` → `tests/settings-options-popup-regression.test.js`
+- `tests/test_round40_a_css.js` → `tests/css-regression-styles.test.js`
+- `tests/test_round40_b_core.js` → `tests/core-regression-update-rate-limit.test.js`
+- `tests/test_round40_c_content.js` → `tests/content-regression-on-click.test.js`
+- `tests/test_round40_d_panel.js` → `tests/workbench-panel-regression-disabled.test.js`
+- `tests/test_round40_e_settings.js` → `tests/settings-options-popup-regression-settings.test.js`
+- `tests/test_round7_a_quote_native.js` → `tests/quote-native.test.js`
+- `tests/test_round7_b_backup_toggles.js` → `tests/backup-toggles.test.js`
+- `tests/test_round7_c_i18n_dynamic_tables.js` → `tests/i18n-dynamic-tables.test.js`
+- `tests/test_round9_a_security.js` → `tests/security.test.js`
+- `tests/test_round9_d_release_userpath.js` → `tests/release-userpath.test.js`
+- `tests/test_screenshot_align_counts.js` → `tests/screenshot-counts.test.js`
+- `tests/test_scroll_degrade_r33b.js` → `tests/scroll-degrade.test.js`
+- `tests/test_scroll_jank_r29a.js` → `tests/scroll-jank.test.js`
+- `tests/test_scroll_jank_r42.js` → `tests/scroll-jank-content.test.js`
+- `tests/test_scroll_jank_r54b.js` → `tests/scroll-jank-settings.test.js`
+- `tests/test_security_audit_round2.js` → `tests/security-audit.test.js`
+- `tests/test_settings_store_align.js` → `tests/workbench-workbench-core-settings-regression.test.js`
+- `tests/test_smart_match_human.js` → `tests/smart-match-human.test.js`
+- `tests/test_sort_dedupe_round15b.js` → `tests/sort-dedupe.test.js`
+- `tests/test_source_rich_card.js` → `tests/source-rich-card.test.js`
+- `tests/test_spirit_menu_analysis.js` → `tests/spirit-menu-analysis.test.js`
+- `tests/test_sprite_entry_position.js` → `tests/sprite-entry-position.test.js`
+- `tests/test_sprite_flight_sections.js` → `tests/sprite-flight-sections.test.js`
+- `tests/test_sprite_follow_settle.js` → `tests/sprite-follow-settle.test.js`
+- `tests/test_sprite_hands_align.js` → `tests/sprite-hands.test.js`
+- `tests/test_sprite_panel_align.js` → `tests/sprite-panel.test.js`
+- `tests/test_sprite_panel_overflow.js` → `tests/sprite-panel-overflow.test.js`
+- `tests/test_storage_corruption_round17c.js` → `tests/storage-corruption.test.js`
+- `tests/test_store_0_1_22_align.js` → `tests/workbench-ai-sprite-core-ai-sprite-front-regression-workbench.test.js`
+- `tests/test_store_0_1_24_align_batch1.js` → `tests/text-core-hover-intent-ai-sprite-core-regression.test.js`
+- `tests/test_store_0_1_24_align_batch2.js` → `tests/earnings-tz-earnings-core-earnings-dashboard-core-regression.test.js`
+- `tests/test_store_0_1_24_align_batch3.js` → `tests/earnings-tz-follower-trend-core-earnings-sync-core-regression.test.js`
+- `tests/test_store_0_1_26_align_a_title_exposure.js` → `tests/title-exposure.test.js`
+- `tests/test_store_0_1_26_align_g3.js` → `tests/g3.test.js`
+- `tests/test_store_0_1_26_align_round10_a_topic_hover_share.js` → `tests/topic-hover-share.test.js`
+- `tests/test_store_0_1_26_align_round10_b_css.js` → `tests/css-regression-membership.test.js`
+- `tests/test_store_0_1_26_align_round10_c_core.js` → `tests/core-regression-parse-draft-response.test.js`
+- `tests/test_store_0_1_26_align_round10_d_content.js` → `tests/content-regression-require.test.js`
+- `tests/test_store_0_1_26_align_round10_e_manifest_bg_settings_i18n.js` → `tests/background-update-check-background-workbench-core-manifest-bg-settings-i18n-regression.test.js`
+- `tests/test_store_0_1_26_align_round11_a_material_media.js` → `tests/material-media.test.js`
+- `tests/test_store_0_1_26_align_round11_b_css.js` → `tests/css-regression-workbench.test.js`
+- `tests/test_store_0_1_26_align_round11_c_core.js` → `tests/core-regression-exposure-insights.test.js`
+- `tests/test_store_0_1_26_align_round11_d_content.js` → `tests/content-regression-read-file-sync.test.js`
+- `tests/test_store_0_1_26_align_round11_e_manifest_bg_settings_i18n.js` → `tests/background-options-update-check-background-manifest-bg-settings-i18n-regression.test.js`
+- `tests/test_store_0_1_26_align_round12_a_copilot_media.js` → `tests/copilot-media.test.js`
+- `tests/test_store_0_1_26_align_round12_b_css.js` → `tests/css-regression-disabled.test.js`
+- `tests/test_store_0_1_26_align_round12_c_core.js` → `tests/core-regression-score-tweet.test.js`
+- `tests/test_store_0_1_26_align_round12_d_content.js` → `tests/content-regression-tooltip.test.js`
+- `tests/test_store_0_1_26_align_round13_a_css.js` → `tests/ai-sprite-front-workbench-reply-review-css-regression.test.js`
+- `tests/test_store_0_1_26_align_round13_b_core.js` → `tests/core-regression-estimate-window.test.js`
+- `tests/test_store_0_1_26_align_round13_c_content.js` → `tests/content-regression-workbench.test.js`
+- `tests/test_store_0_1_26_align_round13_d_workbench.js` → `tests/workbench-regression-workbench.test.js`
+- `tests/test_store_0_1_26_align_round13_e_manifest_bg_settings_i18n.js` → `tests/background-update-check-background-options-manifest-bg-settings-i18n-regression.test.js`
+- `tests/test_store_0_1_26_align_round14_a_css.js` → `tests/css-regression-sprite.test.js`
+- `tests/test_store_0_1_26_align_round14_b_core.js` → `tests/core-regression-topic-words.test.js`
+- `tests/test_store_0_1_26_align_round14_c_content.js` → `tests/content-regression-show-velocity-popover.test.js`
+- `tests/test_store_0_1_26_align_round14_e_manifest_bg_settings_i18n.js` → `tests/settings-background-options-manifest-bg-settings-i18n-regression.test.js`
+- `tests/test_store_0_1_26_align_round15_a_css.js` → `tests/css-regression-options.test.js`
+- `tests/test_store_0_1_26_align_round15_b_core.js` → `tests/core-regression-build-prompt.test.js`
+- `tests/test_store_0_1_26_align_round15_c_content.js` → `tests/content-regression-mouseenter.test.js`
+- `tests/test_store_0_1_26_align_round15_d_workbench.js` → `tests/workbench-regression-assert.test.js`
+- `tests/test_store_0_1_26_align_round15_e_manifest_bg_settings_i18n.js` → `tests/settings-background-options-manifest-bg-settings-i18n-regression-settings.test.js`
+- `tests/test_store_0_1_26_align_round16_d_workbench.js` → `tests/workbench-regression-require.test.js`
+- `tests/test_store_0_1_26_align_round3.js` → `tests/earnings-tap-earnings-ui-share-poster-regression.test.js`
+- `tests/test_store_0_1_26_align_round4.js` → `tests/reply-review-earnings-tap-popup-regression.test.js`
+- `tests/test_store_0_1_26_align_round5_c.js` → `tests/workbench-regression-writing.test.js`
+- `tests/test_store_0_1_26_align_round5_e_studio.js` → `tests/studio.test.js`
+- `tests/test_store_0_1_26_align_round5a.js` → `tests/workbench-regression-exposure.test.js`
+- `tests/test_store_0_1_26_align_round5d.js` → `tests/workbench-core-workbench-regression.test.js`
+- `tests/test_store_0_1_26_align_round6_c_css.js` → `tests/workbench-ai-sprite-front-css-regression.test.js`
+- `tests/test_store_0_1_26_align_round6a.js` → `tests/workbench-regression-content.test.js`
+- `tests/test_store_0_1_26_align_round6b_studio_card.js` → `tests/studio-card.test.js`
+- `tests/test_store_0_1_26_align_round6d.js` → `tests/earnings-sync-core-reply-review-core-ai-brain-core-regression.test.js`
+- `tests/test_store_0_1_26_align_round6e_entry.js` → `tests/entry.test.js`
+- `tests/test_store_0_1_26_align_round7_c_css.js` → `tests/workbench-ai-sprite-front-reply-review-css-regression.test.js`
+- `tests/test_store_0_1_26_align_round7a_hot_less_per_account.js` → `tests/hot-less-per-account.test.js`
+- `tests/test_store_0_1_26_align_round7d.js` → `tests/extension-regression-strict.test.js`
+- `tests/test_store_0_1_26_align_round7e.js` → `tests/background-settings-update-check-background-regression-background.test.js`
+- `tests/test_store_0_1_26_align_round8a_studio_mediaitems.js` → `tests/studio-mediaitems.test.js`
+- `tests/test_store_0_1_26_align_round8d.js` → `tests/extension-regression-content.test.js`
+- `tests/test_store_0_1_26_align_round8e.js` → `tests/background-options-popup-regression.test.js`
+- `tests/test_store_0_1_26_align_round9_a_topic_gallery_article.js` → `tests/topic-gallery-article.test.js`
+- `tests/test_store_0_1_26_align_round9_b_css.js` → `tests/css-regression-onboarding.test.js`
+- `tests/test_store_0_1_26_align_round9_c_core.js` → `tests/core-regression-writing.test.js`
+- `tests/test_store_0_1_26_align_round9_d_content.js` → `tests/content-regression-is-article.test.js`
+- `tests/test_store_0_1_26_align_round9_e_manifest_bg_settings_i18n.js` → `tests/background-settings-options-manifest-bg-settings-i18n-regression.test.js`
+- `tests/test_text_round16a.js` → `tests/text.test.js`
+- `tests/test_timeline_pingpong_partial_scan.js` → `tests/timeline-pingpong-partial-scan.test.js`
+- `tests/test_timeline_scroll_jump.js` → `tests/timeline-scroll-jump.test.js`
+- `tests/test_timeparse_round15a.js` → `tests/timeparse.test.js`
+- `tests/test_tooltip_black_bubble.js` → `tests/tooltip-black-bubble.test.js`
+- `tests/test_tpl_icons_complete.js` → `tests/tpl-icons-complete.test.js`
+- `tests/test_trend_insight_motion.js` → `tests/trend-insight-motion.test.js`
+- `tests/test_unpushed_refs_audit.js` → `tests/unpushed-refs-audit.test.js`
+- `tests/test_v1_9_100_idbadge.js` → `tests/idbadge.test.js`
+- `tests/test_v1_9_101_new.js` → `tests/new.test.js`
+- `tests/test_v1_9_102_tagcolor_period.js` → `tests/tagcolor-period.test.js`
+- `tests/test_v1_9_103_notice.js` → `tests/notice.test.js`
+- `tests/test_v1_9_104_bulkzombie.js` → `tests/bulkzombie.test.js`
+- `tests/test_v1_9_105_runkey.js` → `tests/runkey.test.js`
+- `tests/test_v1_9_106_undo.js` → `tests/undo.test.js`
+- `tests/test_v1_9_108_article_import.js` → `tests/article-import.test.js`
+- `tests/test_v1_9_109_article_title_media.js` → `tests/article-title-media.test.js`
+- `tests/test_v1_9_110_fixes.js` → `tests/fixes.test.js`
+- `tests/test_v1_9_111_fixes.js` → `tests/fixes-popup.test.js`
+- `tests/test_v1_9_112_article_sync.js` → `tests/article-sync.test.js`
+- `tests/test_v1_9_113_segments.js` → `tests/segments.test.js`
+- `tests/test_v1_9_114_imgsettle.js` → `tests/imgsettle.test.js`
+- `tests/test_v1_9_115_panel_toggle.js` → `tests/panel-toggle.test.js`
+- `tests/test_v1_9_116_default_url.js` → `tests/default-url.test.js`
+- `tests/test_v1_9_117_art_group.js` → `tests/art-group.test.js`
+- `tests/test_v1_9_118_arturl_migrate.js` → `tests/arturl-migrate.test.js`
+- `tests/test_v1_9_119_ia_reorg.js` → `tests/ia-reorg.test.js`
+- `tests/test_v1_9_120_icon_para.js` → `tests/icon-para.test.js`
+- `tests/test_v1_9_121_caret_order.js` → `tests/caret-order.test.js`
+- `tests/test_v1_9_122_group_names.js` → `tests/group-names.test.js`
+- `tests/test_v1_9_123_lens_rename.js` → `tests/lens-rename.test.js`
+- `tests/test_v1_9_124_other_settings.js` → `tests/other-settings.test.js`
+- `tests/test_v1_9_125_caret_pin.js` → `tests/caret-pin.test.js`
+- `tests/test_v1_9_126_bridge.js` → `tests/bridge.test.js`
+- `tests/test_v1_9_127_global_search.js` → `tests/global-search.test.js`
+- `tests/test_v1_9_127_i18n.js` → `tests/popup-content-i18n-core-i18n-regression.test.js`
+- `tests/test_v1_9_127_ignore_wiring.js` → `tests/ignore-wiring.test.js`
+- `tests/test_v1_9_127_lang_switch.js` → `tests/lang-switch.test.js`
+- `tests/test_v1_9_127_mutual_guard.js` → `tests/mutual-guard.test.js`
+- `tests/test_v1_9_127_options_polish.js` → `tests/options-polish.test.js`
+- `tests/test_v1_9_127_popup_polish.js` → `tests/popup-polish.test.js`
+- `tests/test_v1_9_128_snapshot_counts.js` → `tests/snapshot-counts.test.js`
+- `tests/test_v1_9_129_license.js` → `tests/license.test.js`
+- `tests/test_v1_9_130_tooltip.js` → `tests/tooltip.test.js`
+- `tests/test_v1_9_131_tooltip_wrap.js` → `tests/tooltip-wrap.test.js`
+- `tests/test_v1_9_132_tooltip_cursor.js` → `tests/tooltip-cursor.test.js`
+- `tests/test_v1_9_133_tooltip_shadow.js` → `tests/tooltip-shadow.test.js`
+- `tests/test_v1_9_134_article_import_format.js` → `tests/article-import-format.test.js`
+- `tests/test_v1_9_135_intel_card.js` → `tests/intel-card.test.js`
+- `tests/test_v1_9_136_intel_sub_style.js` → `tests/intel-sub-style.test.js`
+- `tests/test_v1_9_137_account_intel_rename.js` → `tests/account-intel-rename.test.js`
+- `tests/test_v1_9_138_relationship_cleanup_rename.js` → `tests/relationship-cleanup-rename.test.js`
+- `tests/test_v1_9_139_settings_regroup.js` → `tests/settings-regroup.test.js`
+- `tests/test_v1_9_141_account_intel_tabs.js` → `tests/account-intel-tabs.test.js`
+- `tests/test_v1_9_143_registration_license_rename.js` → `tests/registration-license-rename.test.js`
+- `tests/test_v1_9_146_tag_criteria.js` → `tests/tag-criteria.test.js`
+- `tests/test_v1_9_147_front_i18n.js` → `tests/front-i18n.test.js`
+- `tests/test_v1_9_148_account_notes.js` → `tests/account-notes.test.js`
+- `tests/test_v1_9_149_native_rewrite.js` → `tests/native-rewrite.test.js`
+- `tests/test_v1_9_150_prompt_presets.js` → `tests/prompt-presets.test.js`
+- `tests/test_v1_9_151_stray_overlay.js` → `tests/stray-overlay.test.js`
+- `tests/test_v1_9_153_earnings_core.js` → `tests/earnings-core.test.js`
+- `tests/test_v1_9_154_earnings_sync.js` → `tests/earnings-sync.test.js`
+- `tests/test_v1_9_155_earnings_enhance.js` → `tests/earnings-enhance.test.js`
+- `tests/test_v1_9_155_insight.js` → `tests/insight.test.js`
+- `tests/test_v1_9_155_onboarding.js` → `tests/onboarding-onboarding-core.test.js`
+- `tests/test_v1_9_155_pricing_tiers.js` → `tests/pricing-tiers.test.js`
+- `tests/test_v1_9_155_reply_review.js` → `tests/reply-review.test.js`
+- `tests/test_v1_9_156_earnings_dashboard.js` → `tests/earnings-dashboard.test.js`
+- `tests/test_v1_9_158_jetfuel.js` → `tests/jetfuel.test.js`
+- `tests/test_v1_9_160_estimate_detail.js` → `tests/estimate-detail.test.js`
+- `tests/test_v1_9_161.js` → `tests/earnings-core-earnings-sync-core-earnings-ui-regression.test.js`
+- `tests/test_v1_9_162.js` → `tests/tooltip-core-options-content-regression.test.js`
+- `tests/test_v1_9_163.js` → `tests/earnings-core-earnings-dashboard-core-earnings-tap-regression.test.js`
+- `tests/test_v1_9_164.js` → `tests/earnings-sync-core-earnings-dashboard-core-reply-review-core-regression.test.js`
+- `tests/test_v1_9_165_note_host.js` → `tests/note-host.test.js`
+- `tests/test_v1_9_166_patrol_cadence.js` → `tests/patrol-cadence.test.js`
+- `tests/test_v1_9_167_patrol_controls.js` → `tests/patrol-controls.test.js`
+- `tests/test_v1_9_169_ai_sprite.js` → `tests/ai-sprite.test.js`
+- `tests/test_v1_9_171_front_sprite.js` → `tests/front-sprite.test.js`
+- `tests/test_v1_9_173_front_panel.js` → `tests/front-panel.test.js`
+- `tests/test_v1_9_174_manual_scan.js` → `tests/manual-scan.test.js`
+- `tests/test_v1_9_175_workbench.js` → `tests/text-core-insight-core-earnings-core-workbench-regression.test.js`
+- `tests/test_v1_9_176_workbench_parity.js` → `tests/workbench-parity.test.js`
+- `tests/test_v1_9_177_regressions.js` → `tests/regressions.test.js`
+- `tests/test_v1_9_178_light_sprite.js` → `tests/light-sprite.test.js`
+- `tests/test_v1_9_179_review_intro.js` → `tests/review-intro.test.js`
+- `tests/test_v1_9_180_sprite_bubble.js` → `tests/sprite-bubble.test.js`
+- `tests/test_v1_9_181_reference_bubbles.js` → `tests/reference-bubbles.test.js`
+- `tests/test_v1_9_182_reference_panel.js` → `tests/reference-panel.test.js`
+- `tests/test_v1_9_183_reply_human_tone.js` → `tests/reply-human-tone.test.js`
+- `tests/test_v1_9_184_badge_icons.js` → `tests/badge-icons.test.js`
+- `tests/test_v1_9_185_inline_reply.js` → `tests/inline-reply-content.test.js`
+- `tests/test_v1_9_186_fixed_id.js` → `tests/fixed-id.test.js`
+- `tests/test_v1_9_188_tab_render.js` → `tests/tab-render.test.js`
+- `tests/test_v1_9_189_chart_window.js` → `tests/chart-window.test.js`
+- `tests/test_v1_9_190_hit_filters.js` → `tests/hit-filters.test.js`
+- `tests/test_v1_9_191_live_archive.js` → `tests/live-archive.test.js`
+- `tests/test_v1_9_193_exposure_core.js` → `tests/exposure-core.test.js`
+- `tests/test_v1_9_193_exposure_modal.js` → `tests/exposure-modal.test.js`
+- `tests/test_v1_9_194_cards_badge.js` → `tests/cards-badge.test.js`
+- `tests/test_v1_9_195_polish.js` → `tests/polish.test.js`
+- `tests/test_v1_9_196_reply_dot.js` → `tests/reply-dot.test.js`
+- `tests/test_v1_9_197_tooltips.js` → `tests/tooltips.test.js`
+- `tests/test_v1_9_198_live_css_avatar.js` → `tests/live-css-avatar.test.js`
+- `tests/test_v1_9_199_app_ready.js` → `tests/app-ready.test.js`
+- `tests/test_v1_9_199_reply_patrol.js` → `tests/reply-patrol.test.js`
+- `tests/test_v1_9_199_sync.js` → `tests/sync.test.js`
+- `tests/test_v1_9_20.js` → `tests/extension-regression-require.test.js`
+- `tests/test_v1_9_200_payout_bars.js` → `tests/payout-bars.test.js`
+- `tests/test_v1_9_201_benchmarks_voice.js` → `tests/benchmarks-voice.test.js`
+- `tests/test_v1_9_202_auto_sync.js` → `tests/auto-sync.test.js`
+- `tests/test_v1_9_202_calc_tip.js` → `tests/calc-tip.test.js`
+- `tests/test_v1_9_202_hot_sync.js` → `tests/hot-sync.test.js`
+- `tests/test_v1_9_202_profile_fallback.js` → `tests/profile-fallback.test.js`
+- `tests/test_v1_9_203_today_and_window.js` → `tests/today-and-window.test.js`
+- `tests/test_v1_9_203_tooltip.js` → `tests/tooltip-workbench.test.js`
+- `tests/test_v1_9_205_review_modal.js` → `tests/review-modal.test.js`
+- `tests/test_v1_9_206_header_parity.js` → `tests/header-parity.test.js`
+- `tests/test_v1_9_218_sprite.js` → `tests/sprite.test.js`
+- `tests/test_v1_9_219_sprite.js` → `tests/sprite-ai-sprite-core.test.js`
+- `tests/test_v1_9_22.js` → `tests/extension-regression-assert.test.js`
+- `tests/test_v1_9_220_hot_radar.js` → `tests/hot-radar.test.js`
+- `tests/test_v1_9_221_hot_align.js` → `tests/hot.test.js`
+- `tests/test_v1_9_222_bench_align.js` → `tests/bench.test.js`
+- `tests/test_v1_9_223_bench_real.js` → `tests/bench-real.test.js`
+- `tests/test_v1_9_224_sprite_full.js` → `tests/sprite-full.test.js`
+- `tests/test_v1_9_225_bench_candidates.js` → `tests/bench-candidates.test.js`
+- `tests/test_v1_9_226_exposure_freeze.js` → `tests/exposure-freeze.test.js`
+- `tests/test_v1_9_227_exposure_pager.js` → `tests/exposure-pager.test.js`
+- `tests/test_v1_9_228_chart_tip_close.js` → `tests/chart-tip-close.test.js`
+- `tests/test_v1_9_229_bench_detail_store.js` → `tests/bench-detail.test.js`
+- `tests/test_v1_9_23.js` → `tests/extension-regression-snap-edge-at.test.js`
+- `tests/test_v1_9_230_bench_insight.js` → `tests/bench-insight.test.js`
+- `tests/test_v1_9_231_sprite_workbench.js` → `tests/sprite-workbench.test.js`
+- `tests/test_v1_9_24.js` → `tests/extension-regression-save-settings.test.js`
+- `tests/test_v1_9_25.js` → `tests/content-settings-popup-regression.test.js`
+- `tests/test_v1_9_256_sprite_port.js` → `tests/sprite-port.test.js`
+- `tests/test_v1_9_258_dock_embed.js` → `tests/dock-embed.test.js`
+- `tests/test_v1_9_259_expo_align.js` → `tests/expo.test.js`
+- `tests/test_v1_9_26.js` → `tests/content-settings-popup-regression-content.test.js`
+- `tests/test_v1_9_260_hover_align.js` → `tests/hover.test.js`
+- `tests/test_v1_9_261_hot_followers_sprite.js` → `tests/hot-followers-sprite.test.js`
+- `tests/test_v1_9_27.js` → `tests/content-settings-popup-regression-settings.test.js`
+- `tests/test_v1_9_28.js` → `tests/content-settings-popup-regression-popup.test.js`
+- `tests/test_v1_9_29.js` → `tests/content-text-core-popup-regression.test.js`
+- `tests/test_v1_9_31.js` → `tests/content-inject-popup-regression.test.js`
+- `tests/test_v1_9_32.js` → `tests/content-settings-popup-regression-options.test.js`
+- `tests/test_v1_9_33.js` → `tests/settings-options-inject-regression.test.js`
+- `tests/test_v1_9_34.js` → `tests/content-popup-regression.test.js`
+- `tests/test_v1_9_35.js` → `tests/content-inject-popup-regression-content.test.js`
+- `tests/test_v1_9_36.js` → `tests/content-popup-regression-content.test.js`
+- `tests/test_v1_9_37.js` → `tests/content-popup-regression-popup.test.js`
+- `tests/test_v1_9_38.js` → `tests/content-popup-regression-layers.test.js`
+- `tests/test_v1_9_39.js` → `tests/content-settings-options-regression.test.js`
+- `tests/test_v1_9_40.js` → `tests/content-background-settings-regression.test.js`
+- `tests/test_v1_9_41.js` → `tests/content-options-popup-regression.test.js`
+- `tests/test_v1_9_42.js` → `tests/content-options-popup-regression-content.test.js`
+- `tests/test_v1_9_43.js` → `tests/content-options-popup-regression-options.test.js`
+- `tests/test_v1_9_44.js` → `tests/content-background-popup-regression.test.js`
+- `tests/test_v1_9_45.js` → `tests/popup-options-regression.test.js`
+- `tests/test_v1_9_46.js` → `tests/paste-format-inject-content-regression.test.js`
+- `tests/test_v1_9_47.js` → `tests/popup-options-regression-popup.test.js`
+- `tests/test_v1_9_48.js` → `tests/popup-options-regression-options.test.js`
+- `tests/test_v1_9_49.js` → `tests/popup-regression.test.js`
+- `tests/test_v1_9_50.js` → `tests/popup-options-regression-lostindream.test.js`
+- `tests/test_v1_9_51.js` → `tests/options-background-popup-regression.test.js`
+- `tests/test_v1_9_52.js` → `tests/x-rank-parse-x-rank-background-regression.test.js`
+- `tests/test_v1_9_53.js` → `tests/x-rank-parse-x-rank-background-regression-x-rank-parse.test.js`
+- `tests/test_v1_9_54.js` → `tests/x-rank-popup-options-regression.test.js`
+- `tests/test_v1_9_55.js` → `tests/content-popup-regression-handle.test.js`
+- `tests/test_v1_9_56.js` → `tests/settings-translate-background-regression.test.js`
+- `tests/test_v1_9_57.js` → `tests/translate-background-popup-regression.test.js`
+- `tests/test_v1_9_58.js` → `tests/translate-popup-regression.test.js`
+- `tests/test_v1_9_59.js` → `tests/translate-content-settings-regression.test.js`
+- `tests/test_v1_9_62.js` → `tests/inject-content-background-regression.test.js`
+- `tests/test_v1_9_63.js` → `tests/translate-popup-inject-regression.test.js`
+- `tests/test_v1_9_64.js` → `tests/follower-lens-settings-popup-regression.test.js`
+- `tests/test_v1_9_65.js` → `tests/inject-content-settings-regression.test.js`
+- `tests/test_v1_9_66.js` → `tests/translate-content-popup-regression.test.js`
+- `tests/test_v1_9_68_lang_detect.js` → `tests/lang-detect.test.js`
+- `tests/test_v1_9_69_mutual.js` → `tests/mutual.test.js`
+- `tests/test_v1_9_72_tab_probe.js` → `tests/tab-probe.test.js`
+- `tests/test_v1_9_73_speed.js` → `tests/speed.test.js`
+- `tests/test_v1_9_74_speed.js` → `tests/speed-inject.test.js`
+- `tests/test_v1_9_75_stop.js` → `tests/stop.test.js`
+- `tests/test_v1_9_76_qid.js` → `tests/qid.test.js`
+- `tests/test_v1_9_77_fanfilter.js` → `tests/fanfilter.test.js`
+- `tests/test_v1_9_78_acctage.js` → `tests/acctage.test.js`
+- `tests/test_v1_9_79_suspect.js` → `tests/suspect.test.js`
+- `tests/test_v1_9_80_old.js` → `tests/old.test.js`
+- `tests/test_v1_9_81_idle.js` → `tests/idle.test.js`
+- `tests/test_v1_9_82_reply.js` → `tests/reply.test.js`
+- `tests/test_v1_9_83_lastupdate.js` → `tests/lastupdate.test.js`
+- `tests/test_v1_9_84_pgjump.js` → `tests/pgjump.test.js`
+- `tests/test_v1_9_85_trunc.js` → `tests/trunc.test.js`
+- `tests/test_v1_9_86_profile.js` → `tests/profile.test.js`
+- `tests/test_v1_9_87_fanonly.js` → `tests/fanonly.test.js`
+- `tests/test_v1_9_88_qid.js` → `tests/qid-inject.test.js`
+- `tests/test_v1_9_90_gentle_tabs.js` → `tests/gentle-tabs.test.js`
+- `tests/test_v1_9_91_bulkgap.js` → `tests/bulkgap.test.js`
+- `tests/test_v1_9_92_reltag.js` → `tests/reltag.test.js`
+- `tests/test_v1_9_93_blue.js` → `tests/blue.test.js`
+- `tests/test_v1_9_93_deep.js` → `tests/deep-inject.test.js`
+- `tests/test_v1_9_94_bluedeep.js` → `tests/bluedeep.test.js`
+- `tests/test_v1_9_95_tip.js` → `tests/tip.test.js`
+- `tests/test_v1_9_96_postexport.js` → `tests/postexport.test.js`
+- `tests/test_v1_9_97_archive_backend.js` → `tests/archive-backend.test.js`
+- `tests/test_v1_9_99_arc_section.js` → `tests/arc-section.test.js`
+- `tests/test_workbench_collapse_motion.js` → `tests/workbench-collapse-motion.test.js`
+- `tests/test_writing_panel_align.js` → `tests/writing-panel.test.js`
+- `tests/test_xguru021_align.js` → `tests/workbench-regression-strict-equal.test.js`
+- `tests/test_xguru021_gapfill.js` → `tests/extension-coverage-check.test.js`
+- `tests/test_xguru021_gapfill10.js` → `tests/extension-regression-exposure.test.js`
+- `tests/test_xguru021_gapfill11.js` → `tests/extension-regression-read-file-sync.test.js`
+- `tests/test_xguru021_gapfill12.js` → `tests/background-options-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill13.js` → `tests/options-background-bridge-core-regression.test.js`
+- `tests/test_xguru021_gapfill14.js` → `tests/text-core-workbench-reply-review-regression.test.js`
+- `tests/test_xguru021_gapfill15.js` → `tests/mutual-core-options-mutual-regression.test.js`
+- `tests/test_xguru021_gapfill16.js` → `tests/workbench-core-workbench-earnings-sync-core-regression.test.js`
+- `tests/test_xguru021_gapfill17.js` → `tests/text-core-workbench-core-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill18.js` → `tests/text-core-workbench-core-exposure-core-regression.test.js`
+- `tests/test_xguru021_gapfill19.js` → `tests/content-workbench-ai-sprite-front-regression.test.js`
+- `tests/test_xguru021_gapfill2.js` → `tests/workbench-ai-sprite-front-reply-review-regression.test.js`
+- `tests/test_xguru021_gapfill20.js` → `tests/reply-review-archive-collect-background-regression.test.js`
+- `tests/test_xguru021_gapfill21.js` → `tests/extension-regression-console.test.js`
+- `tests/test_xguru021_gapfill22.js` → `tests/extension-regression-privacy.test.js`
+- `tests/test_xguru021_gapfill23.js` → `tests/extension-regression-jetfuel.test.js`
+- `tests/test_xguru021_gapfill24.js` → `tests/extension-regression-mutual.test.js`
+- `tests/test_xguru021_gapfill25.js` → `tests/earnings-ui-earnings-tap-text-core-regression.test.js`
+- `tests/test_xguru021_gapfill26.js` → `tests/workbench-regression-read-file-sync.test.js`
+- `tests/test_xguru021_gapfill27.js` → `tests/bridge-core-settings-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill28.js` → `tests/earnings-tz-earnings-dashboard-core-reply-review-core-regression.test.js`
+- `tests/test_xguru021_gapfill29.js` → `tests/text-core-workbench-core-benchmarks-core-regression.test.js`
+- `tests/test_xguru021_gapfill3.js` → `tests/workbench-regression-parse-skill-zip-entries.test.js`
+- `tests/test_xguru021_gapfill30.js` → `tests/text-core-workbench-core-workbench-regression-text-core.test.js`
+- `tests/test_xguru021_gapfill31.js` → `tests/extension-regression-global.test.js`
+- `tests/test_xguru021_gapfill32.js` → `tests/workbench-regression-follows.test.js`
+- `tests/test_xguru021_gapfill33.js` → `tests/extension-regression-message.test.js`
+- `tests/test_xguru021_gapfill34.js` → `tests/extension-regression-earnings.test.js`
+- `tests/test_xguru021_gapfill35.js` → `tests/content-tooltip-core-insight-core-regression.test.js`
+- `tests/test_xguru021_gapfill36.js` → `tests/mutual-options-reply-review-regression.test.js`
+- `tests/test_xguru021_gapfill37.js` → `tests/benchmarks-core-background-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill38.js` → `tests/extension-regression-workbench.test.js`
+- `tests/test_xguru021_gapfill39.js` → `tests/workbench-regression-length.test.js`
+- `tests/test_xguru021_gapfill4.js` → `tests/extension-regression-panel-route-allowed.test.js`
+- `tests/test_xguru021_gapfill40.js` → `tests/extension-regression-global-this.test.js`
+- `tests/test_xguru021_gapfill41.js` → `tests/reply-review-inject-content-regression.test.js`
+- `tests/test_xguru021_gapfill42.js` → `tests/text-core-workbench-core-workbench-regression-workbench-core.test.js`
+- `tests/test_xguru021_gapfill43.js` → `tests/workbench-options-regression.test.js`
+- `tests/test_xguru021_gapfill45.js` → `tests/extension-regression-includes.test.js`
+- `tests/test_xguru021_gapfill46.js` → `tests/extension-regression-sprite.test.js`
+- `tests/test_xguru021_gapfill47.js` → `tests/extension-regression-inject.test.js`
+- `tests/test_xguru021_gapfill48.js` → `tests/extension-regression-permission-slot-of.test.js`
+- `tests/test_xguru021_gapfill49.js` → `tests/extension-regression-idmeta.test.js`
+- `tests/test_xguru021_gapfill5.js` → `tests/extension-regression-plan-account-switch.test.js`
+- `tests/test_xguru021_gapfill50.js` → `tests/extension-regression-helpers.test.js`
+- `tests/test_xguru021_gapfill51.js` → `tests/extension-regression-is-connected.test.js`
+- `tests/test_xguru021_gapfill52.js` → `tests/extension-regression-details.test.js`
+- `tests/test_xguru021_gapfill53.js` → `tests/content-tooltip-core-regression.test.js`
+- `tests/test_xguru021_gapfill54.js` → `tests/extension-regression-on-pro-badge.test.js`
+- `tests/test_xguru021_gapfill56.js` → `tests/workbench-content-reply-review-regression.test.js`
+- `tests/test_xguru021_gapfill57.js` → `tests/workbench-regression-includes.test.js`
+- `tests/test_xguru021_gapfill58.js` → `tests/reply-review-tip-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill59.js` → `tests/reply-review-content-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill6.js` → `tests/tooltip-core-background-workbench-regression.test.js`
+- `tests/test_xguru021_gapfill60.js` → `tests/workbench-regression-index-of.test.js`
+- `tests/test_xguru021_gapfill61.js` → `tests/workbench-workbench-core-regression.test.js`
+- `tests/test_xguru021_gapfill62.js` → `tests/workbench-regression-authors.test.js`
+- `tests/test_xguru021_gapfill63.js` → `tests/workbench-regression-overflow.test.js`
+- `tests/test_xguru021_gapfill64.js` → `tests/workbench-reply-review-content-regression.test.js`
+- `tests/test_xguru021_gapfill65.js` → `tests/workbench-regression-loading.test.js`
+- `tests/test_xguru021_gapfill66.js` → `tests/workbench-regression-helpers.test.js`
+- `tests/test_xguru021_gapfill67.js` → `tests/workbench-tooltip-core-regression.test.js`
+- `tests/test_xguru021_gapfill68.js` → `tests/reply-review-regression.test.js`
+- `tests/test_xguru021_gapfill69.js` → `tests/workbench-regression-render-mini.test.js`
+- `tests/test_xguru021_gapfill7.js` → `tests/workbench-background-prompt-core-regression.test.js`
+- `tests/test_xguru021_gapfill70.js` → `tests/workbench-inject-options-regression.test.js`
+- `tests/test_xguru021_gapfill71.js` → `tests/content-options-regression.test.js`
+- `tests/test_xguru021_gapfill8.js` → `tests/settings-background-translate-regression.test.js`
+- `tests/test_xguru021_gapfill9.js` → `tests/extension-regression-grapheme.test.js`
+- `tests/test_xguru022_align.js` → `tests/upstream-parity-regression.test.js`
+
+## 三、代码内命名清理（竞品留痕）
+- CSS 类 `xguru-*` → `xh-*`；`data-xguru-*` → `data-xh-*`
+- providerId `xguru-pro` → `premium-cloud`；`callXguruProApi` → `callPremiumApi`
+- `__xguruFindGqlOp` → `__xhFindGraphqlOp`；`xguruSpin` → `xhSpin`
+- `isBlueVerified` → `isVerifiedAccount`；`resolveAccountBlueVerified` → `resolveAccountVerified`
+- 目录 `src/store/` → `src/modules/`，`src/pro/` → `src/premium/`（load-this-folder 同步）
+- `src/store-adapter.js` → `src/module-adapter.js`；`STORE.md` → `LISTING.md`；`store-assets/` → `listing-assets/`
+- `docs/XGURU-STUDY.md` → `docs/upstream-study.md`
+- 注释/文档中竞品称呼改为中性「上游/upstream」；预置对标示例账号改为 benchmarkdemo/示例账号
+- 深链兼容前缀改为 `#xh-range`（主前缀 `#xhelper-range` 不变）
+- grep `xguru|xhunt|bluev|x auto reply|mileson` 全仓仅剩 README 两处 AGPL 法律署名（见第六节）
+
+## 四、版本号改动（1.9.284 → 0.0.1）
+- `manifest.json`、`load-this-folder/manifest.json` version
+- README 当前版本表述、LISTING 状态与包名 `x-helper-v0.0.1.zip`
+- popup 更新日志首项 v0.0.1；CHANGELOG 新增 v0.0.1 条目，历史保留
+- 构建 zip 改名 `x-helper-v0.0.1.zip`
+
+## 五、引用更新范围
+manifest content_scripts/web_accessible_resources、HTML script/link、JS importScripts/fetch/getURL/路径字符串、CSS url()、tests/tools/文档路径全部同步；load-this-folder 由 tools/sync-load-directory.js 同步校验。
+
+## 六、保留的 AGPL 署名（法律义务，非留痕）
+- README.md 头部版权声明：基于开源 XGuru、作者 mileson/超级峰、AGPL-3.0，项目 AGPL-3.0-only
+- README.md「开源与致谢」段同上
+- LICENSE 未改动
+
+## 七、分享数据与海报整块删除
+- 删文件：src/share-poster.js、src/share-poster.css、src/modules/share-highlights.js（load 副本同步）
+- 工作台 xwbShare「分享数据」入口、sharePosterData/queueSharePoster/openSharePosterUi、actShare 显隐逻辑
+- 曝光弹窗「分享图片」按钮、shareExposure/copyExposureSummary
+- module-adapter whenPoster/postToX 海报适配（深度解读删除后 composer-fill 无消费方，一并删除）
+- 存储键 xam_share_poster_tpl_v1（options/settings/sw-core/workbench-core 键表）
+- i18n 词条：分享数据卡片/分享曝光卡片/分享数据/分享图片；隐私文案去生成分享海报表述
+- 专用测试整删 14 个（poster-share、share-highlights、share-curve、share-layout、export-poster-boundary、exposure-poster-followers、hot-term-poster、audit-d-keyboard-poster、workbench-share-poster-* 6 个）
+- 保留正常分享：曝光文案复制/预填发帖（copyShareCopy/fillShareCopy）、分享分身包
+
+## 八、P0 整组删除（整删不重写）
+- 帖子追踪：src/premium/post-tracking/ 全组（background/dialog/index/media/notice/panel + goal-spirits.webp）；workbench panelTools 宿主、background bgHandlers/callXamProApi/xam:account-start
+- 通知人物卡/父帖/老帖升温：src/author-card.js、author-card-format.js、src/modules/notification-people/、src/modules/notification-parent/（index/resurface/resurface-rules/velocity）；content feedTools/authorCardHost 宿主、设置开关 feedAuthorCard/notificationParentQuote/notificationPeopleStyle
+- 帖子深度解读：src/premium/post-deep-read/（index/share/styles）；workbench 解读历史页、background/settings/options 深度解读动态键 xam_deep_read_v1:* 全链
+- 限流检测：src/modules/visibility/（background/index/panel/text）、src/premium/visibility/settings.js。注：网站联动「限流自查」shadowban 同步保留（与 visibility 面板无关），background BRIDGE_KINDS 含 shadowban
+- 作者洞察：src/author-insights.js、src/author-profile-insights.js；profileInsights 开关
+- 粉丝洞察外壳：src/modules/follower-insights/、xam_follower_insights_v1 键、工作台涨粉卡+粉丝洞察宿主整段（依赖 follower-trend-core 已删）；follower-lens 保留
+- 收益商店版子模块：src/analytics-range.js、src/follower-trend-core.js、src/payout-history.js；workbench 区间参考面板、预测偏差入口；earnings-ui 内联保留 followDaily 历史合并；收益 AGPL/自有核保留
+- 更新提示与签名/QR：src/update-check-background.js、update-peek.js、update-state-core.js、src/xct-signer.js、src/qr-core.js（无自有/明确许可实现证据，整删）；workbench 更新徽章/卡片整块、background 更新消息处理、alarms 权限、引导横幅二维码、xam_update_state_v1
+- monetization-config 删 post-deep-read/follower-insights 条目（33→30）
+- 巡检飞行特效 reply-flight 未动（Stone 未点名）
+
+## 九、微博转发整块删除
+- content.js weiboForwardBtn/dropWeiboForward/forwardToWeibo + service.weibo.com 分享逻辑与调用点（主题 token injectXamThemeStyle/syncXamTheme 已恢复保留，去微博类名）
+- options.html/popup.html 开关行、options.js/popup.js 接线、settings weiboForward 默认与归一化
+- monetization-config forward-weibo 条目；i18n 微博词条 5 键
+- workbench-core 关键词表中的「微博」为话题词，非转发功能，保留
+
+## 十、测试清理
+- 改名前基线 708/708；命名后 694（海报专用删 14）；P0/微博删除后首跑 476/694，清理后 658 个全量通过（见回交）
+- 专测已删功能整删、复合回归删已删断言段；个别复合文件因断言整段依赖已删功能整删（scroll-bookmark、workbench-data、hardening 等）
+
+
+## 十一、删除文件清单（相对首 commit 112 项，含已删功能与专用测试）
+
+- `src/analytics-range.js`
+- `src/author-card-format.js`
+- `src/author-card.js`
+- `src/author-insights.js`
+- `src/author-profile-insights.js`
+- `src/follower-trend-core.js`
+- `src/payout-history.js`
+- `src/pro/post-deep-read/index.js`
+- `src/pro/post-deep-read/share.js`
+- `src/pro/post-deep-read/styles.js`
+- `src/pro/post-tracking/background.js`
+- `src/pro/post-tracking/dialog.js`
+- `src/pro/post-tracking/goal-spirits.webp`
+- `src/pro/post-tracking/index.js`
+- `src/pro/post-tracking/media.js`
+- `src/pro/post-tracking/notice.js`
+- `src/pro/post-tracking/panel.js`
+- `src/pro/visibility/settings.js`
+- `src/qr-core.js`
+- `src/share-poster.css`
+- `src/share-poster.js`
+- `src/store-adapter.js`
+- `src/store/follower-insights/index.js`
+- `src/store/notification-parent/index.js`
+- `src/store/notification-parent/resurface-rules.js`
+- `src/store/notification-parent/resurface.js`
+- `src/store/notification-parent/velocity.js`
+- `src/store/notification-people/actions.js`
+- `src/store/notification-people/index.js`
+- `src/store/share-highlights.js`
+- `src/store/visibility/background.js`
+- `src/store/visibility/index.js`
+- `src/store/visibility/panel.js`
+- `src/store/visibility/text.js`
+- `src/update-check-background.js`
+- `src/update-peek.js`
+- `src/update-state-core.js`
+- `src/xct-signer.js`
+- `tests/test_align_0129_round11.js`
+- `tests/test_align_0129_round12.js`
+- `tests/test_align_0129_round3.js`
+- `tests/test_align_0129_round5.js`
+- `tests/test_align_0129_round6.js`
+- `tests/test_align_0129_round7.js`
+- `tests/test_align_0130_changed_host.js`
+- `tests/test_align_0130_new_modules.js`
+- `tests/test_align_0130_round11c.js`
+- `tests/test_align_0130_round2_b.js`
+- `tests/test_align_0130_round2_d.js`
+- `tests/test_align_0130_round8.js`
+- `tests/test_align_0131_c.js`
+- `tests/test_align_0136_deep_read.js`
+- `tests/test_align_0136_deep_read_share_hardening.js`
+- `tests/test_align_0136_follower_insights.js`
+- `tests/test_align_0136_incidental_a.js`
+- `tests/test_align_0136_notification.js`
+- `tests/test_align_0136_notification_follower_hardening.js`
+- `tests/test_align_0136_share_highlights.js`
+- `tests/test_align_0145_round19a.js`
+- `tests/test_align_0145_round20a.js`
+- `tests/test_audit_round2_a11y_i18n_docs.js`
+- `tests/test_audit_round5_d_keyboard_poster.js`
+- `tests/test_cbatch_ui.js`
+- `tests/test_export_poster_boundary_round.js`
+- `tests/test_exposure_poster_followers_align.js`
+- `tests/test_fuzz_round3.js`
+- `tests/test_l8_seg1_injection.js`
+- `tests/test_l8_seg2_qid_cache.js`
+- `tests/test_l8_seg4_panel.js`
+- `tests/test_live_follower_top.js`
+- `tests/test_notification_parent_quote_toggle.js`
+- `tests/test_r23d_profile_insights.js`
+- `tests/test_r23f_visibility.js`
+- `tests/test_r24a_visibility_header.js`
+- `tests/test_r24c_insights_visibility.js`
+- `tests/test_r24e_workbench_foot_align.js`
+- `tests/test_r25a_visibility_header_foot.js`
+- `tests/test_r27b_regression.js`
+- `tests/test_r28c_qr_scannability.js`
+- `tests/test_r29b_workbench_data.js`
+- `tests/test_r31b_poster_share.js`
+- `tests/test_r31c_notification_patrol.js`
+- `tests/test_r32a_hot_term_poster.js`
+- `tests/test_r34b_scroll_bookmark.js`
+- `tests/test_r36c_analytics_range.js`
+- `tests/test_race_quota_round3.js`
+- `tests/test_render_round3.js`
+- `tests/test_round18_d_workbench.js`
+- `tests/test_round25_d_panel.js`
+- `tests/test_round28_d_panel.js`
+- `tests/test_round29_d_panel.js`
+- `tests/test_round30_d_panel.js`
+- `tests/test_round31_d_panel.js`
+- `tests/test_round34_d_panel.js`
+- `tests/test_round35_d_panel.js`
+- `tests/test_round36_d_panel.js`
+- `tests/test_round38_c_content.js`
+- `tests/test_round38_d_panel.js`
+- `tests/test_scroll_jank_r32d.js`
+- `tests/test_set_reminders_align_0145.js`
+- `tests/test_store_0_1_26_align_round12_e_manifest_bg_settings_i18n.js`
+- `tests/test_store_0_1_26_align_round14_d_workbench.js`
+- `tests/test_store_0_1_26_align_round8_c_css.js`
+- `tests/test_store_0_1_29_align.js`
+- `tests/test_store_0_1_29_round2_part2.js`
+- `tests/test_update_peek_align.js`
+- `tests/test_v1_9_187_share_curve.js`
+- `tests/test_v1_9_192_share_layout.js`
+- `tests/test_v1_9_67.js`
+- `tests/test_v1_9_68_hardening.js`
+- `tests/test_xguru021_gapfill44.js`
+- `tests/test_xguru021_gapfill55.js`
+
+## 十二、新增文件（27 项）
+
+- `docs/decision-log.md`
+- `docs/naming.md`
+- `src/module-adapter.js`
+- `tests/audit-a11y-i18n-docs.test.js`
+- `tests/background-index-reply-review-regression.test.js`
+- `tests/changed-host.test.js`
+- `tests/content-background-actions-regression.test.js`
+- `tests/content-regression-signer.test.js`
+- `tests/fuzz.test.js`
+- `tests/incidental-a.test.js`
+- `tests/index-options-earnings-ui-regression.test.js`
+- `tests/live-follower-top.test.js`
+- `tests/module-adapter-author-card-format-reply-review-core-regression.test.js`
+- `tests/new-modules.test.js`
+- `tests/notification-follower-hardening.test.js`
+- `tests/notification-patrol.test.js`
+- `tests/notification.test.js`
+- `tests/race-quota.test.js`
+- `tests/render.test.js`
+- `tests/set-reminders.test.js`
+- `tests/workbench-content-regression.test.js`
+- `tests/workbench-foot.test.js`
+- `tests/workbench-options-background-regression.test.js`
+- `tests/workbench-panel-regression-actions.test.js`
+- `tests/workbench-panel-regression-strict.test.js`
+- `tests/workbench-panel-regression-studio.test.js`
+- `tests/workbench-workbench-core-reply-review-regression.test.js`
+
+## 十二、删减残留清理（2026-12-29 第二步）
+
+### i18n 孤儿词条清理
+- orphan-report 确定孤儿 111 键：110 键为已删功能词条（更新提示/深度解读/通知人物卡与老帖升温/作者与粉丝洞察/分享海报等），en/ja 词典同步删除；断连横幅标题接回截图文案「请刷新页面，重新连接 X助手」保留在用，旧标题键「扩展刚更新，请刷新本页」删除，净删 111 键/语。
+- `蓝V小精灵草稿建议` 源串改中性 `X助手草稿建议`（词典键同步改名）；workbench/content 注释中竞品称呼改中性。
+- tests/i18n-orphan-report.test.js 上限 111 收紧为 0，en/ja 键集全等。
+- 删除键清单（111）：「新版就绪」、「新版本已就绪」、「立即刷新生效」、「已升新版」、「已升至新版本」、「升级新版」、「发现新版本」、「忽略此版」、「较昨日同期」、「发帖文案模板」、「复制文案」、「保存失败，请检查剩余空间或移除旧草稿」、「回复率」、「人，短帖涨粉」、「已被浏览器拦截，请允许本站的弹出窗口」、「没找到推文正文」、「预测偏差」、「暂无可对照的发放记录」、「，约 」、「较昨日」、「已追踪新增合计」、「已复制曝光明细摘要」、「开通 Pro 后即可查看解读历史与生成长图。」、「原帖或引用的评论暂时无法读取。」、「这份解读暂时无法打开。」、「这条帖子正在解读，请稍后重试。」、「暂未生成完整解读，请重试。」、「还没配置 AI 接口，配置后即可生成解读。」、「暂时无法完成，请重试。」、「原帖配图」、「打开原评论」、「文字解读」、「正在重新解读…」、「正在打开帖子解读…」、「去配置 AI」、「本次免费」、「生成长图」、「AI 写一篇」、「转帖（含引用帖）」、「解读历史」、「搜索帖子或作者」、「正在读取解读历史…」、「没有找到解读记录」、「内容结构」、「可能的互动」、「创作角度」、「解读长图」、「正在生成长图…」、「保存到本地」、「可以在这里编辑帖子」、「附上解读长图」、「填入 X」、「未能保存默认风格，请重试」、「帖子解读长图」、「未能生成长图。」、「长图已复制」、「正在写草稿…」、「这个分身暂时不可用，请切换分身后重试。」、「草稿暂未通过检查，请重新生成。」、「已保留你正在编辑的草稿。」、「未能生成草稿，请重试。」、「请到 X 检查编辑器或发布结果。」、「未能完成此操作，草稿已保留。」、「取消默认」、「设为默认」、「原稿和引用贴」、「同一版本只提醒一次」、「通知显示方式」、「账号卡片」、「X 原生头像」、「大佬来了」、「吻合」、「老帖又有新互动」、「有新想法、新观点或新进展吗？」、「收藏数」、「本机记录两次后显示趋势」、「 条发布」、「 条发布满 24 小时且有曝光数据」、「与我相关」、「内容分布」、「切换到互动率」、「切换到曝光中位数」、「创作者帖子」、「发布时段」、「发布频率」、「发布高峰 」、「发帖从少到多，0 条、1 条、2–3 条、4–7 条、8 条及以上」、「多个时段并列」、「对数缩放，移入柱子查看实际曝光」、「工作日」、「帖子加载失败」、「数据表现」、「暂无你的创作样本，无法判断相关性」、「暂无曝光数据」、「暂时无法推荐，请稍后重试」、「曝光中位数」、「最新发布」、「最近没有匹配你兴趣的帖子」、「最近没有新帖子」、「查看媒体」、「看看最新发布」、「看看近期热门」、「请先配置 AI 接口后再试」、「近 30 天 · 已读取 」、「近期暂无热门帖子」、「近期热门」、「近期表现」、「这项统计暂未更新」、「互动率 =（点赞 + 回复）÷ 曝光，仅统计有曝光数据的帖子」、「占比按已分类的 {a} 条计算，另有 {b} 条待分类」、「扩展刚更新，请刷新本页」
+
+### 披露文案同步
+- LISTING.md / README.md / docs/privacy.html / listing-assets/PERMISSION-JUSTIFICATIONS.md / listing-assets/SUBMISSION-CHECKLIST.md：已删功能表述整段移除（帖子追踪/深度解读/限流检测/作者主页洞察/粉丝洞察/老帖新互动/通知人物卡/通知父帖/微博转发/版本更新检查/分享海报），仅保留「已整删」声明句；不把已删功能写成卖点。
+- 权限理由与现 manifest 对齐：permissions 仅 storage/unlimitedStorage（alarms 已随更新提示移除，理由表删行）；host 仅榜单双域 + xhelper.pages.dev（网站联动/Pro 手动触发，无版本检查 GET）；content_scripts 六段计数更正（段2 33 文件、段3 8 文件）；WAR 6 条；签名加载 X 第一方模块的例外声明删除（xct-signer 已整删，现无此加载）。
+- docs/module-registry.md 删除 35 行已删文件登记，preflight 问题 0 项。
+
+### 存量 storage 旧键主动清理
+- background DEAD_KEYS 新增：xam_share_poster_tpl_v1、xam_follower_insights_v1、xam_visibility_v1、xam_update_state_v1、xam_update_shown_v1、xam_upgrade_shown_v1；DEAD_KEY_PREFIXES 新增：xam_deep_read_v1:、xam_post_tracking:（与首 commit 键表 diff 核定）。
+- sweepDeadKeys() SW 启动即跑一次 + onInstalled 再跑，幂等；现行键（设置/数据/切号保险库）不在表内。设置对象内已删开关字段由 normSettings 只认 DEFAULTS 键自然丢弃。
+- 回归：tests/dead-storage-keys.test.js。
+
+### 来源门禁
+- 新增 tools/source-gate.js：扫 src/_locales/manifest/LISTING/README/privacy/listing-assets，模式 xguru/xhunt/X Auto Reply 变体/BlueV/mileson/蓝V大神/蓝V小精灵；仅放行 LICENSE/NOTICE、README AGPL 署名行、ZH_BRAND 品牌防御映射行。历史记录文件（本清单/CHANGELOG/upstream-study）不在扫描范围。
+- 接入 tests/source-gate.test.js（含注入竞品词拦截验证）；现仓扫描 79 文件 0 命中。
+
+## 十三、帖子深度解读自有重写恢复（2026-12-29，D012）
+
+- 新增自有模块 `src/post-deep-read.js` + `src/post-deep-read.css`（manifest 注入段5 与 translate 同段，module-registry 已登记）；功能对齐旧版规格，代码结构/文案/图标自有，未搬回已删 B 文件；分享海报/微博转发不恢复。
+- monetization-config 恢复 `post-deep-read` 条目（limited：AI 解读/草稿免费 BYOK，长图导出与解读历史 Pro），功能计数 30→31，README 生成段同步。
+- background DEAD_KEY_PREFIXES 移除 `xam_deep_read_v1:`（恢复为活键，历史 xam_deep_read_v1:<当前账号> 上限 200 条/账号）；`xam_post_tracking:` 保留死前缀。tests/dead-storage-keys 同步。
+- i18n 新文案 42 键三语同步入 en/ja 词典，键集全等、orphan 0、来源门禁 0 命中。
+- 披露文案同步恢复深度解读表述：LISTING.md / README.md / docs/privacy.html / listing-assets 两件（已整删清单移除深度解读）。
+- 回归：tests/post-deep-read.test.js（Node harness 真执行纯逻辑核与接线锁）。
+
+## 十四、作者洞察（含主页洞察）自有重写恢复（2026-12-29，D013）
+
+- 新增自有模块 `src/creator-insight.js` + `src/creator-insight.css`（manifest 注入段5 与 translate/post-deep-read 同段，module-registry 已登记）；功能对齐旧版规格，代码结构/文案/图标自有，未搬回已删 B 文件（author-insights.js/author-profile-insights.js 保持删除）；分享海报/微博转发不恢复。
+- 设置开关 `profileInsights` 恢复（settings 默认开+归一，options 时间线组开关行）；关则悬浮入口与主页面板全撤。
+- monetization-config 旧版无本组条目，不新增条目，功能计数保持 31；Pro 门控口径同旧版（底细/对标/备注/发布时段/内容分布 Pro，AI 拆解与与我相关 BYOK 免费）。
+- i18n 新文案 71 键三语同步入 en/ja 词典，键集全等、orphan 0、来源门禁 0 命中。
+- 披露文案同步恢复作者洞察表述：LISTING.md / README.md / docs/privacy.html / listing-assets 两件（已整删清单移除作者洞察，含数据拉取与 AI 外发口径）。
+- 回归：tests/creator-insight.test.js（Node harness 真执行纯逻辑核、渲染与接线锁）。
+
+## 十五、E 类切除第二批 · workbench-core 蓝V洞察 + workbench.css 五段（2026-12-29，D016）
+
+- `src/workbench-core.js` 蓝V洞察段自有重写：`exposureFindings` 三类信号（转化/形态/触达）结构与注释换自有组织（候选池按形态分组、冠军篇/基线、每万曝光汇总、触达配对与极值回退分段说明），功能规格、数据口径、阈值（曝光 ≥1000、计数 ≥3、率两位小数严格高于基线、形态每组实测 ≥2 且总关注 ≥3、触达展示占比一位小数反向）与输出结构不变。
+- 蓝V洞察 AI 建议全套自有重写：样本配对（领队/同题材对照稀有度计分/上周同日/入选 ≤10）、方向复核（率可比门槛、share/verified 不同日与跨期正好 7 天）、引文回查、已覆盖三字组 ≥70%、假设例子防误认、提示词（查重/配对/选指标/引文/why/action/反查六段自有表达，JSON 契约与限长不变）、解析校验（编号/限长/禁数字断言/去重/全剔返回 null/空 cards 合法）、刷新口径（24h 必刷新、6h 指纹变刷新、失败 30 分钟冷却、48h 不算 current）、渲染复核。内部辅助改 `vi*` 命名，导出名与缓存 entry 形状不变；样本 data/signature 与改前逐字一致（金标准对照）。
+- 同文件小段：爆款公式底行 traits 说明段（样本/对照单遍 tally、3 小时桶半数门槛、码点字数，注释自有）；累计/预估分栏 `payoutBarSplit` 循环分栏重写（左列钉住/已发放 ≥4 拆分/>6 纯横滚/提示条件不变）；writing-pack summary 序列化段 `classifySkillPrompt`/`classifiedSkill` 自有表达（只发 summary+excerpt、缺失写 null 占位、14 法顺序与合并去重/article 口径不变）；`visibleHotTweets` 过滤口径注释与循环结构自有（排除引用/回复/推广/社交上下文、门槛 500、近 24h、未来界 +1h、同 id 去重不变）。
+- `src/workbench.css` 五段数值自有化（尺寸/间距/圆角/阴影/时长小幅调整，布局/悬浮/点击/吸附/翻转不变）：曝光明细弹窗（遮罩/弹窗 528px/圆角 20/汇总卡/趋势图 84px/列表行/分页）、蓝V洞察条（gap 9/卡片 padding 与圆角/边缘渐隐 26px）、涨跌箭头（11.5px/650、箭头 1.08em、今日档 10.8px/550）、曲线悬浮窗（宽版 332/628px、对照表间距、排行行与名次牌、双列 gap）、hero 心情系统（浮动/眨眼/挥手/写字/星芒/爱心/汗滴等时长与幅度、悬停缩放、揉脸阴影；小精灵本体资产与 ai-sprite-core 未动）。
+- 测试：受影响断言改新表达/新数值、功能断言保留（delta-arrow-colors、hero-mood-system、sprite-hands、hot-followers-sprite、workbench-ai-sprite-front-css-regression、workbench-core-ai-brain-core-text-core-core-regression、workbench-regression-exposure、audit、expo、expo-card、extension-regression-sprite、workbench-options-regression、workbench-regression-content、workbench-workbench-core-regression）；新增 `tests/e-class-batch2-regression.test.js`（三类信号口径、样本/提示词/解析/刷新、小段口径、CSS 五段数值与交互选择器）。
+- 未动：content 余下段、workbench.js 各表面段、巡检飞行特效、小精灵本体资产（ai-sprite-core）、断连提示条（D005）；不升版、不 push。
+
+## 十六、E 类切除第三批 · workbench-core 六段 + workbench.css 八段（2026-12-29，D017）
+
+- `src/workbench-core.js` 六组自有重写（结构换组织，功能规格/阈值/口径/输出结构不变，金标准 fixture 逐字一致）：相对时间 `ago` 单位表驱动（90 秒刚刚、分钟/小时/天四舍五入、秒级戳与未来脏值口径不变）；雷达 `buildRadar` 入池资格判定抽出、计数表钳制（赞+转+回、收藏不进分子、转数双字段）、同 id 去重与排序键数组逐级定序（流速高匹配 ×1.15、势能分、浏览量、时刻、id）；爆款 `buildHitPosts` 三档排序键表（曝光/互动率/互动总量）、互动量优先分析字段缺失归约补算、字数码点、互动率池 ≥1000 逐级回退、同分比曝光、回复曝光占比循环重组；波形 `waveSlots` pending 只补过去缺失日；数据提醒 `metricAlerts` 四类判定表、`metricSnapshot` 字段规格表（键序不变）、`metricCompare` 六类事件（同发放期/同窗口/同日同源/周滚动窗/粉丝 ≥10）判定重组；可读性 `sampleText` 归一流水线、`spaceChecklist` 规整判定（引言未 trim 结尾判定保留）、`hasUnsupportedExperience` 逐句循环（引文抹平、疑问句豁免）；趋势 `parseTrendReading` 整数编号映射去重截 3、`trendSnapshot` 上限 40 含收藏互动、`trendShouldReread` 频控/换血/涨幅/年龄阈值不变且新话题判定抽 `hasSharedNewTopic`（ngram 词表、只读原文、≥3 作者共用）。
+- `src/workbench.css` 八段数值自有化（尺寸/间距/圆角/阴影/时长小幅调整，布局/悬浮/点击/吸附/翻转不变）：收益柱左列钉住+chart-scroll（柱高 116、钉列 56/112、横滚列 44、渐隐 24）；支付徽章（高 23、间距 13）；覆盖层（日历贴纸 right 11/高 44/rotate 14deg、热点行胶囊高 27、引用钮 33、趋势卡 --ix 11/--iy 9、查看原帖字号 12.5）；insight 动效编排（光点 5.5px、错峰 105/185ms、轨道 3.3s、星光/曲线 2s、gather/absorb/catch 关键帧百分比、加载 min-height 126，精灵飞行/姿态帧未动）；设置页（语言分段、时区触发器高 38/弹层圆角 13/列表 218、开关开态 #009e66、流速预览、诊断/评分卡）；本期曝光卡（填充 padding 0 7、曲线高 46、图例间距）；cp-media（工具高 56、画廊格 min(84px,29%)、候选 calc 18px、选图钮 23）；第三轮 A 区（分析聊天日志 402/气泡/数值卡/输入框/历史菜单 268、创作台周历/技能货架 min(138px)/技能包圆角 15、公式舞台 126 与 ins-rise 1.65s、庆祝舞台 100×88/徽章 71/火花 .98s、同步骨架 shimmer 1.45s/图表 100、分身菜单、对标 pill/写钮、分身包 chip、AI 引擎卡、精选包轮播、整屏历史 402）；小段 bmava/pick-ava 浅蓝底 .16、patrol-seg 窄屏 padding、资格条、设置按钮 active、技能样本预览。
+- 商店版提及计数：core 77→60、css 14→2（余 hero idle 注释与 work-spirit 姿态帧，随小精灵批）；workbench.js 398、content 99 未动。
+- 测试：受影响断言改新表达/新数值、功能断言保留（audit、delta-arrow-colors、expo、extension-regression-details/on-pro-badge/sprite、hot-followers-sprite、material-media、trend-insight-motion、workbench-ai-sprite-front 两件、workbench-options 两件、workbench-panel-regression-workbench、workbench-regression-length/overflow/writing、workbench-settings-content-panel-settings-regression、workbench-tooltip-core-regression、workbench-workbench-core 两件）；新增 `tests/e-class-batch3-regression.test.js`（六段口径与 CSS 八段数值/交互选择器）；README 生成段随新测试文件刷新。
+- 未动：content 余下段、workbench.js 各表面段、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 work-spirit 姿态帧）、断连提示条（D005）；不升版、不 push。
+
+## 十七、通知页去掉深度解读胶囊（2026-12-29，D018）
+
+- `src/post-deep-read.js`：胶囊路由判定抽纯函数 `capsuleRouteAllowed` 并导出，排除表新增 `notifications`；`scan` 改走该判定，切到通知页等排除路由时 `removeCapsules()` 清已注入胶囊。翻译胶囊（translate.js）未动，通知页保留翻译；时间线/帖子详情/长文视图保留深度解读胶囊。
+- 回归：`tests/post-deep-read.test.js` 新增路由断言 5 条。
+
+## 十八、E 类切除第四批 · core 八段 + workbench.js 三组（2026-12-29，D019）
+
+- `src/workbench-core.js` 八组自有重写（结构换组织，功能规格/阈值/口径/输出结构不变，金标准 fixture 逐字一致）：时区搜索 `matchTimezones`（英文搜索面表 `TZ_EN_SEARCH` 抽出、偏移搜索面 `tzOffsetSearchText`/子序列 `isSubsequence`/单词命中 `tzTokenHits` 拆分，搜索面顺序城市/地区/英文名/区名/偏移/别名与 utc/gmt 归一、子序列长度 ≥2 口径不变）；区间深链 `parsePeriod`（分段解析替整正则，`#xhelper-range`/`#xh-range` 双前缀、kind/which 白名单、日期合法性与 from≤to、时间 HH:MM、空时间 undefined 口径不变）；面板路由 `panelRouteAllowed`（静态路由 some 判定、本人主页/子页签判定重组）与 `tabBadge` 封顶注释；限流闸门 `rateGateUntil`（`raiseGate` 钳制收口：已存闸钳 30 分钟、429 reset 钳 [now+60s, now+30min] 无 reset 默认 15 分钟、剩余额度 ≤2 提前闸钳 20 分钟、脏 reset Infinity 口径不变）；热点池判定 `hasCurrentHotItems`（谓词逐项：近 24h/未来界 +1h、浏览 ≥500 且 ≤1e12、非本人）；诊断报告 `buildDiagnosticReport` 的 reporting/deliveryFailures 组装（先建主体再附段，键序、最近 20 条、脱敏清洗不变）；整词分词 `tokenizeWordsRaw` 注释与英文词循环、ngram 分词与探头停用表注释自有表达（分词正则/停用表/去重口径不变）。
+- `src/workbench.js` 三组（设置表面与头部/页脚最低风险组，功能/位置/悬浮/点击不变）：头部 helpers——区间分隔符表 `RANGE_SEPS`+`rangeSep`（日期英文「 – 」/金额英文「–」口径不变）、原帖链接 `radarPostUrl` 函数化（只认 x.com url、数字 id 拼 i/status、否则空）、巡检钮 aria 文案表 `REPLY_ARIA`、精确计数 `exactCount` 函数化（非有限显「—」）、涨跌箭头 `CHANGE_ARROW` 自绘几何 `M2.6 12.8Q8.6 12.4 9.8 3.8M4 6.2Q8.4 2.2 9.8 3.2Q11.4 4.2 13.2 8.6` 与色值/标签表 `CHANGE_COLORS`/`CHANGE_LABELS`（同 viewBox 16/描边 3/浅色 #22795e·#b44b53/aria/金额 <1%·999%+ 口径，下降 CSS 翻转不变）、`IC.log` 诊断日志图标自绘（17×17、描边 1.9，折角文档+下载箭头几何自有）；页脚同步提示——`setSyncText` 明细组装（曝光/收益同步时刻两行、warn note 前挂、titleOverride 优先）、`showSyncNote`/`showFlash` 时长口径（warn 4000ms、成功 1800ms）、`isArticleOf` 长文判定注释；设置页时区选择器——`tzBadgeHtml`（默认/地区徽标）与 `tzOptionHtml`（单行选项+搜索过滤）抽出、`tzListHtml`/`tzPickerHtml` 组装重组（auto 行、自定义区置顶、搜索空态、aria-selected/expanded 不变），渲染 HTML 与改前逐字一致（金标准六态对照），旗帜 SVG 为国旗事实图形保留。
+- 商店版提及计数（按行）：core 60→44、workbench.js 398→382；content 99、css 2 未动。
+- 测试：受影响断言改新表达、功能断言保留（delta-arrow-colors 箭头自绘路径+色值表）；新增 `tests/e-class-batch4-regression.test.js`（core 八段口径 + workbench 切片真执行头部 helpers 三语与时区选择器六态渲染 + 出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：content 余下段、workbench.js 其余表面段、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 十九、E 类切除第五批 · core 尾组 + workbench 数据组（2026-12-29，D020）
+
+- `src/workbench-core.js` 尾组自有重写（结构换组织，功能规格/阈值/口径/输出结构不变，金标准 fixture 逐字一致）：创作者画像 `peekProfile`（资格判定循环、曝光字段回退 `impressionsOf` 与主导语言 `isZhText` 抽出共用、词权重 Map 插入序与质量加权截 48、空样本 lang=zh 不变）；匹配 `matchScoreFor`（正权重命中循环、展示前 4、高匹配 hits≥2 或分≥24、引用帖语言判定不变）；证明词 `proofTerms`（已知曝光均值、成功帖 >均值 1.15 倍且 90 天内、未来毒帖排除、区分度×质量排序不变）；比率/拆解 `ratioStat`/`breakdownMeta`（计数钳制 `nonNeg`/`repostsOf` 收口、三档判定表、流速回退档循环、类型标签表内嵌）；换一条 `swapPick`（候选池循环+本人原创判定复用、三级降级判定表、同文指纹不变）；热点 proof/learn `studioRank`（信号加权/半衰期/样本截 200/档案备注整段权重 3/less 30 天隐藏/why 优先级与计分公式不变，名次项按过滤后序号）；学习上下文 `studioInterests`/`learnedLength`（ngram 兴趣词 >1 前 7、近 12 篇平均字数循环）；分身选择器 `voicePickerModel`（行组装 `rowOf` 收口、per-card 快照/停用标/草稿数/选中态与键序不变）。
+- `src/workbench.js` 数据组（功能/位置/悬浮/点击不变，渲染 HTML 金标准三语逐字一致）：占比波形命中区 aria（月日标签 `mdLabelOf` 与占比文本 `shareTextOf` 抽出、7 天前对比 description/百分点差/is-last·pending 优先不变）；单日悬停明细 `renderShareDayTip`（占比文本统一 `shareText`、大字/持平标题、对比表行表组装、无对比公式+两步、双列排行行循环与空状态不变）；按天排行聚合 `postsOfDay` 循环重组（归日/压空白/id-url 保留/曝光降序不变）；占比条 `ratioBarHtml` 组装重组（填充内/外标签、游标 passed、占比未知不挂 0% 不变）。
+- 商店版提及计数（按行）：core 44→26、workbench.js 382→364；content 99、css 2 未动。i18n 词典删真孤儿键「7天前」en/ja 各 1（此前仅靠注释文本被孤儿扫描误认在用），orphan 保持 0。
+- 测试：新增 `tests/e-class-batch5-regression.test.js`（core 八段口径 + workbench 切片真执行单日悬停明细/占比条三语与按天聚合 + 出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：content 余下段、workbench.js 其余表面段、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十、E 类切除第六批 · core 清零 + workbench 热点组（2026-12-29，D021）
+
+- `src/workbench-core.js` 余段自有重写（结构换组织，功能规格/阈值/口径/输出结构/键序不变，金标准 fixture 207 键逐字一致）：分身形象（`VOICE_COLOR_ROWS`/`VOICE_SHAPE_ROWS` 行表驱动，云朵身形/微笑/眨眼/星芒与十形状配件几何自绘，同 viewBox 88×84、类名、色值、旧 id 映射与默认色序）；选题预览 `mediaItemsOf`/`topicPreview`/`libPostFields`（`httpsOnly` 收口、媒体循环组装、数值只认有限数字、译文 ≤3500/语言 ≤32、engRate 缺省口径不变）；per-card 全套（`studioCardId` 前缀判定、`normalizeProfile` 字段上限表、`normalizeLibItems` 去重双登记、`normalizeSkillPack` 抽出、少看分账 `cleanDismissedAuthors`/`cleanDismissedPosts` 循环、切卡/写前合并循环重组，顶层投影与分账认领口径不变）；学习信号 `pushSignal` 守卫收口与 less 同账号去重、`forgetSignal`/`libraryAdd`/`libraryRemove`/`dismissHotPost`/`undismissHotPost`/`filterDismissedHotPosts` 循环重组（500 条上限、paused 守卫、纯空白仍记不变）；`profileText` 三语标签表（ja 无 style 回退口径保留）；写作技能 `WRITING_SKILL_ROWS` 行表+`SKILL_BY_ID` 索引、`skillRules` 装配序去重、`skillEquipPreview` 已装配集合判定（14 法 id/标签/规则与别名不变）；导入检查 `parseSkillText`（`SKILL_METHOD_ROWS` 行表、风险/用途/候选行正则抽常量、方法键检出序、候选行循环截 8、frontmatter/用途/风险错误码与 excerpt 1800 不变）；技能装配 `skillPackInstall` 去重收口、`effectiveSkillRules` 约束英文映射表（勾选原文警告与截断不变）；文章 `articleDraftUpsert`/`articleProposal`/`capStudioPrompt`/`buildArticlePrompt`（三语提示词头与段落组装表驱动，11980 封顶保尾 2600 不变）；`parseSkillZipEntries` 路径判定收口（条目/路径/重名/扩展名/大小/恰一份 SKILL.md/同前缀与错误码不变）。
+- `src/workbench.js` 热点组（功能/位置/悬浮/点击不变，渲染 HTML 金标准三语逐字一致，舞台几何除外）：`renderTrendCard` 拆 `trendSourceRowHtml`（来源行头像/流速/媒体标/原帖链接/busy inert）与 `trendStageHtml`（轨道 dash 58 9 12 7、曲线/星光自绘几何，同类名与动效，精灵飞行未动）；`renderHot` 拆 `hotNoticeText`（八态文案表）、`hotThumbHtml`（GIF/mm:ss/N图角标与无链接容器口径）、`hotQuotedHtml`、`hotRowHtml`（作者行/理由徽章/查看原帖/流速/时间/页脚四钮组装收口，`WHY_LABELS`/`WHY_DETAILS` 表驱动）；两档过滤、少看分账、空态判定、状态行与雷达延迟口径不变。
+- 商店版提及计数（按行）：core 26→0、workbench.js 364→342；content 99、css 2 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：新增 `tests/e-class-batch6-regression.test.js`（core 十段口径 + workbench 切片真执行热点组三语渲染含舞台路径 + core 清零与本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：content 余下段、workbench.js 其余表面段（含数据组另一份 ins-spell 舞台副本）、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十一、E 类切除第七批 · workbench 数据组爆款榜 + content AI 菜单 picker（2026-12-29，D022）
+
+- `src/workbench.js` 数据组（功能/位置/悬浮/点击不变，渲染 HTML 金标准三语逐字一致，几何除外）：`renderHits` 拆 `hitFilterBar`（筛选段互斥按钮组装）、`formulaCardHtml`（样本≥3 出卡、busy 旧公式/选题 inert 保留、错误条切片键控）、`formulaStageHtml`（ins-spell 舞台轨道 dash 54 9 14 6/柱/星光自绘几何，同类名与动效）、`hitRowHtml`（整行跳原帖/名次 r1-r3/曝光条最低 3%/媒体标）、`hitsEmptyHtml`（筛选空范围提示与池空同步引导二分）；`formulaBulletsHtml` 图标规则表 `BULLET_ICON_RULES`+轮换表、`formulaStatsLine` traits 循环组装、`engineBadgeHtml` 标签表；类型段图标 `HIT_KIND_ICONS` 自绘几何（16 视框/13px/描边 1.6）。公式切片存取、自动刷新引擎就绪判定、选题行、回复占比行口径不变。
+- `src/content.js` AI 菜单 picker + composer 润色钮组（行为金标准逐项一致）：外点判定 `aiMenuOwns` 收口（菜单+触发钮不算外点）；按下隔离 `AI_PRESS_SELECTOR`+`pressIsolation` 表（pointerdown 只 stopPropagation、mousedown preventDefault+stopPropagation）；点击委托 `AI_CLICK_ROUTES` 路由表（润色/表情钮/表情格/重写钮，AI 钮 toggle 与残留引用首击口径不变）；键盘导航 `AI_MENU_NAV` 表（方向循环/Home 回顶/End/Enter 与 repeat 守卫/Esc 回焦）；`positionMenu` 夹取 `clampToView` 收口（窄窗下限 8 优先）。合成事件守卫、350ms outside 宽限、aria 口径不变。
+- 商店版提及计数（按行）：workbench.js 342→316、content 99→83；css 2 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：受影响断言改新表达、功能断言保留（content-regression 四件、f-ai-menu-first-click、hit-filters、polish、regen-toolbar、reply-review-earnings-tap-popup-regression、trend-insight-motion、workbench-options-regression、workbench-regression-includes、workbench-ai-sprite-core-ai-sprite-front-regression-workbench）；新增 `tests/e-class-batch7-regression.test.js`（切片真执行爆款榜三语多态 + picker 键盘/外点/定位 + 本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：workbench.js 其余表面段、content 其余段（私密对话/书签 picker/热榜拖拽等）、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十二、E 类切除第八批 · workbench 对标详情组 + content 书签 picker（2026-12-29，D023）
+
+- `src/workbench.js` 对标组（功能/位置/悬浮/点击不变，渲染 HTML 金标准三语逐字一致，几何除外）：`bmSyncBarHtml` 状态四态表（限流冷却/同步进度/上次同步/自动轮转）+按钮禁用态收口；`renderBench` 详情段拆 `bmUpdAgoText`（90 秒刚刚/分钟/小时/天单位表，秒级戳归一不变）、`bmTrendSvg`（近14天折线自绘几何 x=6+i*20.6、y=52-占比*44，同 viewBox 280×56/描边 #1d9bf0/14 点）、`bmStatsHtml`（五格表组装）、`bmRangeSegHtml`（范围/排序段共用组装）、`bmCardEditorHtml`、`bmDetailHeadHtml`（刷新 spinning/aria-busy/限流禁用、移出、用 TA 风格写）、`bmProfileHtml`（头像/首字母占位、已存条数、更新时刻、错误行）、`bmPerfHtml`（战绩/写过次数）、`bmLookRowHtml`（分身形象选中态）、`bmStyleHintHtml`、`bmFormulaHtml`、`bmToolsHtml`、`bmStyleCardHtml`（标签行加粗 1-12 字、空行丢弃）、`bmTopListHtml`（名次 r1-r3、曝光条最低 4%、流速徽章、互动/收藏 meta、拆解/借势写、空态三分支）。对标列表段未动，留下一批。
+- `src/content.js` 书签 picker 组（行为金标准逐项一致，几何除外）：`bkEnsure` 监听表驱动（mouseenter/focusin 保活、mouseleave/focusout 排关、click/keydown、输入框 keydown/keypress/keyup 热键隔离 Esc 除外，合成事件不保活）；`bkPosition` 离屏/零 rect 判定收口与 `clampTo` 夹取（宽 min(292,max(160,视口-16))、优先右侧放不下翻左、gap 8 不变）；`bkRender` 头部四态表（已保存到/不在任何文件夹或还没收藏/查询失败/确认中）、文件夹项组装（menuitemcheckbox/aria-checked/roving tabindex、空名回退 id、丝带图标自绘几何 `M6.6 3.4h10.8…` 同 viewBox 24）；`bkScheduleHide` 焦点在菜单内/悬停不关、260ms 延迟不变；`bkErrToast` 错误分型表（NO_PREMIUM/404/429/无状态/5xx/兜底）；`bkOnClick` 真实点击守卫（合成不写、键盘 internal 放行）注释自有；`bkOnKey` 导航表（方向循环/Home 回顶/End、Enter/Space 同点击路、IME 229/合成/repeat 守卫不变）。
+- 商店版提及计数（按行）：workbench.js 316→298、content 83→71；css 2、core 0 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：受影响断言改新表达、功能断言保留（content-regression 四件、content-settings-popup、earnings-dashboard 两件、panel-regression、stray-overlay、workbench-benchmarks-ui、workbench-panel-gallery、workbench-regression 两件）；新增 `tests/e-class-batch8-regression.test.js`（切片真执行对标详情三语多态+同步条四态、书签三态/定位翻转离屏/键盘导航/点击移入移出/合成守卫/错误分型 + 本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：workbench.js 其余表面段（含对标列表段）、content 其余段（私密对话/热榜拖拽/账号识别链等）、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十三、E 类切除第九批 · workbench 对标列表组 + content 私密对话组（2026-12-29，D024）
+
+- `src/workbench.js` 对标列表段（功能/位置/悬浮/点击不变，渲染 HTML 金标准三语逐字一致，几何除外）：`renderBench` 列表段拆 `bmDrawerHtml`（候选博主并入推荐抽屉：全部赛道候选在前、具体赛道预设在前同人合并 is-cand、handle 去重、已加入 disabled、忽略钮与角标口径不变）、`bmPresetPanelHtml`（官方精选包轮播卡/已加入数/头像串/补齐钮）、`bmImportPanelHtml`（导入预览识别数单复数/勾选 chip/覆盖风格卡/确认导入禁用态）、`bmSharePanelHtml`（已选数/chip 只显名字+aria-pressed/附带自制风格卡/复制禁用态）、`bmListHtml`（分身行头像首字母占位、行徽章五档表 `badgeRows`：分身战绩>风格卡已生成>已存 N 条>拉取失败>待拉取、峰值副行三分支、写钮标题）；推荐抽屉 chevron 自绘几何 `M2.7 4.2Q6 7.6 9.3 4.2`（同 viewBox 12/11px/描边 1.8）。分组段/添加行/工具行/分身条组装与同步条口径不变。
+- `src/content.js` 私密对话组（行为金标准逐项一致）：发送方门抽纯函数 `grokSenderOk(sender, optUrl, runtimeId)`（只认本扩展 id、顶层帧、无 tab 的 background 或设置页 URL 前缀）；转通道资格 `grokPrivateEligible`（后台自动任务/已有流式进度/canStartPrivateChat 不合均不转、原失败原样返回）；失败载荷 `grokPrivateFailPayload`（reason/stage/step 分型、prepare+timeout 预热 needWarmup、timeout/abort 标记、unavailable 映射 private_unavailable 防 background 改写吞文案、apiFailures 透传）；nativeDraft 账号发起前/回读后双核、deadline 发起+90s、GROK_DONE nonce 验章与失败链捕获不变。
+- 商店版提及计数（按行）：workbench.js 298→283、content 71→66；css 2、core 0 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：新增 `tests/e-class-batch9-regression.test.js`（切片真执行对标列表三语多态+面板态、私密对话纯判定与监听真执行五场景 + 本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：workbench.js 其余表面段、content 其余段（热榜拖拽/账号识别链/路由收浮层等）、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十四、E 类切除第十批 · workbench 创作「作品」屏组 + content 热榜拖拽组（2026-12-29，D025）
+
+- `src/workbench.js` 创作余组风险最低一组（作品屏，功能/位置/悬浮/点击不变，渲染 HTML 三语金标准逐字一致）：`renderStudio` 作品屏段拆 `learnKindLabel`（信号类型标签表）、`learnTimeText`/`learnDateTimeText`、`studioWeekHtml`（周历条类名组装收口、今日 aria-current、条数只进 title、展开全部记录不标选中；既有标记形态原样保留）、`learnDaySecHtml`、`learnToggleHtml`、`learnResetHtml`、`learnHistoryHtml`（全量信号倒序、空态、重置两段确认共用 resetArm）、`learnDayHtml`（当天明细信号行+三区、动作数与现存条目分开报、空态分流）、`libBtnsHtml`（写钮文案随区、移除两段确认，按钮表组装）、`topicMediaHtml`（画廊 rail/pager/GIF·mm:ss 角标/图文 chip）、`topicCardHtml`（作者行无名显 handle 不重复、指标只显真实值）、`libRowHtml`（标题截 145 字、x.com 原帖链）、`studioListHtml`（空态与去热点钮）、`studioWorksHtml`（日历卡暂停头行、计数只挂选题/草稿、搜索框按未过滤条目数）。技能屏/写作偏好屏/分身选择器/头部未动，留下一批。
+- `src/content.js` 热榜拖拽/拉伸/贴边组（行为金标准逐项一致）：纯判定抽出 `rankPointerStartOk`（主键/主指针/真实事件）、`rankResizeDims`（四向尺寸来源表、宽 [240,560]/高下限 170、l/t 固定边到屏边上限）、`rankClickOk`（真实点击+350ms 尾随 click 抑制、键盘 detail=0 放行）、`rankKeyOk`（Enter/Space、合成/IME/repeat 守卫）、`rankEscAction`（设置层先于连线层）；`installRankResize`/`installRankDrag`/`bindRankGlobal`/`ensureRank` 点击与键盘守卫改走纯判定，`snapEdgeAt` 面板边距/指针边距双表候选（距离最小胜、非有限坐标不参选）。3px 拖拽阈值、起拖收悬浮卡、blur/无按键收尾、贴边悬停展开与移开 160ms 收起、外点关设置口径不变。动态速览面板拖拽/拉伸组未动，留下一批。
+- 商店版提及计数（按行）：workbench.js 283→269、content 66→50；css 2、core 0 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：受影响断言改新表达、功能断言保留（content-regression 四件、panel-regression、topic-gallery-article）；新增 `tests/e-class-batch10-regression.test.js`（切片真执行作品屏三语多态、热榜纯判定与拖拽/拉伸/贴边/全局事件场景 + 本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：workbench.js 其余表面段（创作技能/偏好屏、数据/设置余段等）、content 其余段（账号识别链/路由收浮层/面板拖拽等）、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十五、E 类切除第十一批 · workbench 创作技能/偏好屏与分身选择器 + content 动态速览面板拖拽组（2026-12-29，D026）
+
+- `src/workbench.js` 创作余组（功能/位置/悬浮/点击不变，渲染 HTML 三语金标准逐字一致）：`renderStudio` 三屏组装拆 `studioSkillChipsHtml`（已装配/自定义技能 chip）、`voiceRowHtml`（头像/精灵形象、详情、已停用标、草稿数单复数、选中勾）、`voiceMenuHtml`（我的分身/对标博主两组、新建/添加入口、空态提示）、`studioHeadHtml`（分身触发钮 aria 与三屏导航表驱动：作品/装配技能状态/写作偏好）、`studioProfileHtml`（分身设定三行+补充偏好 details 默认展开口径、已生效标）、`skillPreviewHtml`（将新增/已装配/确认后共、二次分类入口、原文行选择上限 5、替换/装配确认）、`studioSkillsHtml`（精选/个人导入技能架、导入说明、当前技能停用/两段卸载、写文章与对比试写 busy 禁用口径）、`studioProfileFullHtml`（AI 对照洞察、命名分身形象行、暂停/重置学习两段确认）。
+- `src/content.js` 动态速览面板拖拽/拉伸/贴边悬停组（行为金标准逐项一致）：纯判定抽出 `panelPointerStartOk`（主键/主指针/真实事件）、`panelDragMoved`（位移合计 >3px）、`panelResizeDims`（四向尺寸来源、宽 [minW,maxW] 左拉上限预留手柄位、高下限 minH 与 t/b 上限）、`panelHoverExpandOk`（真实 mouseenter 且无按键）、手柄方向键位移表 `GRIP_KEY_DELTAS`（16px）；`installDrag`/`installResize`/`bind` 改走纯判定，起拖收悬浮卡、第二指不抢、pointercancel 恢复起拖位、blur 收尾、350ms 尾随 click 抑制、悬停展开/移开 160ms 收起/外点收回口径不变。
+- 商店版提及计数（按行）：workbench.js 269→241、content 50→41；css 2、core 0 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：受影响断言改新表达、功能断言保留（content-regression-show-velocity-popover 双拖拽阈值计数含 panelDragMoved、text-core-workbench-core-benchmarks-core 三屏互斥新组装名）；新增 `tests/e-class-batch11-regression.test.js`（切片真执行技能/偏好三语多态与预览/busy/停用包、面板拖拽/拉伸/贴边悬停场景 + 本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：workbench.js 其余表面段、content 其余段（账号识别链/路由收浮层等）、巡检飞行特效、小精灵本体资产（ai-sprite-core 与 css 余 2 处）、断连提示条（D005）；不升版、不 push。
+
+## 二十六、对标默认预设只放站长本人（2026-12-29，D027）
+
+- `src/benchmarks-core.js`：`PRESET_CREATORS` 14 条删至 1 条——`lostindream`（顽石，赛道 `growth`，`avatar: ''` 不编造 URL，简介「AI 工具实测、X 运营与跨境实操记录」/英文对应，无粉丝数）；原归藏/宝玉/Orange/向阳乔木/levelsio/marc_louvion/tdinh_me/gregisenberg/benchmarkdemo/EXM7777/bentossell/karpathy/swyx/rowancheung 全部去掉。`PRESET_TRACKS` 四赛道保留（存量分组筛选/track 校验），冷启动 `addPresetTrack(null)` 只装站长本人。
+- `src/workbench.js`：官方精选包轮播只渲染有预设成员的赛道卡（不再出空赛道 0/0 卡）；推荐抽屉在无预设的赛道下不显「一键加入本赛道」按钮。存量已装载旧预设账号不删除、不迁移。
+- 测试：新增 `tests/preset-single-creator.test.js`（仅一人/冷启动/存量保留/抽屉与精选包渲染）；受影响断言改新预设口径（benchmarks-voice、audit-earnings-hot-bench、core-regression-update-rate-limit、text-core-workbench-core-benchmarks-core）；README 生成段随新测试文件刷新。
+
+## 二十七、对标分组自设置（2026-12-29，D028）
+
+- `src/benchmarks-core.js`：新增自设分组核心——`normalizeGroups`（id 形态/名长 24/重名去重/上限 `MAX_GROUPS=30`）、`createGroup`（空名/重名/满额分型拒绝，id `g_<base36>` 同毫秒防撞）、`renameGroup`、`deleteGroup`（删组只清组内账号 `groupId` 回未分组，账号保留，返回 moved 数）、`setBenchmarkGroup`（移入/移出，未知组/账号拒绝不改归属）；`emptyState.groups=[]`，`ensureState` 归一分组表与悬空 `groupId`，`addBenchmark` 认 `groupId`。
+- `src/workbench.js`：对标页签分组段新增「未分组」与自设组 chips、「＋ 新建分组」入口、内联编辑行（Enter 保存/Esc 取消）、当前组重命名/删除管理行（两段确认），账号行新增移组下拉（change 委托、真实事件守卫），自设组内添加账号自动归组；`mergeBenchUnion` 并集合并分组表。数据随 `xam_benchmarks_v1` 整包落盘（账号域键，切号/重启不丢）。三语文案走 L3。
+- `src/workbench.css`：分组编辑行/管理行/移组下拉样式（沿分组 chip 圆角与配色变量）。
+- 测试：新增 `tests/benchmark-groups.test.js`（建组/改名/删组账号保留/移账号/持久化往返/脏数据/UI 真执行）；`tests/e-class-batch9-regression.test.js` 沙箱补分组桩，panel-regression/workbench-regression 静态断言改新表达式；README 生成段随新测试文件刷新。
+
+## 二十八、一键移除旧预设、保留风格卡（2026-12-29，D029）
+
+- `src/benchmarks-core.js`：新增 `LEGACY_PRESET_HANDLES`（原 14 预设单一名单，大小写不敏感）、`legacyPresetPreview`（只数在库旧预设，报将保留风格卡张数/已存帖条数）、`removeLegacyPresets`（账号行移出 `list`，整包快照进 `archivedPresets` 归档，`groupId` 清空、写墓碑、候选撤下记 `dismissed`，无旧预设零副作用）；`emptyState.archivedPresets=[]`，`ensureState` 归一归档（只认 14 名单/去重/字段同 list 口径消毒/归属恒清，与在库并存时卡帖并回在库账号再撤归档）；`addBenchmark` 认归档恢复（重新添加同 handle 自动回填风格卡/已存帖/资料，清墓碑与 `dismissed`，库满不消费归档）；`mergeArchivedInto` 卡只补缺、帖按 id 并集在库优先。
+- `src/workbench.js`：对标页工具行下方新增 `bmLegacyHtml` 入口条（无旧预设整段隐藏）与两段确认面板（明示移除名单、保留计数、自加与 `@lostindream` 不动、分组保留），`bmArchivedHtml` 归档区（折叠查看风格卡原文/已存帖条数/恢复钮）；点击动作 `bm-legacy-arm/cancel/remove/restore`，`removeLegacyPresetsUi` 执行后入口消失并闪现真实计数、当前分身/详情/分享勾选同步收尾，`restoreArchivedPreset` 恢复回填；`mergeBenchUnion` 并集合并归档并 `ensureState` 收口；三语文案走 L3（同 D028），i18n orphan 0。
+- `src/workbench.css`：入口条/确认面板/归档区样式（沿分组 chip 与面板配色变量，深色走变量）。
+- 测试：新增 `tests/legacy-preset-removal.test.js`（名单/预览/移除范围仅 14/自加与 lostindream 保留/分组悬空清理/风格卡与已存帖保留/恢复回填/脏归档/入口三语两段确认/无预设隐藏/执行后归档区/接线样式）；README 生成段随新测试文件刷新。
+- 未动：巡检飞行特效、小精灵本体/ai-sprite-core、断连提示条、通知页无深度解读胶囊；分享海报/微博转发不恢复；不升版、不 push。
+
+## 二十九、E 类切除第十二批 · workbench 庆祝/新手引导组 + content 路由收浮层/发布定位组（2026-12-29，D031）
+
+- `src/workbench.js` 庆祝/新手引导组（功能/位置/悬浮/点击不变，渲染 HTML 三语金标准逐字一致）：庆祝首步拆 `celebAvaHtml`（头像/首字母占位）与 `celebFirstHtml`（副标题与第二项随开通状态、六项清单、火花组装收口），`renderCelebrate` 三项到位判定改 gates 表；庆祝第二步拆 `personaChipHtml`（整段匹配选中态）与 `celebTrustHtml`（首 ✦/末 🛡/中间 ⇄ 图标与英文首行固定文案收口）；新手引导拆 `onboardStepRows`/`onboardMissingRows` 行表、`onboardStepHtml`/`onboardCompactHtml`（步图标与 target 表 `OB_STEP_ICONS`/`OB_STEP_TARGETS`）、`onboardSyncNoteText`（间隔五档回退）、`onboardPersonaChipsHtml`，缺失步按 flags 首个 false 定位。
+- `src/content.js` 路由收浮层/发布定位组（行为金标准逐项一致）：浮层关闭改表驱动 `ROUTE_LAYER_CLOSERS`，卡片收除抽 `dropRouteCard`（带填入动作卡删、纯复制卡留、选题/优化卡全收），路由消息纯判定抽 `routePathChanged`（只认真实 pathname 变化、同路径去重），发布定位片段解析抽纯函数 `revealTargetOf`、放弃事件表 `REVEAL_ABANDON_EVENTS`；入库 nonce/封顶、DIAG 盖章、10s 定位/250ms 轮询/超时跳 canonical 口径不变。
+- 商店版提及计数（按行）：workbench.js 241→229、content 41→35；css 2、core 0 未动。i18n 无文案改动，orphan 保持 0。
+- 测试：受影响断言改新表达、功能断言保留（content-regression 四件：路由收层切片起点/routePathChanged/dropRouteCard）；新增 `tests/e-class-batch12-regression.test.js`（切片真执行庆祝两步/引导三语多态、路由收浮层/消息去重伪造拒绝/发布定位命中轮询 + 本批出处注释清零断言）；README 生成段随新测试文件刷新。
+- 未动：巡检飞行特效、小精灵本体/ai-sprite-core、断连提示条（顶部胶囊 + 底部 AI 断连卡）、css 余 2 处、通知页无深度解读胶囊；分享海报/微博转发/XBTI/年度报告不恢复；预设只留 lostindream、分组自设置、一键移除旧预设保持；不升版、不 push。
+
+## 三十、形象改名「小推」/ 英日「XBot」（2026-12-29，第十七批改名轨，Stone 定名）
+
+- 中文用户可见文案指代该形象的「小精灵」一律改「小推」：设置「小推形象」「小推设置」「小推设定」「小推自动弹出」「小推回复风格设置」、气泡/提示/aria、popup/options、工作台、回复审查探头与空态、自定义 SVG 上传说明（「给小推换上自定义 SVG：…」两处同文）；`_locales/zh_CN` appDesc 改「AI小推写作/回复/翻译」；README 与 LISTING（商店说明）同步，含「云朵小推家族」。指代形象的「精灵」单用同步改（「精灵形象」→「小推形象」、「召唤精灵」→「召唤小推」、「与精灵快捷入口」→「与小推快捷入口」）；注释顺手改。皮肤名（灵笔小狐/兜帽坏笑等）不变。
+- 英文/日文界面角色称呼改「XBot」（不用 Xiaotui）：en 的 sprite/spirit/mascot 角色称呼、ja 的精霊/スプライト/妖精/マスコット一律 XBot，语法按语境调整（如「XBot look」「Summon XBot」「XBotの姿」「XBotが処理中です…」）；`_locales/ja` appDesc 改「AI XBotの執筆」；en appDesc 本无角色称呼未动。i18n 键随 zh 文案改名，en/ja 键集保持一致；「精灵形象」与「小精灵形象」合并为「小推形象」一键（en/ja 各删重复键 1 条，3759→3758）。
+- 气泡/提醒拟人主语口吻：巡检探头「小推提醒你有 N 条未回复评论，已批量草拟好回复」（en「XBot found N…」/ja「XBotが未返信コメント N 件を検出…」）、热点探头标题「小推抓到起势热帖/起势引用贴」、「小推在数据变化时提醒你，抓到高匹配热点时主动探头递稿」、「小推抓到高匹配热点时主动探头递稿」、「小推已恢复正常提醒频率」、「小推发现未回复新评论时批量起草并提醒审查」。功能含义、数字、触发条件不变；回复审查/飞行行为未动，仅探头文案改名调口吻。
+- 未改残留：内部变量/CSS 类名（.hs-*/.cp-m-*/.xwb-spirit-* 等）/文件名/SVG 图层 id/存储键（aiSpriteSkin 等）不动；`ZH_BRAND` 旧品牌防御映射输入键「蓝V小精灵草稿建议」「用蓝V小精灵帮我评价」保留（输入侧旧串，非用户可见输出，en/ja 同键保留）；CHANGELOG 历史条目与本文件既往章节的历史称呼保留；注释中「精灵菜单/精灵状态」等内部指代保留。
+- 测试：断言旧文案的测试同步改新文案（意图不变）；新增 `tests/rename-xiaotui-xbot.test.js`（zh 无残留、en/ja 值无旧称呼、键集合并与一致、口吻锚点、自定义 SVG 说明、内部标识不动）；README 生成段随新测试文件刷新。不升版、不 push。

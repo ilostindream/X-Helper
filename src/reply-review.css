@@ -1,0 +1,786 @@
+/* 评论巡检 · X 页面内提醒与审查弹窗 */
+#xam-rv-toast{position:fixed;right:18px;bottom:120px;z-index:2147483645;max-width:300px;padding:9px 13px;border-radius:11px;background:rgba(15,20,25,.92);color:#fff;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.06) inset}
+#xam-rv-toast[hidden]{display:none}
+#xam-rv-root{position:fixed;right:18px;bottom:18px;z-index:2147483450;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#0f1419}
+#xam-rv-root *{box-sizing:border-box}
+#xam-rv-root button{font:inherit;cursor:pointer;border:0;background:transparent;padding:0;color:inherit}
+/* 巡检探头对齐参考数值（自写）：328px 卡贴面板左/右侧 14px、top=面板顶+88，
+   坐标由 core.peekPlacement + positionPeek 写入；放不下右下 16/16。入场 xp-pop .2s 对齐原版 cp-bubble。 */
+#xam-rv-root .xam-rv-peek-wrap{position:fixed;left:0;top:94px;width:328px;max-width:calc(100vw - 24px);z-index:2147483450}
+#xam-rv-root .xam-rv-peek-wrap.positioned{transition:top .2s cubic-bezier(.2,.8,.2,1)}
+#xam-rv-root .xam-rv-peek-sprite{position:absolute;top:-44px;right:40px;width:66px;height:60px;pointer-events:none;z-index:7}
+#xam-rv-root .xam-rv-peek-sprite{transform:translate3d(0,0,0);transition:transform .62s cubic-bezier(.34,1.28,.64,1);will-change:transform}/* 原版 styles.js .cp-mascot */
+#xam-rv-root .xam-rv-peek{position:relative;width:328px;max-width:calc(100vw - 24px);padding:14px;box-sizing:border-box;border-radius:16px;background:var(--bg,#fff);color:var(--fg,#0f1419);box-shadow:0 12px 34px rgba(0,0,0,.22),0 0 0 1px var(--line,#eff3f4);animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)}
+#xam-rv-root .xam-rv-peek-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-right:28px}
+#xam-rv-root .xam-rv-peek-why{font-size:12px;font-weight:600;line-height:1.45;color:var(--fg,#0f1419)}
+#xam-rv-root .xam-rv-peek-hd .xam-rv-x{position:absolute;top:10px;right:10px}
+#xam-rv-root .xam-rv-x{width:24px;height:24px;flex:none;border:0;border-radius:50%;background:var(--bg,#fff);box-shadow:0 0 0 1px var(--line,#eff3f4);color:var(--mute,#536471);font-size:12px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+#xam-rv-root .xam-rv-x:hover{background:var(--soft,#f7f9f9);color:var(--fg,#0f1419)}
+#xam-rv-root .xam-rv-peek-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px;color:var(--mute,#536471);font-size:11.5px}
+#xam-rv-root .xam-rv-peek-sub>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#xam-rv-root .xam-rv-peek-sub em{font-style:normal;color:var(--ok,#00ba7c);font-weight:600;font-size:10.5px;white-space:nowrap;flex:none}
+#xam-rv-root .xam-rv-error{margin:10px 0 0;padding:7px 9px;border-radius:8px;background:rgba(244,33,46,.08);color:#b91c1c;font-size:11px}
+#xam-rv-root .xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+#xam-rv-root .xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;height:30px;padding:0 13px;font-weight:700;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+#xam-rv-root .xam-rv-primary:hover{background:#1a8cd8}
+#xam-rv-root .xam-rv-primary:disabled{opacity:.5;cursor:default}
+#xam-rv-root .xam-rv-overlay{position:fixed;inset:0;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,20,25,.48);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:xp-fade-in .18s ease-out}/* 原版 styles.js .ob-backdrop */
+#xam-rv-root .xam-rv-modal{width:640px;max-width:100%;max-height:min(760px,90vh);display:flex;flex-direction:column;border-radius:18px;background:var(--bg,#fff);color:var(--fg,#0f1419);box-shadow:0 22px 60px rgba(0,0,0,.32),0 0 0 1px var(--line,#eff3f4);overflow:hidden;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)}/* 原版 styles.js .rg-modal 阴影/动效 */
+#xam-rv-root .xam-rv-modal header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 19px;border-bottom:1px solid var(--line,#eff3f4)}
+#xam-rv-root .xam-rv-modal header b{display:block;font-size:17px;color:var(--fg,#0f1419)}
+#xam-rv-root .xam-rv-modal header span{display:block;margin-top:3px;color:var(--mute,#536471);font-size:11px}
+#xam-rv-root .xam-rv-modal footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 19px;border-top:1px solid var(--line,#eff3f4);background:var(--soft,#f7f9f9)}
+#xam-rv-root .xam-rv-modal footer span{color:var(--mute,#536471);font-size:11px}
+#xam-rv-root .xam-rv-modal.is-intro{width:480px;text-align:center}
+#xam-rv-root .xam-rv-modal.is-intro header{text-align:left;width:100%;box-sizing:border-box;padding:13px 15px 11px}/* 引导弹窗头：左对齐标题行 */
+#xam-rv-root .rg-head-mascot svg{width:26px;height:24px;display:block;flex:none}
+#xam-rv-root .xam-rv-intro-body{padding:25px 23px 29px;display:flex;flex-direction:column;align-items:center;text-align:center}/* 引导弹窗主体：居中召唤区 */
+#xam-rv-root .xam-rv-intro-icon{width:112px;height:104px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,rgba(29,155,240,.15) 0%,rgba(29,155,240,0) 72%)}/* .rg-summon-art */
+#xam-rv-root .xam-rv-intro-icon svg{width:88px;height:80px}
+#xam-rv-root .xam-rv-intro-icon img,#xam-rv-root .xam-rv-intro-icon svg{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .xam-rv-intro-body>b{display:block;color:#0f1419;font-size:15px;font-weight:700;line-height:1.5;max-width:340px}/* .rg-summon-title */
+#xam-rv-root .xam-rv-intro-body p{margin:6px 0 0;color:#536471;font-size:12px;line-height:1.5;max-width:360px}/* .rg-summon-desc */
+#xam-rv-root .xam-rv-intro-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;margin-top:20px;padding:0 24px;border:0;border-radius:20px;background:#1d9bf0;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(29,155,240,.32);transition:background .15s ease,transform .15s ease}/* .rg-summon-btn */
+#xam-rv-root .xam-rv-intro-meta{margin-top:14px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#536471}/* .rg-summon-meta */
+#xam-rv-root .xam-rv-intro-meta button{border:0;background:transparent;color:#1d9bf0;font-size:11.5px;font-weight:600;cursor:pointer;padding:0}
+#xam-rv-root .xam-rv-intro-cta:hover{background:#1a8cd8;transform:translateY(-1px)}
+#xam-rv-root .xam-rv-modal.is-intro footer button{border:0;background:transparent;color:#1d9bf0;font-size:11px;font-weight:700;cursor:pointer}
+/* v1.9.199 三段式巡检：扫描中魔法舞台 + 结果空态，对齐参考扩展 */
+#xam-rv-root .xam-rv-modal.is-scan{width:520px;text-align:left}
+#xam-rv-root .xam-rv-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;margin-left:8px;border:1px solid #cfd9de;border-radius:999px;color:#536471;font-size:11px;font-weight:700;white-space:nowrap}
+#xam-rv-root .xam-rv-rescan{height:26px;padding:0 11px;margin-left:auto;border:1px solid #eff3f4;border-radius:999px;background:#fff;color:#0f1419;font-size:11px;font-weight:700;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}/* 原版 styles.js .mini-act 边框/悬浮 */
+#xam-rv-root .xam-rv-rescan:hover{background:#f7f9f9;border-color:#1d9bf0;color:#1d9bf0}
+#xam-rv-root .xam-rv-rescan:active{transform:scale(.97)}/* 原版 styles.js .cp-tpl:active */
+#xam-rv-root .xam-rv-scan-stage{position:relative;margin:4px 19px 6px;border-radius:14px;min-height:224px;padding:26px 20px;gap:14px;flex-direction:column;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#16181c;color:#8b98a5;font-size:12px}
+#xam-rv-root .xam-rv-scan-title-main{display:flex;align-items:center;gap:9px;min-width:0}
+#xam-rv-root .xam-rv-scan-head-mascot{flex:none;width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+#xam-rv-root .xam-rv-scan-head-mascot img,#xam-rv-root .xam-rv-scan-head-mascot svg{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .xam-rv-modal.is-scan header{align-items:center;padding:15px 19px 8px;border-bottom:0}
+#xam-rv-root .xam-rv-modal.is-scan footer{justify-content:flex-start;background:transparent;border-top:0;padding:8px 19px 14px}
+#xam-rv-root .xam-rv-scan-foot{display:inline-flex;align-items:center;gap:5px}
+#xam-rv-root .xam-rv-scan-subbar{display:flex;align-items:center;gap:7px;padding:2px 19px 8px}
+#xam-rv-root .xam-rv-scan-subbar .xam-rv-chip{margin-left:0}
+#xam-rv-root .xam-rv-chip.is-brain{border-color:rgba(29,155,240,.45);color:#1d9bf0;background:rgba(29,155,240,.08)}
+#xam-rv-root .xam-rv-rescan:disabled{opacity:.55;cursor:default}
+#xam-rv-root .xam-rv-scan-stage::before,#xam-rv-root .xam-rv-scan-stage::after{content:"";position:absolute;inset:0;border-radius:12px;padding:2px;background:linear-gradient(115deg,#bc82f3/* 原版 .ld-edge radius */,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);background-size:300% 300%;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:xam-rv-edge 4.5s linear infinite alternate;pointer-events:none;z-index:3}
+#xam-rv-root .xam-rv-scan-stage::before{padding:6px;filter:blur(10px);opacity:.9}
+#xam-rv-root .xam-rv-scan-stage::after{opacity:.92}
+@keyframes xam-rv-edge{from{background-position:0% 50%}to{background-position:100% 50%}}
+#xam-rv-root .xam-rv-scan-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#xam-rv-root .xam-rv-scan-magic{position:relative;width:76px;height:68px;z-index:2;margin-left:-4px;display:inline-flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 16px rgba(96,165,250,.55))}
+#xam-rv-root .xam-rv-scan-magic>img,#xam-rv-root .xam-rv-scan-magic>svg{width:60px;height:60px}
+#xam-rv-root .xam-rv-scan-magic.is-scout>img,#xam-rv-root .xam-rv-scan-magic.is-scout>svg{animation:xam-rv-search 3s ease-in-out infinite;transform-origin:40% 74%}
+#xam-rv-root .xam-rv-scan-magic.is-reply>img,#xam-rv-root .xam-rv-scan-magic.is-reply>svg{animation:xam-rv-listen 1.5s ease-in-out infinite}
+@keyframes xam-rv-search{0%,100%{transform:rotate(6deg)}36%,48%{transform:translate(5%,-6%) rotate(-15deg)}72%{transform:translateX(4%) rotate(11deg)}}
+@keyframes xam-rv-listen{0%,100%{transform:rotate(-6deg)}45%{transform:translateY(-8%) rotate(7deg)}70%{transform:translateY(2%)}}
+#xam-rv-root .xam-rv-scan-glint{position:absolute;width:15px;height:15px;background:#ffb318;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);pointer-events:none;animation:xam-rv-glint 1.5s ease-in-out infinite}
+#xam-rv-root .xam-rv-scan-magic.is-scout .xam-rv-scan-glint{right:-4px;top:2px}
+#xam-rv-root .xam-rv-scan-magic.is-reply .xam-rv-scan-glint{left:-2px;top:8px;background:#1dcaa4}
+@keyframes xam-rv-glint{0%,75%,100%{transform:scale(0);opacity:0}38%{transform:scale(1.3) rotate(90deg);opacity:1}}
+#xam-rv-root .xam-rv-scan-halo{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(96,165,250,.45),transparent 65%);animation:xam-rv-halo 1.4s ease-in-out infinite;pointer-events:none}
+#xam-rv-root .xam-rv-scan-spark{position:absolute;color:#facc15;font-size:13px;pointer-events:none;animation:xam-rv-spark 1.15s ease-in-out infinite}
+#xam-rv-root .xam-rv-scan-spark:nth-child(2){top:-6px;left:-10px}
+#xam-rv-root .xam-rv-scan-spark:nth-child(3){top:2px;right:-12px;animation-delay:.38s;color:#f472b6}
+#xam-rv-root .xam-rv-scan-spark:nth-child(4){bottom:0;left:-14px;animation-delay:.72s;color:#38bdf8}
+#xam-rv-root .xam-rv-scan-spark:nth-child(5){bottom:-4px;right:-8px;animation-delay:.56s}
+@keyframes xam-rv-halo{0%,100%{transform:scale(.85);opacity:.34}50%{transform:scale(1.18);opacity:.62}}
+/* 原版 content/styles.js:3776-3777 cp-cast-spark 起止帧 rotate(0deg)；
+   角度 0 也须带单位，rotate(0) 会被浏览器整条丢弃 */
+@keyframes xam-rv-spark{0%,100%{transform:translateY(0) scale(.85) rotate(0deg);opacity:.5}50%{transform:translateY(-6px) scale(1.22) rotate(22deg);opacity:1}}
+#xam-rv-root .xam-rv-scan-magic img,#xam-rv-root .xam-rv-scan-magic svg{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .xam-rv-scan-copy{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;max-width:92%;padding:7px 13px;border-radius:999px;background:rgba(22,24,28,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#e7e9ea;font-size:12px;font-weight:600;white-space:nowrap}
+#xam-rv-root .xam-rv-scan-copy-text{transition:opacity .16s ease,transform .16s ease}
+#xam-rv-root .xam-rv-scan-copy-text.is-swap{opacity:0;transform:translateY(3px)}
+#xam-rv-root .xam-rv-scan-copy i{width:14px;height:14px;flex:none;box-sizing:border-box;/* 原版 styles.js .cp-spin */border:2px solid rgba(29,155,240,.24);border-top-color:#1d9bf0;border-radius:50%;animation:xam-rv-spin .8s linear infinite}
+#xam-rv-root .xam-rv-result-body{padding:44px 24px;text-align:center;color:#536471;font-size:13px}
+#xam-rv-root .xam-rv-result-body p{margin:0 0 22px}
+#xam-rv-root .xam-rv-result-body .xam-rv-err{color:#e0245e}
+#xam-rv-root .xam-rv-result-body .xam-rv-primary{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 22px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+#xam-rv-root .xam-rv-result-body .xam-rv-primary:hover{background:#1a8cd8}
+@keyframes xam-rv-spin{to{transform:rotate(360deg)}}
+@keyframes xam-rv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+html[data-xam-theme="dark"]{
+  #xam-rv-root{color:#e7e9ea}
+  #xam-rv-root .xam-rv-overlay{background:rgba(0,0,0,.64)}/* 原版 styles.js .wrap.dark .ob-backdrop */
+  #xam-rv-root .xam-rv-peek-foot,#xam-rv-root .xam-rv-modal header,#xam-rv-root .xam-rv-modal footer{border-color:#2f3336}
+  #xam-rv-root .xam-rv-modal footer{background:#202327}
+  #xam-rv-root .xam-rv-intro-body>b{color:#e7e9ea}
+  #xam-rv-root .xam-rv-intro-body p{color:#8b98a5}
+  #xam-rv-root .xam-rv-modal.is-intro footer button{color:#5bc0ff}
+  #xam-rv-root .xam-rv-chip,#xam-rv-root .xam-rv-rescan{border-color:#2f3336;color:#e7e9ea;background:#202327}
+  #xam-rv-root .xam-rv-rescan:hover{background:#292c30}
+  #xam-rv-root .xam-rv-result-body{color:#8b98a5}
+  #xam-rv-root .xam-rv-modal.is-scan header,#xam-rv-root .xam-rv-modal.is-scan footer{border-color:#2f3336}
+}
+@media (max-width:1080px){#xam-rv-root .xam-rv-peek-wrap{width:min(340px,calc(100vw - 32px))}#xam-rv-root .xam-rv-peek{width:min(340px,calc(100vw - 32px))}}
+@media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal,#xam-rv-root .xam-rv-peek-sprite{animation:none}}
+
+
+/* v1.9.205 审查弹窗：审查弹窗样式（自写） */
+#xam-rv-root{--bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--ok:#00ba7c;--bad:#f4212e}
+html[data-xam-theme="dark"] #xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327}/* round5：原版 rg-modal background:var(--bg) 随主题，深色下 modal 不再白底白字 */
+@keyframes xp-fade-in{from{opacity:0}to{opacity:1}}@keyframes xp-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+#xam-rv-root .exp-backdrop{
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(15, 20, 25, .48);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  animation: xp-fade-in .16s ease-out;
+}
+#xam-rv-root .exp-actions{ display: inline-flex; align-items: center; gap: 6px; flex: none; }
+#xam-rv-root .exp-close{
+  width: 30px; height: 30px; border-radius: 10px; color: var(--mute); font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  transition: background .15s ease, color .15s ease;
+}
+#xam-rv-root .exp-close:hover{ background: var(--soft); color: var(--fg); }
+#xam-rv-root .exp-cta{
+  display: inline-flex; align-items: center; justify-content: center; padding: 7px 14px; border-radius: 14px;
+  background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none;
+}
+#xam-rv-root .exp-cta:hover{ background: #1a8cd8; text-decoration: none; }
+#xam-rv-root .exp-cta:disabled{ opacity: .6; cursor: default; }
+#xam-rv-root .chip-xs{
+  display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 11px; font-weight: 600;
+  white-space: nowrap; text-decoration: none;
+}
+#xam-rv-root .chip-xs:hover{ border-color: var(--blue); color: var(--blue); text-decoration: none; }
+#xam-rv-root .chip-xs.pri{ background: rgba(29,155,240,.11); border-color: rgba(29,155,240,.28); color: var(--blue); font-weight: 700; }
+#xam-rv-root .chip-xs.pri:hover{ background: rgba(29,155,240,.2); }
+#xam-rv-root .link-btn{ color: var(--blue); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+#xam-rv-root .link-btn:hover{ text-decoration: underline; }
+#xam-rv-root .cp-mute{ font-size: 11px; color: var(--mute); }
+#xam-rv-root .cp-mute:hover{ color: var(--fg); text-decoration: underline; }
+#xam-rv-root .cp-mute.cp-mute-bell{ display: inline-flex; align-items: center; gap: 4px; transition: color .15s ease; }
+#xam-rv-root .cp-mute.cp-mute-bell:hover{ text-decoration: none; color: var(--fg); }
+#xam-rv-root .cp-bell-ic{ display: block; flex: none; overflow: visible; }
+#xam-rv-root .cp-bell-body{ transform-box: fill-box; transform-origin: 50% 15%; }
+#xam-rv-root .cp-bell-slash{ stroke-dasharray: 28; stroke-dashoffset: 0; }
+#xam-rv-root .cp-mute-bell:hover .cp-bell-body{ animation: cp-bell-shake .5s cubic-bezier(.36,.07,.19,.97); }
+#xam-rv-root .cp-mute-bell:hover .cp-bell-slash{ animation: cp-bell-slash .36s ease-out; }
+#xam-rv-root .cp-mute-wrap{ position: relative; display: inline-flex; align-items: center; }
+#xam-rv-root .cp-mute-chev{ font-size: 9px; line-height: 1; opacity: .72; transition: transform .15s ease; }
+#xam-rv-root .cp-mute-bell.open .cp-mute-chev{ transform: rotate(180deg); }
+/* 0.1.30 mute menu 改版逐值对齐原版 content/styles.js:3723-3750
+   (.cp-mute-bell.open/.cp-mute-menu/.cp-mm-head/.cp-mm-item/.cp-mm-sep)；
+   作用域 #xam-rv-root、--bg/--line/--soft/--mute/--fg/--blue/--bad
+   为本根既有 token（与原版同名）。 */
+#xam-rv-root .cp-mute-bell.open{
+  color: var(--blue); background: rgba(29,155,240,.09); border-radius: 16px;
+  box-shadow: 0 0 0 5px rgba(29,155,240,.09);
+}
+#xam-rv-root .cp-mute-menu{
+  position: absolute; left: 0; bottom: calc(100% + 9px); z-index: 40; width: 198px; padding: 5px;
+  max-height: min(240px, 55vh); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 11px; background: var(--bg); border: 1px solid var(--line);
+  box-shadow: 0 6px 22px rgba(15,20,25,.16), 0 1px 5px rgba(15,20,25,.1);
+  animation: xp-pop .14s cubic-bezier(.2,.8,.2,1);
+  display: flex; flex-direction: column;
+}
+#xam-rv-root .cp-mm-head{ font-size: 11px; color: var(--mute); font-weight: 600; padding: 4px 8px 3px; }
+#xam-rv-root .cp-mm-item{
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px;
+  padding: 5px 8px; border-radius: 7px; text-align: left; transition: background .12s ease;
+}
+#xam-rv-root .cp-mm-item:hover, #xam-rv-root .cp-mm-item:focus-visible{ background: var(--soft); }
+#xam-rv-root .cp-mm-item svg{ flex: none; width: 15px; height: 15px; color: var(--mute); }
+#xam-rv-root .cp-mm-item b{ font-size: 12px; font-weight: 600; color: var(--fg); line-height: 1.3; }
+#xam-rv-root .cp-mm-item span, #xam-rv-root .cp-mm-item small{ color: var(--mute); margin-left: auto; }
+#xam-rv-root .cp-mm-item small{ font-size: 10px; }
+#xam-rv-root .cp-mm-item span{ font-size: 18px; line-height: 1; }
+#xam-rv-root .cp-mm-sep{ height: 1px; background: var(--line); margin: 3px 5px 3px 30px; }
+#xam-rv-root .cp-mm-item.is-off:hover b{ color: var(--bad); }
+/* 评论区巡检 & 黑名单 & 批量审查弹窗 */
+#xam-rv-root .set-lbl-sub{ font-size: 10.5px; color: var(--mute); }
+#xam-rv-root .rg-set-body{
+  flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain;
+  padding: 14px 16px;
+}
+#xam-rv-root .rg-set-body::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
+#xam-rv-root .rg-set-body::-webkit-scrollbar-track{ background: transparent; }
+#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .rg-set-body.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(83,100,113,.26); }
+#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
+/* 原版 styles.js .rg-segs .seg */
+#xam-rv-root .rg-modal{
+  width: min(1360px, calc(100vw - 40px)); max-width: 1360px; max-height: min(88vh, 820px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; background: var(--bg); color: var(--fg);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .32), 0 0 0 1px var(--line);
+  animation: xp-pop .2s cubic-bezier(.2, .8, .2, 1);
+}
+#xam-rv-root .rg-modal.is-compact{ width: 100%; max-width: 480px; }
+#xam-rv-root .rg-head{ flex: none; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+#xam-rv-root .rg-title-row{ display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#xam-rv-root .rg-title-main{ display: flex; align-items: center; gap: 9px; min-width: 0; }
+#xam-rv-root .rg-head-mascot svg{ width: 26px; height: 24px; display: block; flex: none; }
+#xam-rv-root .rg-title{ font-size: 15.5px; font-weight: 800; line-height: 1.25; color: var(--fg); }
+#xam-rv-root .rg-sub{ font-size: 11px; color: var(--mute); margin-top: 2px; line-height: 1.35; }
+#xam-rv-root .rg-subbar{
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; margin-top: 9px;
+}
+#xam-rv-root .rg-sub-info{ display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+#xam-rv-root .rg-chip{
+  padding: 2px 8px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line);
+  font-size: 10.5px; font-weight: 600; color: var(--mute);
+}
+#xam-rv-root .rg-chip.is-brain{ color: var(--blue); border-color: rgba(29,155,240,.3); background: rgba(29,155,240,.08); }
+#xam-rv-root .rg-chip.is-voice{ color: #7c3aed; border-color: rgba(139,92,246,.3); background: rgba(139,92,246,.08); }
+#xam-rv-root .rg-chip.is-bl{ color: #008f5d; border-color: rgba(0,186,124,.32); background: rgba(0,186,124,.09); }
+#xam-rv-root .rg-sub-acts{ display: flex; align-items: center; gap: 10px; }
+#xam-rv-root .rg-sub-acts .link-btn{ font-size: 11px; font-weight: 600; color: var(--blue); }
+#xam-rv-root .rg-list{
+  flex: 1; min-height: 140px; overflow-y: auto; overscroll-behavior-y: contain;
+  padding: 10px 16px;
+}
+#xam-rv-root .rg-list::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
+#xam-rv-root .rg-list::-webkit-scrollbar-track{ background: transparent; }
+#xam-rv-root .rg-list::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .rg-list.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(83,100,113,.26); }
+#xam-rv-root .rg-list::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .rg-list::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
+#xam-rv-root .rg-summon{
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 26px 24px 30px;
+}
+#xam-rv-root .rg-summon-meta{
+  margin-top: 14px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; color: var(--mute);
+}
+#xam-rv-root .rg-summon-meta .link-btn{ font-size: 11.5px; font-weight: 600; color: var(--blue); }
+#xam-rv-root .rg-draft-casting .ld-edge{ border-radius: 10px; padding: 4px; }
+#xam-rv-root .rg-empty{ padding: 40px 18px; text-align: center; color: var(--mute); font-size: 12.5px; line-height: 1.5; }
+#xam-rv-root .rg-empty p{ margin: 0 0 14px; }
+#xam-rv-root .rg-cards{
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 10px;
+  row-gap: 12px;
+  align-items: stretch;
+}
+@media (max-width: 1240px) { #xam-rv-root .rg-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }/* 原版 styles.js .rg-cards @1240px（加根作用域防 ID 基础规则压死） */
+@media (max-width: 1000px) { #xam-rv-root .rg-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }/* 原版 styles.js .rg-cards @1000px（加根作用域防 ID 基础规则压死） */
+@media (max-width: 760px) { #xam-rv-root .rg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }/* 原版 styles.js .rg-cards @760px（加根作用域防 ID 基础规则压死） */
+@media (max-width: 520px) { #xam-rv-root .rg-cards { grid-template-columns: 1fr; } }/* 原版 styles.js .rg-cards @520px */
+#xam-rv-root .rg-card{
+  display: flex; flex-direction: column; min-width: 0;
+  padding: 11px 12px; border-radius: 13px; background: var(--soft);
+  border: 1.5px solid var(--line); transition: border-color .15s ease, opacity .15s ease;
+}
+#xam-rv-root .rg-card-main{ flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#xam-rv-root .rg-card.dec-reply{ border-color: rgba(29, 155, 240, .42); background: var(--bg); }
+#xam-rv-root .rg-card.dec-skip{ opacity: .82; }
+#xam-rv-root .rg-card.dec-blacklist{ border-color: rgba(244, 33, 46, .42); background: rgba(244, 33, 46, .04); }
+#xam-rv-root .rg-card.status-sent{ border-color: rgba(0, 186, 124, .5); background: rgba(0, 186, 124, .05); opacity: 1; }
+#xam-rv-root .rg-card.status-error{ border-color: var(--bad); opacity: 1; }
+#xam-rv-root .rg-card-top{ display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#xam-rv-root .rg-author{ display: flex; align-items: center; gap: 7px; min-width: 0; }
+#xam-rv-root .rg-ava{ width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; }
+#xam-rv-root .rg-ava.fb{
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--blue); color: #fff; font-size: 11px; font-weight: 800;
+}
+#xam-rv-root .rg-author-meta{ display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+#xam-rv-root .rg-author-meta b{ font-size: 12px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#xam-rv-root .rg-author-meta span{ font-size: 10.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#xam-rv-root .rg-top-right{ display: inline-flex; align-items: center; gap: 4px; flex: none; }
+#xam-rv-root .rg-risk-row{ margin-top: 6px; display: flex; }
+#xam-rv-root .rg-risk-chip{
+  padding: 3px 8px; border-radius: 7px; font-size: 10px; font-weight: 700;
+  white-space: normal; line-height: 1.35; word-break: break-word;
+}
+#xam-rv-root .rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .12); color: #075985; }/* AI 风险胶囊：天蓝底 */
+#xam-rv-root .rg-risk-chip.is-bot{ background: rgba(244, 33, 46, .12); color: var(--bad); }
+#xam-rv-root .rg-risk-chip.is-spam{ background: rgba(245, 158, 11, .16); color: #b45309; }
+#xam-rv-root .rg-risk-chip.is-review{ background: rgba(139, 92, 246, .14); color: #7c3aed; }
+#xam-rv-root .rg-ext{ font-size: 12px; color: var(--mute); padding: 2px 4px; border-radius: 6px; }
+#xam-rv-root .rg-ext:hover{ background: var(--line); color: var(--blue); text-decoration: none; }
+#xam-rv-root .rg-parent{
+  margin-top: 7px; padding: 5px 8px; border-radius: 8px;
+  background: var(--soft); border: 1px solid var(--line);
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: 11px; line-height: 1.4; color: var(--mute);
+}
+.rg-card.dec-skip .rg-parent,
+#xam-rv-root .rg-card.dec-blacklist .rg-parent{ background: var(--bg); }
+#xam-rv-root .rg-parent-dot{
+  width: 5px; height: 5px; border-radius: 50%; flex: none; margin-top: 5px;
+  background: var(--mute); opacity: .55;
+}
+#xam-rv-root .rg-parent-txt{
+  min-width: 0; flex: 1;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  word-break: break-word;
+}
+#xam-rv-root .rg-parent-txt b{ font-weight: 600; color: var(--fg); opacity: .72; margin-right: 2px; }
+#xam-rv-root .rg-comment{ margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 124px; overflow-y: auto; overscroll-behavior-y: contain; padding-right: 2px; }/* 原版 .rg-comment */
+#xam-rv-root .rg-draft-wrap{ position: relative; display: flex; min-width: 0; margin-top: 8px; }
+#xam-rv-root .rg-draft-inp{
+  width: 100%; height: 84px; box-sizing: border-box; padding: 8px 10px 28px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  font: inherit; font-size: 12px; line-height: 1.48; resize: none; min-height: 84px; overflow-y: auto;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-track{ background: transparent; }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp::-webkit-scrollbar-thumb:hover{ background-color: rgba(255,255,255,.56); }
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp::-webkit-scrollbar-thumb:active{ background-color: rgba(255,255,255,.7); }
+#xam-rv-root .rg-draft-inp.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(83,100,113,.26); }
+#xam-rv-root .rg-draft-inp:focus{ outline: none; border-color: var(--blue); }
+#xam-rv-root .rg-draft-inp:disabled{ opacity: .68; cursor: default; }
+#xam-rv-root .rg-regen-btn{
+  position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 700; color: var(--blue); background: rgba(29, 155, 240, .1);
+}
+#xam-rv-root .rg-regen-btn:hover:not(:disabled){ background: rgba(29, 155, 240, .2); }
+#xam-rv-root .rg-regen-btn:disabled{ opacity: .45; cursor: default; }
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp{
+  background: var(--blue); border-color: var(--blue); color: #fff;
+  font-weight: 500; caret-color: #fff;
+  box-shadow: 0 3px 10px rgba(29, 155, 240, .2);
+}
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp::placeholder{ color: rgba(255, 255, 255, .72); }
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp:focus{
+  border-color: #0d7ec9; box-shadow: 0 0 0 2.5px rgba(29, 155, 240, .28);
+}
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(255, 255, 255, .42); }
+#xam-rv-root .rg-card.dec-reply .rg-regen-btn{ background: rgba(255, 255, 255, .2); color: #fff; }
+#xam-rv-root .rg-card.dec-reply .rg-regen-btn:hover:not(:disabled){ background: rgba(255, 255, 255, .32); }
+#xam-rv-root .rg-card.status-sent .rg-draft-inp{
+  background: rgba(0, 186, 124, .1); border-color: rgba(0, 186, 124, .35);
+  color: var(--fg); box-shadow: none;
+}
+#xam-rv-root .rg-card.status-sent .rg-regen-btn{ background: rgba(0, 186, 124, .14); color: var(--ok); }
+#xam-rv-root .rg-card-foot{ display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; min-width: 0; margin-top: 8px; }
+#xam-rv-root .rg-dec-bar{ display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+#xam-rv-root .rg-dec-btn{
+  padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  border: 1px solid var(--line); background: var(--bg); color: var(--mute);
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+#xam-rv-root .rg-dec-btn:hover:not(:disabled){ color: var(--fg); border-color: #94a3b8; }
+#xam-rv-root .rg-dec-btn.on.is-reply{ background: var(--blue); border-color: var(--blue); color: #fff; }
+#xam-rv-root .rg-dec-btn.on.is-skip{ background: var(--line); border-color: var(--mute); color: var(--fg); }
+#xam-rv-root .rg-dec-btn.on.is-bl{ background: rgba(244, 33, 46, .12); border-color: var(--bad); color: var(--bad); }
+#xam-rv-root .rg-send-tag{ font-size: 11px; font-weight: 700; }
+#xam-rv-root .rg-send-tag.is-sent{ color: var(--ok); }
+#xam-rv-root .rg-send-tag.is-sending{ color: var(--blue); display: flex; align-items: center; gap: 6px; }/* 原版 .rg-send-tag.is-sending */
+#xam-rv-root .rg-send-tag.is-err{ color: var(--bad); }
+#xam-rv-root .rg-bl-reasons{
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 3px;
+  padding: 2px; border-radius: 9px;
+  background: rgba(244, 33, 46, .06); border: 1px solid rgba(244, 33, 46, .18);
+}
+#xam-rv-root .rg-reason-pill{
+  flex: 1; min-width: 0; padding: 3px 4px; border-radius: 7px; border: none;
+  background: transparent; color: var(--bad); font-size: 10.5px; font-weight: 600;
+  white-space: nowrap; text-align: center; overflow: hidden; text-overflow: ellipsis;
+  transition: background .14s ease, color .14s ease;
+}
+#xam-rv-root .rg-reason-pill:hover:not(.on){ background: rgba(244, 33, 46, .1); }
+#xam-rv-root .rg-reason-pill.on{ background: var(--bad); color: #fff; font-weight: 700; }
+
+/* ---------- 自定义时区选择器 & Grok 额度条 ---------- */
+#xam-rv-root .tz-picker{ position: relative; }
+#xam-rv-root .tz-trigger{
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--soft); color: var(--fg);
+  font: inherit; font-size: 12px; text-align: left;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+#xam-rv-root .tz-trigger:hover{ border-color: #b9cad3; }
+#xam-rv-root .tz-picker.open .tz-trigger{ border-color: var(--blue); background: var(--bg); }
+#xam-rv-root .tz-trig-flag{ flex: none; display: inline-flex; align-items: center; }
+#xam-rv-root .tz-trig-main, #xam-rv-root .tz-opt-main{
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px;
+}
+#xam-rv-root .tz-trig-city, #xam-rv-root .tz-opt-city{
+  font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#xam-rv-root .tz-trig-sub{ display: inline-flex; align-items: center; flex: none; }
+#xam-rv-root .tz-reg{
+  font-size: 10.5px; color: var(--mute); white-space: nowrap; flex: none;
+}
+#xam-rv-root .tz-tag{
+  padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.4;
+  background: rgba(29, 155, 240, .12); color: var(--blue); white-space: nowrap; flex: none;
+}
+#xam-rv-root .tz-offset{
+  font-size: 10.5px; font-weight: 600; color: var(--mute);
+  font-variant-numeric: tabular-nums; white-space: nowrap; flex: none;
+}
+#xam-rv-root .tz-chev{ flex: none; color: var(--mute); transition: transform .15s ease; }
+#xam-rv-root .tz-picker.open .tz-chev{ transform: rotate(180deg); color: var(--blue); }
+#xam-rv-root .tz-flag-wrap{
+  width: 18px; height: 18px; border-radius: 50%; overflow: hidden; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 1px rgba(15, 20, 25, .1);
+}
+#xam-rv-root .tz-flag{ width: 18px; height: 18px; display: block; }
+#xam-rv-root .tz-pop{
+  position: absolute; left: 0; right: 0; top: calc(100% + 5px); z-index: 40;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+  box-shadow: 0 10px 28px rgba(15, 20, 25, .16); overflow: hidden;
+}
+#xam-rv-root .tz-pop.hidden{ display: none; }
+#xam-rv-root .tz-search-wrap{
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  border-bottom: 1px solid var(--line); background: var(--bg);
+}
+#xam-rv-root .tz-search-ic{ flex: none; color: var(--mute); }
+#xam-rv-root .tz-search-inp{
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg);
+  font: inherit; font-size: 12px; outline: none;
+}
+#xam-rv-root .tz-search-inp::placeholder{ color: var(--mute); }
+#xam-rv-root .tz-list{ max-height: 210px; overflow-y: auto; padding: 4px; }
+#xam-rv-root .tz-list::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
+#xam-rv-root .tz-opt{
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 8px; background: transparent; color: var(--fg);
+  font: inherit; font-size: 12px; text-align: left;
+  transition: background-color .12s ease;
+}
+#xam-rv-root .tz-opt:hover{ background: var(--soft); }
+#xam-rv-root .tz-opt.on{ background: rgba(29, 155, 240, .1); }
+#xam-rv-root .tz-opt.on .tz-opt-city, #xam-rv-root .tz-opt.on .tz-offset{ color: var(--blue); }
+#xam-rv-root .tz-opt.hidden{ display: none; }
+#xam-rv-root .tz-empty{ padding: 14px 8px; text-align: center; font-size: 11.5px; color: var(--mute); }
+#xam-rv-root .tz-empty.hidden{ display: none; }
+
+#xam-rv-root .set-gq-bar i{
+  display: block; height: 100%; border-radius: 999px; background: var(--blue);
+  transition: width .25s ease;
+}
+#xam-rv-root .set-gq-bar.is-warn i{ background: #f59e0b; }
+#xam-rv-root .set-gq-bar.is-low i, #xam-rv-root .set-gq-bar.is-empty i{ background: var(--bad); }
+
+#xam-rv-root .rg-notice{
+  flex: none; padding: 6px 16px; border-top: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 600; color: var(--ok); background: var(--soft);
+}
+#xam-rv-root .rg-notice.err{ color: var(--bad); }
+#xam-rv-root .rg-foot{
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; border-top: 1px solid var(--line); background: var(--bg);
+}
+#xam-rv-root .rg-foot-left{ display: flex; align-items: center; gap: 10px; min-width: 0; }
+#xam-rv-root .rg-foot-stat{ font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width:520px){#xam-rv-root .rg-foot-left{ flex-wrap: wrap; gap: 2px; }#xam-rv-root .rg-foot-stat{ white-space: normal; }} /* 原版 styles.js @media 520px .rg-foot-left/.rg-foot-stat */
+#xam-rv-root .rg-send-btn{
+  height: 34px; padding: 0 16px; border-radius: 17px; background: var(--blue); color: #fff;
+  font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap; flex: none; box-shadow: 0 4px 14px rgba(29, 155, 240, .3);
+}
+#xam-rv-root .rg-send-btn:not(.is-stop):hover:not(:disabled){ background: #1a8cd8; } /* 原版 styles.js .rg-send-btn:not(.is-stop):hover */
+#xam-rv-root .rg-send-btn:disabled{ opacity: .5; cursor: default; box-shadow: none; }
+#xam-rv-root .rg-send-btn.is-stop{ background: var(--bad); box-shadow: none; }
+#xam-rv-root .rg-send-btn.is-stop:hover:not(:disabled){ background: #d91b27; } /* 原版 styles.js .rg-send-btn.is-stop:hover */
+#xam-rv-root .rg-head-mascot img{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .rg-draft-casting{width:100%;height:84px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;background:var(--soft);color:var(--mute);font-size:11px}
+#xam-rv-root .rg-cast-spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:xam-rv-spin .8s linear infinite}
+#xam-rv-root .rg-send-tag a{color:inherit;text-decoration:underline}
+#xam-rv-root .cp-mute-bell>span[aria-hidden]{font-size:15px;line-height:1}
+html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327;--blue:#1d9bf0}#xam-rv-root .exp-backdrop{background:rgba(0,0,0,.66)}#xam-rv-root .rg-chip.is-voice,#xam-rv-root .rg-risk-chip.is-review{color:#c4b5fd}#xam-rv-root .rg-chip.is-bl{color:#34d399}#xam-rv-root .rg-risk-chip.is-spam{color:#fbbf24}#xam-rv-root .rg-card.dec-reply .rg-draft-inp:focus{border-color:#7dd3fc;box-shadow:0 0 0 2.5px rgba(91,192,255,.32)}}
+
+#xam-rv-root .xam-rv-peek-sprite svg{display:block;width:100%;height:auto}
+
+.rg-uncertain{margin:8px 14px;padding:8px 12px;border-radius:10px;background:rgba(245,179,1,.14);font-size:12.5px}
+
+/* xam-reduced-global */
+@media (prefers-reduced-motion:reduce){#xam-rv-root *,#xam-rv-root{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+#xam-rv-root :focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+
+#xam-rv-root .rg-chip.is-replied{ color:#00764e; border-color:rgba(0,186,124,.35); background:rgba(0,186,124,.09); cursor:pointer; font:inherit; } /* 原版 styles.js .rg-chip.rg-answered */
+#xam-rv-root .rg-chip.is-replied:hover,#xam-rv-root .rg-chip.is-replied[aria-expanded="true"]{ background:rgba(0,186,124,.15); border-color:var(--ok); } /* 原版 styles.js .rg-answered:hover/[aria-expanded] */
+#xam-rv-root .rg-chip.is-replied:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; } /* 原版 styles.js .rg-answered:focus-visible */
+/* 原版 styles.js:4524-4532 .rg-history 逐值；容器保留本扩展弹窗内的
+   滚动约束（flex/max-height/overflow/底边框），列表本体照原版 grid。 */
+#xam-rv-root .rg-replied-list{ flex:none; max-height:38vh; overflow-y:auto; padding:8px 16px; border-bottom:1px solid var(--line); }
+#xam-rv-root .rg-history{ font-size:12px; line-height:1.5; display:grid; gap:8px; }
+#xam-rv-root .rg-history:not(:last-child){ margin-bottom:12px; }
+#xam-rv-root .rg-history-row{ border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-width:0; }
+#xam-rv-root .rg-history-top{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+#xam-rv-root .rg-history-top span{ color:var(--mute); font-size:11px; }
+#xam-rv-root .rg-history-top a{ font-size:11.5px; font-weight:600; color:var(--blue); }
+#xam-rv-root .rg-history-top a:hover{ text-decoration:underline; }
+#xam-rv-root .rg-history-text,#xam-rv-root .rg-history-own{ overflow-wrap:anywhere; white-space:pre-wrap; margin-top:5px; }
+#xam-rv-root .rg-history-own{ padding:8px 10px; background:var(--soft); border-radius:8px; }
+#xam-rv-root .rg-history-own b{ color:var(--mute); margin-right:8px; font-size:11px; }
+
+@media (pointer:coarse){#xam-rv-root button{min-height:40px}#xam-rv-root input,#xam-rv-root select,#xam-rv-root textarea{font-size:16px}}
+
+
+/* 审查弹窗入场只播一次；关闭即时（原版 xp-pop .2s） */
+#xam-rv-root .rg-modal.is-entering{animation:rg-modal-in .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes rg-modal-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+#xam-rv-root .rg-dec-btn{transition:background .14s ease,border-color .14s ease,color .14s ease}
+#xam-rv-root .rg-card{transition:border-color .15s ease,opacity .15s ease}
+@media (prefers-reduced-motion:reduce){
+  #xam-rv-root .rg-modal.is-entering,
+  #xam-rv-root .xam-rv-scan-stage::before,#xam-rv-root .xam-rv-scan-stage::after,
+  #xam-rv-root .xam-rv-scan-magic,#xam-rv-root .xam-rv-scan-magic>img,#xam-rv-root .xam-rv-scan-magic>svg,#xam-rv-root .xam-rv-scan-halo,#xam-rv-root .xam-rv-scan-spark,#xam-rv-root .xam-rv-scan-glint,#xam-rv-root .xam-rv-scan-copy i{animation:none}
+}
+
+html[data-xam-theme="dark"] #xam-rv-root .cp-mute-menu{box-shadow:0 14px 34px rgba(0,0,0,.52)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-pop{box-shadow:0 12px 30px rgba(0,0,0,.55)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-flag-wrap{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}/* 原版 styles.js .wrap.dark .tz-flag-wrap */
+
+/* D批：rg 深色补齐（原版 styles.js .wrap.dark rg-* / cp-v-chip / tz-flag） */
+html[data-xam-theme="dark"]{
+  #xam-rv-root .rg-set-body.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)/* 原版 dark --xp-scroll-thumb */}
+  #xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)/* 原版 dark --xp-scroll-hover */}
+  #xam-rv-root .rg-list.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)/* 原版 dark --xp-scroll-thumb */}
+  #xam-rv-root .rg-list::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)/* 原版 dark --xp-scroll-hover */}
+  #xam-rv-root .rg-draft-inp.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)/* 原版 dark --xp-scroll-thumb */}
+  #xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)/* 原版 dark --xp-scroll-hover */}
+  #xam-rv-root .rg-chip.is-voice{color:#c4b5fd;background:rgba(139,92,246,.16)}
+  #xam-rv-root .cp-v-chip{background:var(--soft);border-color:var(--line)}
+  #xam-rv-root .cp-v-chip.on{background:rgba(29,155,240,.2);color:#5bc0ff;border-color:var(--blue)}
+  #xam-rv-root .cp-vm-pill.on{background:rgba(29,155,240,.2);color:#5bc0ff}
+  #xam-rv-root .chip-xs{background:#262a30;border-color:#3a4048;color:var(--fg)}/* 原版 styles.js .wrap.dark .chip-xs */
+  #xam-rv-root .chip-xs.pri{background:rgba(29,155,240,.16);border-color:rgba(29,155,240,.35);color:#5bc0ff}
+  #xam-rv-root .tz-flag-wrap{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  #xam-rv-root .rg-summon-art{background:radial-gradient(circle,rgba(29,155,240,.24) 0%,rgba(29,155,240,0) 72%);filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}/* 原版 styles.js .wrap.dark .rg-summon-art */
+  #xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal{box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 0 1px var(--line)}
+}
+
+#xam-rv-root .rg-cast-mascot{width:44px;height:40px;display:inline-flex;flex:none}
+#xam-rv-root .rg-cast-mascot svg{width:100%;height:100%}
+/* 精灵整身浮动（原版 cp-peek 3.2s）：探头/引导/头部 idle 表面；扫描态已有 search/listen 整身动画 + is-casting 手部挥棒 */
+#xam-rv-root .xam-rv-peek-sprite .cp-mascot-svg,#xam-rv-root .xam-rv-intro-icon .cp-mascot-svg,#xam-rv-root .rg-head-mascot .cp-mascot-svg,#xam-rv-root .xam-rv-scan-head-mascot .cp-mascot-svg{animation:cp-peek 3.2s ease-in-out infinite}
+
+/* ===== 批量回复飞行动画（作用域 #xam-rv-root，数值冻结待拍板） =====
+   work-spirit 基础 + rg-head 姿态表 + rg-flight/reveal 全套；
+   飞行 actor 耳机帧为单帧裁切内嵌，img 用 100%/0 定位。 */
+#xam-rv-root{--gold:#f5b301}
+#xam-rv-root .rg-modal{position:relative}
+#xam-rv-root .work-spirit{--size:22px;display:inline-block;position:relative;flex:none;vertical-align:middle;width:var(--size);height:var(--size);pointer-events:none}
+#xam-rv-root .ws-frame{display:block;position:relative;overflow:hidden;width:100%;height:100%}
+#xam-rv-root .ws-frame img{position:absolute;width:200%;height:200%;max-width:none;left:0;top:0}
+#xam-rv-root .ws-reply img{left:-100%;top:-100%}
+#xam-rv-root .work-spirit::after{content:"";position:absolute;top:10%;left:0;width:19%;height:19%;background:#ffb318;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+#xam-rv-root .ws-reply::after{background:#1dcaa4}
+@media (prefers-reduced-motion:no-preference){
+  #xam-rv-root .work-spirit::after{animation:ws-glint 1.5s ease-in-out infinite}
+  #xam-rv-root .ws-reply .ws-frame{animation:ws-listen 1.5s ease-in-out infinite}
+}
+@keyframes ws-glint{0%,75%,100%{transform:scale(0);opacity:0}38%{transform:scale(1.3) rotate(90deg);opacity:1}}
+@keyframes ws-listen{0%,100%{transform:rotate(-6deg)}45%{transform:translateY(-8%) rotate(7deg)}70%{transform:translateY(2%)}}
+#xam-rv-root .rg-head-mascot .work-spirit{--size:30px}
+#xam-rv-root .rg-head-mascot .ws-reply img,#xam-rv-root .rg-reveal .ws-reply img{width:300%;left:0;top:0;transform:translateX(calc(-200% / 3))}
+#xam-rv-root .rg-head-mascot .ws-frame,#xam-rv-root .rg-head-mascot .work-spirit::after{animation:none}
+#xam-rv-root .rg-backdrop:has(.rg-flight) .rg-head-mascot .ws-frame{visibility:hidden}
+#xam-rv-root .rg-backdrop:has(.rg-flight) .rg-head-mascot .work-spirit::after{width:60%;height:60%;left:20%;top:20%;background:var(--gold)}
+/* Keep the landing zone out of the reply text and the batch controls. */
+#xam-rv-root .rg-cards.is-batching .dec-reply .rg-card-foot,#xam-rv-root .rg-card.status-sent .rg-card-foot{min-height:48px;justify-content:center}
+#xam-rv-root .rg-card[data-flight] .rg-card-foot{padding-right:66px;min-height:48px;justify-content:center}
+#xam-rv-root .rg-card[data-flight] .rg-dec-bar,#xam-rv-root .rg-next{display:none}
+#xam-rv-root .rg-card[data-flight="waiting"] .rg-next{display:block;color:var(--blue);font-weight:700;font-size:11px}
+#xam-rv-root .rg-card[data-flight="waiting"],#xam-rv-root .rg-card.status-sending{border-color:#12bda7;box-shadow:0 0 0 2px rgba(15,202,172,.15),0 4px 16px rgba(29,155,240,.12)}
+#xam-rv-root .rg-card[data-flight] .rg-send-tag{font-size:12px;overflow-wrap:anywhere}
+#xam-rv-root .rg-flight{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#xam-rv-root .rg-flight-actor{position:absolute;translate:-50% -50%;width:56px;height:56px}
+#xam-rv-root .rg-flight-actor .work-spirit{--size:100%;display:block;translate:6% 1%;filter:drop-shadow(0 4px 5px rgba(6,125,170,.19))}
+#xam-rv-root .rg-flight-actor .ws-reply img{width:100%;height:100%;left:0;top:0}
+#xam-rv-root .rg-flight .hs-fly-spark{position:absolute;left:0;top:0;width:12px;height:12px;clip-path:polygon(50% 0%,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0% 50%,37% 37%);pointer-events:none;will-change:transform,opacity}
+#xam-rv-root .rg-reveal .rg-flight-actor{left:0;top:0;z-index:1;width:66px;height:66px;background:radial-gradient(closest-side,#fff 18%,#ffdeff99 54%,#9480ff38 78%,transparent)}
+#xam-rv-root .rg-reveal .work-spirit{translate:none;filter:drop-shadow(0 3px 3px #49369a42) drop-shadow(0 0 5px #aa87ff66)}
+#xam-rv-root .rg-reveal .work-spirit::after{display:none}
+#xam-rv-root .rg-reveal .ws-frame{animation:none}
+#xam-rv-root .rg-stardust{position:absolute;top:0;left:0;opacity:0;color:#9660ff;width:var(--size);height:var(--size);translate:-50% -50%}
+#xam-rv-root .rg-stardust:nth-of-type(3n + 2){color:#ffb24a}
+#xam-rv-root .rg-stardust:nth-of-type(3n){color:#728dff}
+#xam-rv-root .rg-stardust::before,#xam-rv-root .rg-stardust::after{content:"";position:absolute}
+#xam-rv-root .rg-stardust::before{inset:-60% -280%;border-radius:50%;background:radial-gradient(ellipse,#fff7ecbb,#d6b1ff77 32%,#988aff30 52%,transparent 72%)}
+#xam-rv-root .rg-stardust::after{inset:0;top:var(--drift);bottom:auto;height:100%;background:radial-gradient(circle,#fff 2%,currentColor 32%);clip-path:polygon(50% 0,59% 35%,68% 42%,100% 50%,68% 58%,59% 65%,50% 100%,41% 65%,32% 58%,0 50%,32% 42%,41% 35%)}
+@media (prefers-reduced-motion:no-preference){
+  #xam-rv-root .rg-cards.is-revealing .rg-card{position:relative;animation:rg-appear .41s cubic-bezier(.2,.75,.3,1) var(--rg-delay) backwards}
+  #xam-rv-root .rg-cards.is-revealing .rg-card::before,#xam-rv-root .rg-cards.is-revealing .rg-card::after{content:"";position:absolute;inset:-1.5px;border-radius:inherit;pointer-events:none;background-size:240% 100%;transform:scaleX(var(--rg-direction));opacity:0;animation:rg-shimmer .41s ease-out var(--rg-delay)}
+  #xam-rv-root .rg-cards.is-revealing .rg-card::before{padding:1.5px;background-image:linear-gradient(115deg,#9285ff,#ffc7e8,#ffcd84,#bd88fd,#809fff,#ffbce6);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  #xam-rv-root .rg-cards.is-revealing .rg-card::after{background-image:linear-gradient(112deg,transparent 32%,#9899ff38 42%,#e4baff66 46%,#fff8f1bb 50%,#ffe2b644 52%,#ffcaed3b 55%,transparent 66%)}
+}
+@keyframes rg-appear{0%{opacity:0;transform:translateY(9px) scale(.96);visibility:hidden}1%{visibility:visible}42%{box-shadow:0 0 15px #9466ff52,inset 0 0 16px #b994ff33}100%{transform:none;box-shadow:none}}
+@keyframes rg-shimmer{0%{background-position:100% 50%;opacity:0}32%{opacity:1}100%{background-position:0% 50%;opacity:0}}
+#xam-rv-root .rg-flight-halo{position:absolute;inset:-1px;border-radius:50%;background:radial-gradient(circle,rgba(56,229,205,.24),transparent 72%);border:2px solid rgba(38,196,187,.15);border-top-color:#18ceac;border-bottom-color:#49bbff}
+#xam-rv-root .rg-flight[data-phase="sent"] .rg-flight-halo,#xam-rv-root .rg-flight[data-phase="error"] .rg-flight-halo{border:none;background:none}
+#xam-rv-root .rg-flight[data-phase="sent"] .rg-flight-halo::before{content:"";position:absolute;width:5px;height:5px;top:46%;left:46%;border-radius:50%;box-shadow:-27px -14px #09cdac,-12px -28px #ffb318,12px -28px #46baff,29px -12px #ffb318,26px 15px #0ed4ab,8px 28px #ffb318,-17px 24px #46baff,-30px 6px #ffb318}
+#xam-rv-root .rg-flight-shout,#xam-rv-root .rg-flight-puff,#xam-rv-root .rg-flight-drop{display:none}
+#xam-rv-root .rg-flight[data-phase="done"]::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 230px 185px at center,var(--bg) 28%,transparent 100%)}
+#xam-rv-root .rg-flight[data-phase="done"] .rg-flight-actor{width:120px;height:120px}
+#xam-rv-root .rg-flight[data-phase="done"] .rg-flight-halo{inset:auto 15% -3px;height:10px;background:rgba(0,123,168,.2);border:0;filter:blur(3px)}
+#xam-rv-root .rg-flight[data-phase="done"] .ws-frame{animation:none;transform-origin:50% 94%}
+#xam-rv-root .rg-flight[data-phase="done"] .rg-flight-shout{position:absolute;display:block;left:50%;translate:-50% 0;bottom:100%;padding:10px 18px;white-space:nowrap;font-size:18px;font-weight:850;color:var(--fg);background:var(--bg);border-radius:22px;box-shadow:0 4px 22px rgba(0,132,186,.16),0 0 0 2px #16c5ae;transform-origin:center bottom}
+#xam-rv-root .rg-flight-shout::after{content:"";position:absolute;left:46%;bottom:-8px;width:12px;height:12px;transform:rotate(45deg);border:solid #16c5ae;border-width:0 2px 2px 0;background:inherit}
+@media (prefers-reduced-motion:no-preference){
+  #xam-rv-root .rg-flight[data-phase="sending"] .rg-flight-halo,#xam-rv-root .rg-flight[data-phase="waiting"] .rg-flight-halo{animation:xp-spin 1.15s linear infinite}
+  #xam-rv-root .rg-flight[data-phase="sent"] .rg-flight-halo{animation:rg-burst .7s ease-out both}
+  #xam-rv-root .rg-flight[data-phase="sent"] .work-spirit{animation:rg-hop .62s ease-out both}
+  #xam-rv-root .rg-flight[data-phase="done"]{animation:rg-rest 3.4s ease both}
+  #xam-rv-root .rg-flight[data-phase="done"]::before{animation:xp-fade-in .24s .32s both}
+  #xam-rv-root .rg-flight[data-phase="done"] .ws-frame{animation:rg-pant .52s .52s ease-in-out 5}
+  #xam-rv-root .rg-flight[data-phase="done"] .ws-reply .ws-frame::before{content:"";position:absolute;z-index:1;left:33%;top:42%;width:23%;height:16%;background:radial-gradient(ellipse 17% 9% at 22% 60%,white 88%,transparent),radial-gradient(ellipse 17% 9% at 78% 60%,white 88%,transparent),#0196fc;animation:rg-squint .52s .52s step-end both 2}
+  #xam-rv-root .rg-flight[data-phase="done"] .ws-reply .ws-frame::after{content:"";position:absolute;z-index:1;left:39.5%;top:57%;width:10%;height:7%;background:radial-gradient(ellipse 65% 56% at 50% 105%,#ff9194 88%,transparent),#16345b;border-radius:50%;box-shadow:0 0 0 3px #0195fc;animation:rg-gasp .52s .52s 4;opacity:0}
+  #xam-rv-root .rg-flight[data-phase="done"] .rg-flight-drop{display:block;position:absolute;left:2px;top:30%;width:9px;height:13px;border-radius:65% 35% 65% 65%;background:#6ce0ff;border:2px solid white;animation:rg-sweat 1.04s .52s ease-in 2 both}
+  #xam-rv-root .rg-flight[data-phase="done"] .rg-flight-puff{display:block;position:absolute;top:64%;left:78%;width:15px;height:15px;border-radius:50%;background:white;box-shadow:8px -4px white,10px 4px white;filter:drop-shadow(0 1px 2px #68c1df);animation:rg-puff .52s .68s ease-out 4 both}
+  #xam-rv-root .rg-flight[data-phase="done"] .rg-flight-shout{animation:rg-shout .44s 1.42s both}
+}
+@keyframes xp-spin{to{transform:rotate(360deg)}}
+@keyframes rg-hop{22%{transform:scale(1.1,.84)}57%{transform:translateY(-10px) rotate(-10deg) scale(.96,1.1)}80%{transform:translateY(2px) scale(1.08,.92)}}
+@keyframes rg-burst{from{opacity:0;transform:scale(.45)}42%{opacity:1}to{opacity:0;transform:scale(1.48) rotate(30deg)}}
+@keyframes rg-rest{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes rg-squint{0%,80%,100%{opacity:0}8%{opacity:1}}
+@keyframes rg-gasp{0%,100%{opacity:0}8%,90%{opacity:1}50%{transform:scale(.92,1.25)}}
+@keyframes rg-pant{0%,100%{transform:translateY(3px) rotate(-6deg) scale(1.04,.9)}36%{transform:translateY(-4px) rotate(-2deg) scale(.98,1.045)}68%{transform:translateY(3px) rotate(-5deg) scale(1.03,.91)}}
+@keyframes rg-sweat{0%{transform:translate(5px,-6px) rotate(26deg) scale(.4);opacity:0}30%,68%{opacity:1}100%{transform:translate(-10px,26px) rotate(20deg);opacity:0}}
+@keyframes rg-puff{from{transform:translate(-8px,0) scale(.1);opacity:0}28%{opacity:1}to{transform:translate(26px,-12px) scale(1.15);opacity:0}}
+@keyframes rg-shout{from{opacity:0;transform:scale(.25)}62%{opacity:1;transform:scale(1.14) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(-2deg)}}
+
+/* 待核实卡 + 一键全部回复操作条（对齐 上游 0.1.24 styles.js rg-uncertain +
+   pro/post-reply-all；咱们不带 Pro 徽章） */
+#xam-rv-root .rg-chip.is-uncertain{color:#976000;border-color:rgba(245,158,11,.34);background:rgba(245,158,11,.1)}
+#xam-rv-root .rg-card.is-uncertain{border-style:dashed;border-color:rgba(245,158,11,.42);opacity:.88}
+#xam-rv-root .rg-risk-chip.is-uncertain{background:rgba(245,158,11,.14);color:#976000}
+#xam-rv-root .rg-card.is-uncertain .rg-parent{background:var(--bg)}
+#xam-rv-root .rg-uncertain-note{font-size:10.5px;line-height:1.4;color:var(--mute);margin-top:6px}
+#xam-rv-root .rg-uncertain-acts{display:flex;align-items:center;gap:6px;margin-top:6px}
+#xam-rv-root .rg-uncertain-link{display:inline-flex;align-items:center;color:var(--blue);border:1px solid rgba(29,155,240,.32);border-radius:999px;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--bg);text-decoration:none;transition:background .14s ease,border-color .14s ease,color .14s ease}/* 原版 styles.js .rg-dec-btn 基值 + .rg-uncertain-link 边色（view.js class="rg-dec-btn rg-uncertain-link"） */
+#xam-rv-root .rg-uncertain-link:hover{background:rgba(29,155,240,.1);border-color:var(--blue);color:var(--blue);text-decoration:none}/* 原版 .rg-uncertain-link:hover */
+html[data-xam-theme="dark"] #xam-rv-root .rg-chip.is-uncertain{color:#ffd065;background:rgba(245,158,11,.16)}
+html[data-xam-theme="dark"] #xam-rv-root .rg-card.is-uncertain{border-color:rgba(255,208,101,.36)}
+html[data-xam-theme="dark"] #xam-rv-root .rg-risk-chip.is-uncertain{color:#ffd065;background:rgba(245,158,11,.18)}
+html[data-xam-theme="dark"] #xam-rv-root .rg-risk-chip.is-ai{color:#7cc7f5}/* 深色下 AI 风险胶囊字色 */
+/* 一键全部回复/点赞操作条：数值照搬 上游 0.1.45 pro/post-reply-all/index.js:382-400 .xgpra-bar/.xgpra-btn（含 is-like；bar gap12/padding12px 16px 10px、btn 高32/padding0 12px/gap6/svg22x20），去 Pro 角标（:393 .premium-cloud-corner 不移植） */
+.xam-reply-all-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px 10px;box-sizing:border-box;border-top:1px solid #eff3f4;border-bottom:1px solid #eff3f4;background:transparent}
+.xam-reply-all-bar.dark{border-top-color:#2f3336;border-bottom-color:#2f3336}
+.xam-reply-all-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(29,155,240,.28);background:rgba(29,155,240,.06);color:#0f1419;cursor:pointer;font:700 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}
+.xam-reply-all-btn:hover,.xam-reply-all-btn:focus-visible{background:rgba(29,155,240,.14);border-color:rgba(29,155,240,.5);color:#1d9bf0;outline:none}
+.xam-reply-all-btn:active{transform:scale(.97)}
+.xam-reply-all-btn[aria-busy="true"]{opacity:.7;cursor:progress}
+.xam-reply-all-btn svg{flex:none;width:22px;height:20px}
+.xam-reply-all-bar.dark .xam-reply-all-btn{background:rgba(29,155,240,.12);border-color:rgba(91,192,255,.3);color:#e7e9ea}
+.xam-reply-all-bar.dark .xam-reply-all-btn:hover,.xam-reply-all-bar.dark .xam-reply-all-btn:focus-visible{background:rgba(29,155,240,.22);border-color:rgba(91,192,255,.55);color:#5bc0ff}
+.xam-reply-all-btn.is-like{background:rgba(249,24,128,.07);border-color:rgba(249,24,128,.3)}
+.xam-reply-all-btn.is-like:hover,.xam-reply-all-btn.is-like:focus-visible{background:rgba(249,24,128,.14);border-color:rgba(249,24,128,.52);color:#d6146f}
+.xam-reply-all-btn.is-like.is-running{background:rgba(249,24,128,.16);border-color:rgba(249,24,128,.65);color:#d6146f}
+.xam-reply-all-bar.dark .xam-reply-all-btn.is-like{background:rgba(249,24,128,.13);border-color:rgba(255,107,171,.34)}
+.xam-reply-all-bar.dark .xam-reply-all-btn.is-like:hover,.xam-reply-all-bar.dark .xam-reply-all-btn.is-like:focus-visible,.xam-reply-all-bar.dark .xam-reply-all-btn.is-like.is-running{background:rgba(249,24,128,.22);border-color:rgba(255,107,171,.6);color:#ff6bab}
+/* 丘比特点赞舞台：照搬 上游 0.1.26 pro/post-reply-all/index.js css 的 .xgpla-* 全段（类名/数值/动画时长原样） */
+.xgpla-stage{--xgpla-bg:#ffffff;--xgpla-fg:#0f1419;position:fixed;inset:0;z-index:2147483500;pointer-events:none;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif}
+.xgpla-stage.dark{--xgpla-bg:#16181c;--xgpla-fg:#e7e9ea}
+.xgpla-actor{position:fixed;left:0;top:0;width:68px;height:68px;translate:-50% -50%;will-change:transform,left,top}
+.xgpla-spirit{display:block;width:100%;height:100%;filter:drop-shadow(0 6px 14px rgba(249,24,128,.28))}
+.xgpla-cupid{display:block;width:100%;height:100%;transform-origin:50% 88%;pointer-events:none}
+.xgpla-actor.is-flipped .xgpla-cupid{scale:-1 1}
+.xgpla-cupid img,.xgpla-cupid svg{display:block;width:100%;height:100%;object-fit:contain}
+.xgpla-halo{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle,rgba(249,24,128,.22),rgba(255,196,61,.14) 56%,transparent 74%);border:2px solid rgba(249,24,128,.2);border-top-color:#f91880;border-bottom-color:#ffb318}
+.xgpla-arrow{position:fixed;left:0;top:0;width:46px;height:20px;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 0 8px rgba(249,24,128,.65)) drop-shadow(0 0 3px rgba(255,196,61,.85))}
+.xgpla-arrow svg{display:block;width:100%;height:100%}
+.xgpla-shout,.xgpla-drop,.xgpla-puff{display:none}
+.xgpla-spark{position:fixed;left:0;top:0;translate:-50% -50%;width:12px;height:12px;pointer-events:none;will-change:transform,opacity;/* 原版 styles.js .hs-fly-spark */color:#f91880}
+.xgpla-spark.is-star{clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);background:currentColor}
+.xgpla-spark.is-heart{width:13px;height:13px}
+.xgpla-spark.is-heart::before{content:"♥";display:block;font-size:13px;line-height:1;color:currentColor;text-shadow:0 0 8px currentColor}
+.xgpla-ripple{position:fixed;left:0;top:0;width:30px;height:30px;translate:-50% -50%;border-radius:50%;pointer-events:none;border:2.5px solid #f91880;box-shadow:0 0 14px rgba(249,24,128,.45)}
+.xgpla-ripple.is-gold{width:22px;height:22px;border-color:#ffb318;box-shadow:0 0 12px rgba(255,179,24,.55)}
+.xgpla-tag{position:fixed;left:0;top:0;translate:-50% -100%;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font:700 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:linear-gradient(135deg,#f91880,#ff6b9e);color:#fff;white-space:nowrap;box-shadow:0 6px 16px rgba(249,24,128,.34),0 0 0 1.5px rgba(255,255,255,.85)}
+.xgpla-stage.dark .xgpla-tag{box-shadow:0 6px 18px rgba(249,24,128,.45),0 0 0 1.5px rgba(255,220,235,.45)}
+.xgpla-stage[data-phase="aiming"] .xgpla-halo{border-color:rgba(255,179,24,.45);background:radial-gradient(circle,rgba(255,196,70,.36),transparent 72%)}
+.xgpla-stage[data-phase="shooting"] .xgpla-halo{border-color:transparent;background:radial-gradient(circle,rgba(249,24,128,.36),transparent 72%)}
+.xgpla-stage[data-phase="done"] .xgpla-actor{width:112px;height:112px}
+.xgpla-stage[data-phase="done"] .xgpla-halo{inset:auto 16% -4px;height:12px;border:0;background:rgba(249,24,128,.24);filter:blur(4px)}
+.xgpla-stage[data-phase="done"] .xgpla-shout{position:absolute;display:block;left:50%;translate:-50% 0;bottom:calc(100% + 6px);padding:9px 16px;white-space:nowrap;font-size:16px;font-weight:800;color:var(--xgpla-fg);background:var(--xgpla-bg);border-radius:20px;box-shadow:0 6px 24px rgba(249,24,128,.22),0 0 0 2px #f91880;transform-origin:center bottom}
+.xgpla-shout::after{content:"";position:absolute;left:47%;bottom:-7px;width:11px;height:11px;transform:rotate(45deg);border:solid #f91880;border-width:0 2px 2px 0;background:inherit}
+.xgpla-hud{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid rgba(249,24,128,.45);background:rgba(255,255,255,.94);color:#c21267;backdrop-filter:blur(8px);font:700 12.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;box-shadow:0 6px 20px rgba(249,24,128,.22);transition:transform .12s ease,background-color .15s ease}
+.xgpla-hud:hover{background:#fff0f7;transform:translateX(-50%) scale(1.03)}
+.xgpla-stage.dark .xgpla-hud{background:rgba(22,24,28,.92);color:#ff7ab6;border-color:rgba(255,122,182,.45)}
+.xgpla-stage.dark .xgpla-hud:hover{background:rgba(46,24,36,.95)}
+.xgpla-stage[data-phase="done"] .xgpla-hud{display:none}
+@media (prefers-reduced-motion:no-preference){.xgpla-stage[data-phase="hopping"] .xgpla-halo,.xgpla-stage[data-phase="scrolling"] .xgpla-halo{animation:xgpla-spin 1.1s linear infinite}
+.xgpla-stage[data-phase="scrolling"] .xgpla-spirit{animation:xgpla-glide .85s ease-in-out infinite}
+.xgpla-stage[data-phase="aiming"] .xgpla-spirit{animation:xgpla-draw .16s ease-out both}
+.xgpla-stage[data-phase="shooting"] .xgpla-spirit{animation:xgpla-release .26s cubic-bezier(.2,.9,.32,1) both}
+.xgpla-stage[data-phase="shooting"] .xgpla-halo{animation:xgpla-burst .5s ease-out both}
+.xgpla-stage[data-phase="done"]{animation:xgpla-rest 3.4s ease both}
+.xgpla-stage[data-phase="done"] .xgpla-cupid{animation:xgpla-pant .52s .22s ease-in-out 5}
+.xgpla-stage[data-phase="done"] .xgpla-drop{display:block;position:absolute;left:10px;top:24%;width:9px;height:13px;border-radius:65% 35% 65% 65%;background:#6ce0ff;border:2px solid #fff;animation:xgpla-sweat 1.04s .25s ease-in 2 both}
+.xgpla-stage[data-phase="done"] .xgpla-puff{display:block;position:absolute;top:54%;left:82%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:7px -3px #fff,9px 4px #fff;filter:drop-shadow(0 1px 2px #f91880);animation:xgpla-puff .52s .38s ease-out 4 both}
+.xgpla-stage[data-phase="done"] .xgpla-shout{animation:xgpla-shout .44s .75s both}
+.xgpla-tag{animation:xgpla-tag .95s cubic-bezier(.18,.88,.32,1) both}
+.xgpla-ripple{animation:xgpla-ripple .52s ease-out both}}
+@keyframes xgpla-spin{to{transform:rotate(360deg)}}
+@keyframes xgpla-glide{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(5deg)}}
+@keyframes xgpla-draw{from{transform:none}to{transform:translateX(-6px) rotate(-8deg) scale(.96,1.04)}}
+@keyframes xgpla-release{0%{transform:translateX(-6px) rotate(-8deg)}40%{transform:translateX(7px) rotate(6deg) scale(1.08,.94)}100%{transform:none}}
+@keyframes xgpla-burst{from{opacity:0;transform:scale(.45)}42%{opacity:1}to{opacity:0;transform:scale(1.55) rotate(28deg)}}
+@keyframes xgpla-ripple{from{opacity:.95;transform:scale(.3)}to{opacity:0;transform:scale(2.1)}}
+@keyframes xgpla-tag{0%{opacity:0;transform:translateY(6px) scale(.72)}18%{opacity:1;transform:translateY(-8px) scale(1.06)}75%{opacity:1;transform:translateY(-22px) scale(1)}100%{opacity:0;transform:translateY(-36px) scale(.94)}}
+@keyframes xgpla-rest{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes xgpla-pant{0%,100%{transform:translateY(3px) rotate(-6deg) scale(1.04,.9)}36%{transform:translateY(-4px) rotate(-2deg) scale(.98,1.045)}68%{transform:translateY(3px) rotate(-5deg) scale(1.03,.91)}}
+@keyframes xgpla-sweat{0%{transform:translate(5px,-6px) rotate(26deg) scale(.4);opacity:0}30%,68%{opacity:1}100%{transform:translate(-10px,24px) rotate(20deg);opacity:0}}
+@keyframes xgpla-puff{from{transform:translate(-8px,0) scale(.1);opacity:0}28%{opacity:1}to{transform:translate(24px,-12px) scale(1.15);opacity:0}}
+@keyframes xgpla-shout{from{opacity:0;transform:scale(.25)}62%{opacity:1;transform:scale(1.14) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(-2deg)}}
+
+@keyframes xhSpin{to{transform:rotate(360deg)}} /* 原版 content styles.js:5014 */
+
+/* 第十四轮 A 区：深色 chip-xs hover / editor focus 恢复（原版 styles.js .chip-xs:hover/.chip-xs.pri:hover；editor focus 同浅色数值） */
+html[data-xam-theme="dark"] #xam-rv-root .chip-xs:hover{border-color:var(--blue);color:var(--blue)}
+html[data-xam-theme="dark"] #xam-rv-root .chip-xs.pri:hover{background:rgba(29,155,240,.2)}
+
+/* 第十五轮 A 区：深色 risk/empty 字色面色（原版 styles.js .wrap.dark --soft/--mute、.rg-risk-chip.is-spam/is-review 深色字色） */
+
+/* 第十六轮 A 区：深色 rg-chip.is-voice 背景（原版 styles.js .wrap.dark .rg-chip.is-voice） */
+html[data-xam-theme="dark"] #xam-rv-root .rg-chip.is-voice{background:rgba(139,92,246,.16)}
+
+/* 第十八轮 A 区：原版 content/styles.js scrollbarStyles 全局滚动条 + tz-list 待滚才露/深色 active */
+:where(#xam-rv-root) *::-webkit-scrollbar{width:10px;height:10px}
+:where(#xam-rv-root) *::-webkit-scrollbar-track,:where(#xam-rv-root) *::-webkit-scrollbar-corner{background:transparent}
+:where(#xam-rv-root) *::-webkit-scrollbar-thumb{background-color:transparent;border:3px solid transparent;background-clip:padding-box;border-radius:999px;min-width:24px;min-height:24px;transition:background-color .16s ease-out}
+:where(#xam-rv-root) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}
+:where(#xam-rv-root) *::-webkit-scrollbar-thumb:hover{background-color:rgba(83,100,113,.44)}
+:where(#xam-rv-root) *::-webkit-scrollbar-thumb:active{background-color:rgba(83,100,113,.56)}
+html[data-xam-theme="dark"] :where(#xam-rv-root) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)}
+html[data-xam-theme="dark"] :where(#xam-rv-root) *::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)}
+html[data-xam-theme="dark"] :where(#xam-rv-root) *::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}
+#xam-rv-root .tz-list.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-list.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-list::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-list::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}
+html[data-xam-theme="dark"] #xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:active,html[data-xam-theme="dark"] #xam-rv-root .rg-list::-webkit-scrollbar-thumb:active,html[data-xam-theme="dark"] #xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}
+
+/* ===== 第二十二轮 A 区 CSS 数值/深色遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js .cp-err padding10/radius10/rgba(244,33,46,.08)/color --bad/
+   12px/1.45，.cp-err>[role=alert] #c52938/600/anywhere、.dark 下 #ff8994：
+   咱们 .xam-rv-error 此前 7px 9px/radius8/#b91c1c/11px 且无深色，.xam-rv-err 此前 #e0245e */
+#xam-rv-root .xam-rv-error{padding:10px;border-radius:10px;color:var(--bad);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#xam-rv-root .xam-rv-result-body .xam-rv-err{color:#c52938;font-weight:600;overflow-wrap:anywhere}
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-error,html[data-xam-theme="dark"] #xam-rv-root .xam-rv-result-body .xam-rv-err{color:#ff8994}
+/* 原版无 .rg-uncertain-cards（咱们待核实区自有结构）：与上方 .rg-cards 网格
+   row-gap 12px 同距分隔，此前两网格上下贴死 */
+#xam-rv-root .rg-cards + .rg-uncertain-cards{margin-top:12px}
+
+/* ===== 第三十二轮 A 区 CSS 点击/焦点态遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:1763 .exp-share-btn:active transform scale(.97)、
+   :4517 .rg-answered:focus-visible outline 2px solid var(--blue)/
+   outline-offset 2px：intro 主钮同口径 */
+#xam-rv-root .xam-rv-intro-cta:active{transform:scale(.97)}
+#xam-rv-root .xam-rv-intro-cta:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* 原版 content/styles.js:2564 .link-btn:hover text-decoration underline：
+   咱们 intro 页脚文字钮此前无 hover */
+#xam-rv-root .xam-rv-modal.is-intro footer button:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-intro-cta:active{transform:none}}
+
+/* 第十六轮 A 文本：超长无空格串不撑版（根上 overflow-wrap:anywhere 继承全子树）；用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，RTL 昵称/帖文不翻乱同行 handle/数字 */
+#xam-rv-root,#xam-rv-toast{overflow-wrap:anywhere}
+.rg-history-text,.rg-parent-txt,.rg-title,.xam-rv-scan-copy-text{unicode-bidi:plaintext}
