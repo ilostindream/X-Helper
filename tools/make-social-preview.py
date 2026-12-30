@@ -76,7 +76,7 @@ def render(cfg):
     f_sub = F("msyh.ttc", cfg["sub_size"])
     f_chip = F("msyhbd.ttc", cfg["chip_font"])
     f_foot = F("msyh.ttc", cfg["foot_size"])
-    d.text(cfg["title_pos"], "X-Helper", font=f_title, fill=(245, 247, 250))
+    d.text(cfg["title_pos"], "X助手", font=f_title, fill=(245, 247, 250))
     d.text(cfg["sub_pos"], SUB[cfg["kind"]], font=f_sub, fill=(147, 161, 176))
 
     cxp, cyp, ch = cfg["chip_x"], cfg["chip_y"], cfg["chip_h"]
