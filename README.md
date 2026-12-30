@@ -1,7 +1,7 @@
-# X助手（浏览器扩展）
+# X-Helper（浏览器扩展）
 
 <div align="center">
-  <img src="assets/banner.png" alt="X助手" width="100%">
+  <img src="assets/banner.png" alt="X-Helper" width="100%">
 </div>
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存归档」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、推文归档与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
@@ -140,4 +140,4 @@
 
 本项目以 **AGPL-3.0-only** 发布，协议全文见根目录 `LICENSE`。
 
-本扩展基于开源扩展 **XGuru（蓝V大神）**（[mileson/xguru](https://github.com/mileson/xguru)，作者 mileson / 超级峰，AGPL-3.0-only）二次开发：多项功能实现、AI 小推形象与动效、风格模板图标、铃铛图标等移植或对齐自 XGuru，在此致谢，移植部分保留原版权与协议声明。「X助手」名称、图标与 xhelper.yoxp.com 域名为 @lostindream 的品牌标识，不随 AGPL 协议授权；二次分发请更换品牌名称与图标，避免混淆来源。
+本扩展基于开源扩展 **XGuru（蓝V大神）**（[mileson/xguru](https://github.com/mileson/xguru)，作者 mileson / 超级峰，AGPL-3.0-only）二次开发：多项功能实现、AI 小推形象与动效、风格模板图标、铃铛图标等移植或对齐自 XGuru，在此致谢，移植部分保留原版权与协议声明。「X-Helper」名称、图标与 xhelper.yoxp.com 域名为 @lostindream 的品牌标识，不随 AGPL 协议授权；二次分发请更换品牌名称与图标，避免混淆来源。

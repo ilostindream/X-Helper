@@ -23,8 +23,8 @@ CHIPS = [
     ("推文归档", (147, 161, 176))
 ]
 SUB = {
-    "banner": "X-helper · Chrome / Edge 浏览器扩展 · 数据全部本地，不上传任何信息",
-    "social": "X-helper · 浏览器扩展 · 数据全部本地"
+    "banner": "X-Helper · Chrome / Edge 浏览器扩展 · 数据全部本地，不上传任何信息",
+    "social": "X-Helper · 浏览器扩展 · 数据全部本地"
 }
 FOOT = "原创 · @lostindream · 仅供个人学习与自用"
 
@@ -76,7 +76,7 @@ def render(cfg):
     f_sub = F("msyh.ttc", cfg["sub_size"])
     f_chip = F("msyhbd.ttc", cfg["chip_font"])
     f_foot = F("msyh.ttc", cfg["foot_size"])
-    d.text(cfg["title_pos"], "X助手", font=f_title, fill=(245, 247, 250))
+    d.text(cfg["title_pos"], "X-Helper", font=f_title, fill=(245, 247, 250))
     d.text(cfg["sub_pos"], SUB[cfg["kind"]], font=f_sub, fill=(147, 161, 176))
 
     cxp, cyp, ch = cfg["chip_x"], cfg["chip_y"], cfg["chip_h"]
