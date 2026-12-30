@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs'), path = require('path');
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+const C = require('../src/workbench-core.js');
+const now = Date.now();
+const lib = { paused: true, topic: [{ id: '1', title: 'AI', text: 'AI 工具', at: now }] };
+assert.strictEqual(C.normalizeLibrary(lib).paused, true);
+assert.strictEqual(C.studioRank([{ id: 'a', text: 'AI 工具' }], lib, [], now)[0].why, 'hot');
+console.log('cbatch studio/share ok');

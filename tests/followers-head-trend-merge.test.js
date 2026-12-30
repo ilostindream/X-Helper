@@ -1,0 +1,54 @@
+/* 回归：粉丝总数被头像压住 + 涨粉历史被覆盖清掉
+ * 1) acct-bar 必须 grid-column:2/-1（原版 0.1.24 styles.js .acct-bar），
+ *    1/-1+负边距会让数字从头像底下排、被头像盖住（Stone 截图「粉丝」前空白，
+ *    放大可见 11,144 在头像下）。
+ * 2) earnings-ui store() 合并前必须恢复 prev.followDaily，否则 Object.assign
+ *    把本次 7 天窗口覆盖历史，30 天涨粉永远只有 7 天（+404 vs 原版 +2,863）。
+ * 3) 近 35 天覆盖 <30 天扩窗自愈。 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
+
+ok('acct-bar 原版布局：2/-1、11px、gap 1px 10px、无负边距无底边线', () => {
+  const css = read('src/workbench.css');
+  assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:2/-1;grid-row:2;display:flex;align-items:center;gap:1px 10px;flex-wrap:wrap;overflow:clip;font-size:11px;line-height:1.3;color:var(--mute)}'));
+  assert.ok(!css.includes('grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:6px'));
+  assert.ok(css.includes('.xwb-card .xwb-head{display:grid;flex:none;/* 原版 styles.js .head */grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:8px 10px 3px 12px'));
+  assert.ok(css.includes('.xwb-card .xwb-acct-ver svg{width:11px;height:11px'));
+});
+
+ok('粉丝诊断一行汇总每环', () => {
+  const src = read('src/workbench.js');
+  assert.ok(src.includes("recordDiag('info', 'followers.summary'"));
+  for (const k of ['authorsFc', 'profile', 'meta', 'trend', 'domCandidates', 'shown']) {
+    assert.ok(src.includes(k + ':'), k);
+  }
+});
+
+ok('store 合并前恢复 prev.followDaily 历史', () => {
+  const src = read('src/earnings-ui.js');
+  assert.ok(src.includes('const hist = switched ? {} : (prev.followDaily'));
+});
+
+ok('近35天覆盖不足30天扩窗自愈', () => {
+  const src = read('src/earnings-ui.js');
+  assert.ok(src.includes('const followRecent = Object.keys(meta.followDaily || {})'));
+  assert.ok(src.includes('meta.followSchemaVersion !== 2 || followRecent < 30'));
+});
+
+
+
+ok('回退整理注释内联填入不降级段落', () => {
+  const src = read('src/article-import.js');
+  assert.ok(src.includes('function fillInlineCaption'));
+  assert.ok(src.includes('await fillImageCaption(ed, captionOf(img), log)'));
+  assert.ok(!src.includes('waitCaptionSaveBtn'));
+  assert.ok(src.includes('回退125基线+原生代码块+内联注释'));
+});
+
+console.log('followers-head-trend: ' + pass + ' pass, ' + fail + ' fail');
+if (fail) process.exit(1);

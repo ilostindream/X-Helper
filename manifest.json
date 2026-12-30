@@ -1,0 +1,205 @@
+{
+  "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqXj2lrkFLMFpmBX2eR+V5OEPl20kvs7squJFB3DvLjdXjqLxNbtKWqGBLWd21L/3ZBwEmtIMuG2vBPWjG6K9ZG5QLnKig7UYs0LtIj2RMyhf/ltZ+O0hsmsAI4BkpwfY3ucs8Wl88IbymCQTfC2+95Emc8KNVaX4ELrJ6FUW1ka+/nnFARpw8iH8xOuoeocClWuhBfPDi8SiwKH7gpCedHC1s4P4Ysc+PUa0LR+sNcykfNQTBo13+7emfRW6XKT8wmdniIivBHF8Zj/fF3zPoLvy7b7ZpWR78RHt6TfipOpKHTyAlF4hnKkkOMaT96RJ9a2hL4UsahlivbiRrzvjyQIDAQAB",
+  "name": "__MSG_appName__",
+  "short_name": "__MSG_appShortName__",
+  "version": "0.0.1",
+  "default_locale": "zh_CN",
+  "homepage_url": "https://xhelper.yoxp.com/",
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    },
+    "default_title": "__MSG_actionTitle__"
+  },
+  "description": "__MSG_appDesc__",
+  "minimum_chrome_version": "112",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*",
+    "https://xbangdan.com/*",
+    "https://xhelper.pages.dev/*"
+  ],
+  "optional_host_permissions": [
+    "https://api.deepseek.com/*",
+    "https://api.openai.com/*",
+    "https://openrouter.ai/*",
+    "https://api.moonshot.cn/*",
+    "https://api.moonshot.ai/*",
+    "https://open.bigmodel.cn/*",
+    "https://api.siliconflow.cn/*",
+    "https://dashscope.aliyuncs.com/*",
+    "https://api.lkeap.cloud.tencent.com/*",
+    "https://xarticle.pages.dev/*",
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://[::1]/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "options_page": "src/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/parse-core.js",
+        "src/paste-format.js",
+        "src/inject.js",
+        "src/grok-client.js",
+        "src/earnings-tap.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/text-core.js",
+        "src/parse-core.js",
+        "src/insight-core.js",
+        "src/tooltip-core.js",
+        "src/hover-intent.js",
+        "src/app-ready.js",
+        "src/settings.js",
+        "src/i18n-core.js",
+        "src/monetization-config.js",
+        "src/license-core.js",
+        "src/paste-format.js",
+        "src/follower-lens-parse.js",
+        "src/prompt-core.js",
+        "src/ai-brain-core.js",
+        "src/context-reload-banner.js",
+        "src/content.js",
+        "src/follower-lens.js",
+        "src/post-export.js",
+        "src/archive-collect.js",
+        "src/mutual-core.js",
+        "src/mutual.js",
+        "src/bridge-core.js",
+        "src/bridge.js",
+        "src/earnings-core.js",
+        "src/earnings-tz.js",
+        "src/earnings-dashboard-core.js",
+        "src/earnings-sync-core.js",
+        "src/earnings-jetfuel-core.js",
+        "src/earnings-ui.js",
+        "src/reply-review-core.js",
+        "src/reply-flight.js",
+        "src/reply-review.js",
+        "src/benchmarks-core.js",
+        "src/benchmarks-ui.js"
+      ],
+      "css": [
+        "src/reply-review.css",
+        "src/onboarding-spotlight.css"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/onboarding-core.js",
+        "src/ai-sprite-core.js",
+        "src/draft-photo-core.js",
+        "src/ai-sprite-front.js",
+        "src/workbench-core.js",
+        "src/exposure-core.js",
+        "src/module-adapter.js",
+        "src/workbench.js"
+      ],
+      "css": [
+        "src/ai-sprite-front.css",
+        "src/workbench.css"
+      ],
+      "run_at": "document_end",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/x-rank-parse.js",
+        "src/x-rank.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/translate.js",
+        "src/post-deep-read.js",
+        "src/creator-insight.js"
+      ],
+      "css": [
+        "src/translate.css",
+        "src/post-deep-read.css",
+        "src/creator-insight.css"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/article-import.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/x-rank.css",
+        "icons/icon128.png",
+        "src/assets/ai-wizard.svg",
+        "icons/tpl-surprise.png",
+        "icons/loading-spirits.png",
+        "icons/draft-spirits.png"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ]
+    }
+  ],
+  "minimum_edge_version": "112"
+}

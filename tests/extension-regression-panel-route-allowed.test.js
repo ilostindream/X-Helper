@@ -1,0 +1,38 @@
+const assert = require('assert');
+const fs = require('fs');
+const C = require('../src/workbench-core.js');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+// route scope
+ok(C.panelRouteAllowed('/home') && C.panelRouteAllowed('/explore') && C.panelRouteAllowed('/notifications'), 'main routes allowed');
+ok(!C.panelRouteAllowed('/messages') && !C.panelRouteAllowed('/messages/123'), 'messages hidden');
+ok(!C.panelRouteAllowed('/settings/account') && !C.panelRouteAllowed('/compose/post'), 'settings/compose hidden');
+ok(C.panelRouteAllowed('/i/account_analytics') && C.panelRouteAllowed('/i/jf/creators/original_content_rewards') && !C.panelRouteAllowed('/other'), 'analytics/creators 白名单放行、他人主页隐藏（对齐原版）');
+// IME
+ok(C.isImeEvent({ isComposing: true }) && C.isImeEvent({ keyCode: 229 }) && C.isImeEvent({ key: 'Process' }), 'ime detected');
+ok(!C.isImeEvent({ key: 'Enter' }) && !C.isImeEvent(null), 'ime false');
+// badge semantics
+ok(C.tabBadge(3, false) === '3' && C.tabBadge(12, false) === '9', 'badge cap');
+ok(C.tabBadge(3, true) === '' && C.tabBadge(0, false) === '', 'badge hidden current/zero');
+// ui prefs
+const u = C.normalizeUiPrefs({ tab: 'hot', collapsed: true, bmRange: 30, bmSort: 'bad', hitDays: 99, studioKind: 'draft' }); // 第十七轮 C：collapsed 只认 true
+ok(u.tab === 'hot' && u.collapsed && u.bmRange === 30 && u.bmSort === 'views' && u.hitDays === 7 && u.studioKind === 'draft', 'prefs normalize');
+ok(C.normalizeUiPrefs(null).tab === 'me', 'prefs default');
+// wiring
+const wb = fs.readFileSync(__dirname + '/../src/workbench.js', 'utf8');
+ok(wb.includes('xam_ui_v1') && wb.includes('saveUiPrefs()'), 'prefs wired');
+ok(wb.includes('panelRouteAllowed(location.pathname, panelHandle())'), 'route wired');
+ok(wb.includes('C.isImeEvent(e)'), 'ime wired');
+ok(wb.includes('set-unmute') && wb.includes('set-peek-normal'), 'mute status wired');
+ok(wb.includes('maxlength="2500"'), 'persona 2500（第十四轮对齐原版 copilot.js:19 MAX_PERSONA_LEN）');
+ok(wb.includes('checkMetricAlerts()')&&wb.includes('60000 - Date.now() % 60000'), 'metric recheck 整分钟对齐（第十轮 D 区，原版 main.js:9372）');
+const i18n = require('./helpers/i18n.js').virtualSource();
+ok((i18n.match(/自动弹出已免打扰至/g) || []).length >= 2, 'i18n mute en/ja');
+console.log('upstream021_gapfill4: ' + n + ' passed');
+// import whitelist + reduced motion scope
+const opt = fs.readFileSync(__dirname + '/../src/options.js', 'utf8');
+ok(opt.includes('EXPORT_HISTORY_KEYS.concat(EXPORT_UI_KEYS, EXPORT_LOCAL_KEYS)') && opt.includes('j._ver > 2'), 'import whitelist+ver');
+for (const f of ['workbench.css','reply-review.css','ai-sprite-front.css']) {
+  const css = fs.readFileSync(__dirname + '/../src/' + f, 'utf8');
+  ok(css.includes('xam-reduced-global') && !css.includes('@media (prefers-reduced-motion:reduce){*{'), f + ' reduced scoped');
+}
+console.log('gapfill4 extra passed');

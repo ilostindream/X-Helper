@@ -1,0 +1,10 @@
+const fs=require('fs');const assert=require('assert');
+const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
+let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+ok(wb.includes('xwb-ins-spell')&&wb.includes('INSIGHT_SCOUT_DATA'),'趋势加载原版法阵接线');
+ok(wb.includes('stroke-dasharray="58 9 12 7"')&&wb.includes('stroke-dasharray="54 9 14 6"'),'轨道虚线自绘值（趋势/公式两舞台）');
+ok(css.includes('@keyframes xwb-ins-orbit'),'轨道动画');
+ok(css.includes('.xwb-ins-loading{position:absolute'),'状态文案定位');
+ok(!wb.includes("t('AI 趋势解读') + engineBadgeHtml"),'无多余AI标签');
+ok(css.includes('prefers-reduced-motion'),'reduced-motion');
+console.log('gapfill57 '+n+'/'+n);

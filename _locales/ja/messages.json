@@ -1,0 +1,16 @@
+{
+  "appName": {
+    "message": "Xアシスタント"
+  },
+  "appShortName": {
+    "message": "Xアシスタント",
+    "description": "短名 ja 自译"
+  },
+  "appDesc": {
+    "message": "Xアシスタント：情報カード、相互フォロー、収益と表示回数、話題とベンチマーク、AI XBotの執筆・返信・翻訳、Markdown取り込み。主にローカル保存、一部のオンライン同期は既定でオン、オフ可、AI・サイト連携は設定時のみ送信。",
+    "description": "与 zh_CN appDesc 对齐（补 AI XBot/一部のオンライン同期は既定でオン、オフ可）；ja 自译"
+  },
+  "actionTitle": {
+    "message": "Xアシスタント · 相互フォロー · 収益"
+  }
+}

@@ -1,0 +1,21 @@
+Thumbs.db
+.DS_Store
+*.log
+__pycache__/
+*.pyc
+*.zip
+*.bak
+node_modules/
+dist/
+keys/
+_research/
+load-this-folder/
+
+# S5-15 密钥/本地工具预防性忽略（注册码私钥背景，误入仓代价高）
+.env*
+*.key
+*.pem
+.wrangler/
+.vscode/
+.idea/
+*.crx

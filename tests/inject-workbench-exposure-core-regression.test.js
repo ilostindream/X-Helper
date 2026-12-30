@@ -1,0 +1,79 @@
+'use strict';
+/* 0.1.31 round3 安全审计锁定（2026-12-21）：
+ * A xbti 安全加固已随 XBTI 完整移除，改为目录缺席锁定；
+ * B 对标抓取级联收敛（creator-page 分页已移除）/share-trial 本地
+ * 状态归一/时区标签校验；
+ * C crafted 备份服务端状态键不旅行/导出剥会员字段/畸形数据守卫/模糊回归。 */
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+/* A 区：xbti 已完整移除 */
+ok(!fs.existsSync(path.join(ROOT, 'src/modules/xbti')), 'src/modules/xbti 整目录已删除');
+
+/* B 区源码锁 */
+const inject = read('src/inject.js');
+ok(inject.includes('async function bmFetchUserTweets(reqId, handle)'), 'bmFetchUserTweets 只剩 reqId/handle 两参');
+ok(!inject.includes('skipProfile') && !inject.includes('paging'), 'creator-page 分页已移除');
+ok(inject.includes('attempt < 4'), 'qid 级联收敛上限 4');
+ok(!read('src/workbench.js').includes('xam_pro_trial_v1'), 'trial 本地状态已删');
+ok(!read('src/workbench.js').includes('xbtiPrefsHandle'), 'xbti 偏好接线已移除');
+ok(read('src/workbench.js').includes('profText.length > 2500'), '写作偏好 2500 帽保留');
+ok(read('src/exposure-core.js').includes('T.isValidTimezone(zone)'), '快照时区标签校验');
+ok(!read('src/module-adapter.js').includes("tzSetting !== 'auto' ? tzSetting"), '时区回退不透传 crafted 串');
+
+/* C 区：服务端状态键不随备份旅行（settings/sw-core 双跑） */
+for (const f of ['src/settings.js', 'src/sw-core.js']) {
+  const src = read(f);
+  ok(src.includes('SERVER_STATE_KEYS'), f + ' 服务端状态键表');
+}
+const sw = require(path.join(ROOT, 'src/sw-core.js'));
+const hist = sw.storageKeys.exportHistoryKeys();
+for (const k of ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1'])
+  ok(!hist.includes(k), '导出历史不含 ' + k);
+ok(!sw.storageKeys.ACCOUNT_SCOPED_KEYS.includes('xam_pro_trial_v1'), '换仓隔离不再含已删 trial 键');
+
+/* C 区：options 纯函数切片 crafted 实证 */
+const opt = read('src/options.js');
+const slice = opt.slice(opt.indexOf('/* EXPORT-PURE-START'), opt.indexOf('/* EXPORT-PURE-END */'));
+const ctx = { console, globalThis: {}, t: (s) => s };
+ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(slice + '\n;globalThis.__x={parseImport,buildExportPayload};', ctx);
+const crafted = JSON.stringify({ _export: 'xam', _ver: 2,
+  settings: { timezone: 'Pacific/Kiritimati', proEmail: 'a@b.c' },
+  extra: { xam_pro_trial_v1: { status: 'approved', exp: 9999999999999 },
+    xam_pro_quota_v1: { remaining: 999999 },
+    xam_acct_vault_v1: { someuser: { xam_pro_trial_v1: { status: 'approved' }, xam_rel_v1: {} } } } });
+const parsed = ctx.__x.parseImport(crafted);
+ok(!('xam_pro_trial_v1' in parsed.extra), 'crafted 假试用不导入');
+ok(!('xam_pro_quota_v1' in parsed.extra), 'crafted 假额度不导入');
+ok(!('xam_pro_trial_v1' in (parsed.extra.xam_acct_vault_v1.someuser || {})), '保险库内假试用不导入');
+const exp = ctx.__x.buildExportPayload(
+  { xam_settings_v1: { proEmail: 'me@example.com', proActive: true, lang: 'zh' },
+    xam_pro_trial_v1: { status: 'approved' } },
+  { includeHistory: true });
+ok(!('proEmail' in exp.settings) && !('proActive' in exp.settings), '导出剥会员身份字段');
+ok(!('xam_pro_trial_v1' in exp.extra), '导出不带试用状态');
+ok(opt.includes("t('备份时区：')") && opt.includes("t('备份 AI 引擎：')"), '确认框披露时区/引擎');
+ok(opt.includes('历史数据整键覆盖'), '确认框整键覆盖语义如实');
+
+/* 时区工具超范围不抛 */
+const tz = require(path.join(ROOT, 'src/earnings-tz.js'));
+const T = tz.Timezone || tz;
+ok(T.partsInTz(1e20, 'Asia/Shanghai').ymd.length === 10, 'partsInTz 超范围回退');
+ok(T.addCalendarDays('2026-01-01', NaN) === '', 'addCalendarDays NaN 守卫');
+ok(T.addCalendarDays('2026-01-01', 1e12) === '', 'addCalendarDays 超范围守卫');
+
+/* 分享得试用已删：ai-brain 无 normalizeTrial */
+const brainSrc = read('src/ai-brain-core.js');
+ok(!brainSrc.includes('normalizeTrial'), 'normalizeTrial 已删');
+
+/* i18n 新键三语齐 */
+const en = JSON.parse(read('src/i18n-en.json')), ja = JSON.parse(read('src/i18n-ja.json'));
+for (const k of ['备份时区：', '备份 AI 引擎：', '合并导入：备注合并保留，历史数据整键覆盖现有同名数据。'])
+  ok(k in en && k in ja, 'i18n 新键齐：' + k);
+ok(Object.keys(en).length === Object.keys(ja).length, 'en/ja 键数相等');
+
+console.log('align_0131_round3: ' + n + ' assertions passed');

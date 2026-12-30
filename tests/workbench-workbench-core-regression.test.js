@@ -1,0 +1,45 @@
+'use strict';
+/* gapfill61：整期预估问号悬浮面板对齐（含图标）+ 距收益发放贴纸像素级 */
+const fs = require('fs'); const assert = require('assert');
+const wb = fs.readFileSync('src/workbench.js', 'utf8');
+const css = fs.readFileSync('src/workbench.css', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+const at = wb.indexOf('function renderEstInfo');
+const seg = wb.slice(at, at + 9000);
+ok(seg.includes('xwb-tip-tt') && !seg.includes('xwb-est-head'), '原版标题行无金额头');
+ok(!seg.includes('MASCOT_MINI_SVG'), '无吉祥物');
+ok(seg.indexOf('xwb-calc-f') > seg.indexOf('下次收益是怎么估出来的'), '公式条在标题后');
+ok(seg.includes('预计整期') && seg.includes('每千次单价'), '公式条');
+ok(seg.includes('calcStep(1,') && seg.includes('预计整期') && seg.includes('projectedImpV'), '步1预计整期');
+ok(seg.includes('calcStep(1,') && seg.includes('算单价') && seg.includes('calcStep(3,'), '三步算单价/本期/相乘');
+ok(seg.includes('估算仅供参考，以 X 实际发放为准'), '注脚');
+ok(seg.includes('下次收益是怎么估出来的') && seg.includes('相乘得出预估'), '原版三步结构');
+for (const k of ['预估区间', '预计整期蓝V曝光']) {
+  ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, '三语 ' + k);
+}
+ok(!css.includes('.xwb-est-amt'), '无金额头样式');
+ok(!css.includes('.xwb-est-coin'), '无金币样式');
+ok(css.includes('.xwb-calc-t{'), '步行样式');
+ok(css.includes('.xwb-paycal{position:absolute;top:0;right:11px'), '贴纸压角');
+ok(css.includes('width:max-content;height:44px'), '贴纸尺寸盒模型');
+ok(css.includes('transform:rotate(14deg) skewX(-2deg)'), '贴纸倾斜');
+ok(css.includes('.xwb-paycal-bind{display:block;') && css.includes('line-height:14px'), '贴纸蓝绑带');
+ok(css.includes('.xwb-paycal-days b{font-size:22px;font-weight:800'), '贴纸天数字号');
+ok(wb.includes('M2.6 12.8Q8.6 12.4 9.8 3.8'), '涨跌斜箭头 SVG');
+ok(css.includes('.xwb-expo-k{color:var(--mute)}'), '本期曝光标题对齐原版 .k');
+ok(css.includes('.xwb-expo-grid>div>span{font-size:11px}'), '曝光标签对齐原版 .lbl 11px');
+ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800') && css.includes('color:var(--fg);font-variant-numeric:tabular-nums;display:flex'), '曝光数值字号颜色');
+ok(css.includes('.xwb-expo-grid b.blue{color:var(--xh-blue)}'), '蓝V数值蓝色');
+ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11.5px;font-weight:650'), '涨跌字号');
+ok(css.includes('.xwb-rbar-date{color:var(--mute);font-size:11px'), '占比条日期');
+ok(css.includes('.xwb-chart-legend{') && css.includes('font-size:11px;color:var(--mute)'), '曲线图例字号颜色');
+const core = fs.readFileSync('src/workbench-core.js', 'utf8');
+ok(core.includes('if (ratePct <= basePct) continue;'), '洞察转化率严格高于基线、无倍数门槛（E类第二批）');
+ok(core.includes('if (dShare * dViews >= 0) return null;'), '洞察触达量与占比反向才报（E类第二批）');
+ok(!core.includes('findings.slice(0, 1)'), '洞察三类可同时返回');
+ok(wb.includes('if (!findings.length) return'), '无信号整段不渲染');
+ok(wb.includes("isReply: p.kind === 'reply' || !!p.isReply"), '归档回复标记透传占比');
+ok(wb.includes('r.replyShare >= 0.15') && !wb.includes("xwb-hitreply\">' + ic('chat')"), '占比行阈值与无图标');
+ok(core.includes("clean(t.text) + '|' + num(t.createdAt)"), '占比无id去重兜底');
+console.log('gapfill61 ' + n + '/' + n);

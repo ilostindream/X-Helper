@@ -1,0 +1,13 @@
+const fs=require('fs');const assert=require('assert');
+const wb=fs.readFileSync('src/workbench.js','utf8'),ct=fs.readFileSync('src/content.js','utf8'),rr=fs.readFileSync('src/reply-review.js','utf8'),i18n=require('./helpers/i18n.js').virtualSource();
+let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+ok(!wb.includes('sprite-poster')&&!wb.includes('MENU_POSTER_ICON'),'精灵菜单海报项已移除');
+ok(!wb.includes('xam-make-poster')&&!ct.includes('makePoster'),'海报事件与生成代码已移除');
+ok(!i18n.includes('"生成海报":'),'海报词条已移除');
+ok(rr.includes('当前大脑：AI（自备 Key）')&&rr.includes("/grok|x\\.ai/i.test")&&rr.includes("'X Grok' : t('AI 引擎')"),'审查弹窗仅配置Grok时显示X Grok');
+ok(wb.includes("pricing?plan=")&&wb.includes('aria-pressed'),'会员选档带参+aria');
+ok(ct.includes("editorEl.offsetWidth < 160")&&ct.includes("minWidth = '180px'"),'回复框挤压自愈+保底宽');
+console.log('gapfill56 '+n+'/'+n);
+const allSrc=['src/content.js','src/workbench.js','src/settings.js','src/options.html','src/popup.html','src/options.js','src/popup.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
+ok(!/copyMd|post-md|mdDetailRow|tweetMarkdown/.test(allSrc),'Markdown复制导出及设置项已彻底移除');
+console.log('gapfill56-md ok');

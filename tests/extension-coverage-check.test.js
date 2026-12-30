@@ -1,0 +1,62 @@
+/* 上游 v0.1.21 逐模块复查补齐回归（干净室自写）
+ * 覆盖：可读性排版/清单拆分/亲历断言、单帖与文章块 Markdown、区间汇总、
+ * 趋势/提问提示、诊断脱敏、分身形象、图库导航、QR 编码结构与 UI 接线。 */
+'use strict';
+const fs = require('fs');
+const assert = require('assert');
+const C = require('../src/workbench-core.js');
+
+// 可读性：三语 + 模式差异 + 润色提示词已注入
+['zh', 'en', 'ja'].forEach((l) => {
+  assert.ok(C.readabilityGuide(l, 'post').length > 40, l + ' guide');
+  assert.notStrictEqual(C.readabilityGuide(l, 'reply'), C.readabilityGuide(l, 'article'));
+});
+assert.ok(C.buildPolishPrompt('草稿', 'concise', 'zh').includes(C.readabilityGuide('zh', 'post').split('\n')[0]));
+assert.strictEqual(C.spaceChecklist('做法：1. 先开设置 2. 再点保存'), '做法：\n\n1. 先开设置\n\n2. 再点保存');
+assert.strictEqual(C.spaceChecklist('只有 1. 一条不拆'), '只有 1. 一条不拆');
+assert.strictEqual(C.spaceChecklist('乱序 2. 乙 1. 甲'), '乱序 2. 乙 1. 甲');
+
+// 单帖 Markdown
+const md = C.postToMarkdown({ authorName: 'A B', authorHandle: 'ab', text: '正文', views: 123, likes: 4, thumb: 'https://pbs.twimg.com/media/x.jpg', id: '99' }, 'zh');
+assert.ok(md.includes('> A B (@ab)') && md.includes('![图 1](https://pbs.twimg.com/media/x.jpg)'));
+assert.ok(md.includes('[原帖](https://x.com/ab/status/99)') && md.includes('曝光 123'));
+assert.strictEqual(C.mdFilename({ authorHandle: 'ab', id: '99' }), 'x-ab-99.md');
+
+// 区间汇总（含上期对比与峰值日）
+const rows = [];
+for (let i = 1; i <= 14; i++) rows.push({ key: '2026-12-' + String(i).padStart(2, '0'), views: i * 100, verified: i * 10 });
+const rs = C.rangeSummary(rows, 7);
+assert.strictEqual(rs.views, 7700);
+assert.strictEqual(rs.peakKey, '2026-12-14');
+assert.ok(Math.abs(rs.ratio - 0.1) < 1e-9 && rs.deltaPct > 0);
+assert.strictEqual(C.rangeSummary([], 28).covered, 0);
+
+// 趋势 / 提问提示不编造约束
+assert.ok(!C.buildTrendPrompt([{ authorHandle: 'a', velocity: 5000, text: '热帖' }], 'zh').includes('@a'), 'trend prompt no handle');
+assert.ok(C.buildAskPrompt('哪天最高？', '事实', 'en').includes('Never invent'));
+
+// 诊断脱敏
+const diag = C.buildDiagnostic({ apiKey: 'sk-secret', nested: { token: 'abc', ok: 1 }, long: 'x'.repeat(200), arr: [1, 2, 3] });
+assert.strictEqual(diag.apiKey, '[redacted]');
+assert.strictEqual(diag.nested.token, '[redacted]');
+assert.ok(diag.long.length < 140 && diag.arr.__array === 3);
+assert.ok(!JSON.stringify(diag).includes('sk-secret'));
+
+// 分身形象 / 图库导航
+assert.strictEqual(C.VOICE_LOOKS.length, 10); // C批取代：原版 voice-avatars 10 形状
+assert.ok(C.voiceLookSvg('moon-violet', 24).includes('<svg'));
+assert.strictEqual(C.voiceLook('nope').id, 'cloud-blue'); // C批取代：原版默认 cloud-blue
+assert.strictEqual(C.galleryStep(0, -1, 5), 0);
+assert.strictEqual(C.galleryStep(4, 1, 5), 4);
+assert.strictEqual(C.galleryStep(2, 1, 5), 3);
+assert.strictEqual(C.galleryStep(0, 1, 0), -1);
+
+// UI 接线存在（防死代码）
+const wb = fs.readFileSync('src/workbench.js', 'utf8');
+['gallery-open', 'trend-run', 'ask-run', 'insight-range', 'voice-look', 'diag-export',
+ 'xwb-row-enter', 'keepScroll', 'loadVoiceLooks'].forEach((s) => assert.ok(wb.includes(s), s));
+const rr = fs.readFileSync('src/reply-review.js', 'utf8');
+assert.ok(rr.includes('startFlight(queue)') && rr.includes('replyFlight') && !rr.includes('rg-just-sent')); // 商店版 reply-flight 取代纸飞机
+const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+assert.ok(manifest.version >= '0.0.1', manifest.version);
+console.log('upstream021 gapfill ok');

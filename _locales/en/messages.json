@@ -1,0 +1,16 @@
+{
+  "appName": {
+    "message": "X Helper"
+  },
+  "appShortName": {
+    "message": "X Helper",
+    "description": "Short name (brand: X Helper)"
+  },
+  "appDesc": {
+    "message": "Creator earnings, follow markers, intel cards, AI writing/replies. Local; some sync on by default; AI/site-link send as set.",
+    "description": "AI/site-link outbound disclosure parity with zh_CN/ja within 132 chars"
+  },
+  "actionTitle": {
+    "message": "X Helper · Follow markers · Earnings"
+  }
+}
