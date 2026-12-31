@@ -30,3 +30,8 @@
 - **合法收费两条路**：
   1. **保留 `AGPL-3.0-only` + 照常收费**（协议明确允许卖副本/卖服务/卖官方商店便捷版、专属资产、云同步与密钥服务）。
   2. **彻底闭源**：必须先把所有带 `AGPL-3.0` 移植痕迹的文件全部独立重写（clean-room）。
+
+## Phase 2.1 新增模块（2026-12-31 晚）
+- `src/ai-reply-shield.js`：`window.XAM.AiReplyShield.scoreReply(text, meta)` / `batchScore(items)`，零依赖本地启发式标记疑似 AI 水军回复。
+- `src/our-convo-core.js`：`window.XAM.OurConvo.summarize(handle, archiveItems, myHandle)`，从本地归档统计「咱俩聊过什么」。
+- `src/search-shortcuts.js`：`window.XAM.SearchShortcuts.expand(input, myHandle)` / `list()`，支持 `/me`、`/hits`、`/viral`、`/media`、`/links`、`/noreply`、`/zh`。
