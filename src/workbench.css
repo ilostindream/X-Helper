@@ -3823,3 +3823,25 @@ html[data-xam-theme="dark"] .xwb-fan-segs{background:#16181c}
   }
   @keyframes xh-pop{0%{transform:scale(.92)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
 }
+
+/* --- Phase 2: XiaoTui expressive context actions (7 zero-dep CSS animations) --- */
+@media (prefers-reduced-motion:no-preference){
+  .xwb-perch.act-nod .xwb-perch-fig{animation:xwb-perch-nod .55s var(--xh-ease-out,cubic-bezier(.22,1,.36,1)) 2}
+  .xwb-perch.act-lean .xwb-perch-fig{animation:xwb-perch-lean .9s var(--xh-ease-out,cubic-bezier(.22,1,.36,1)) forwards}
+  .xwb-perch.act-yawn .xwb-perch-fig{animation:xwb-perch-yawn 1.4s ease-in-out 1}
+  .xwb-perch.act-shrug .xwb-perch-fig{animation:xwb-perch-shrug .7s ease-in-out 1}
+  .xwb-perch.act-celebrate .xwb-perch-fig{animation:xwb-perch-celebrate .85s var(--xh-ease-spring,cubic-bezier(.34,1.56,.64,1)) 2}
+  .xwb-perch.act-dash{animation:xwb-perch-dash 3.2s cubic-bezier(.45,0,.55,1) 1}
+  .xwb-perch.act-twirl .xwb-perch-fig{animation:xwb-perch-twirl .78s var(--xh-ease-spring,cubic-bezier(.34,1.56,.64,1)) 1}
+
+  @keyframes xwb-perch-nod{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(3px) rotate(4deg)}70%{transform:translateY(-1px) rotate(-1deg)}}
+  @keyframes xwb-perch-lean{0%{transform:translate(0,0) rotate(0) scale(1)}100%{transform:translate(-3px,2px) rotate(-6deg) scale(1.05)}}
+  @keyframes xwb-perch-yawn{0%,100%{transform:scale(1,1)}35%{transform:scale(.94,1.1) translateY(-3px)}65%{transform:scale(1.04,.96) translateY(1px)}}
+  @keyframes xwb-perch-shrug{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translate(-3px,-2px) rotate(-6deg)}60%{transform:translate(3px,-2px) rotate(6deg)}85%{transform:translateX(-1px) rotate(-2deg)}}
+  @keyframes xwb-perch-celebrate{0%,100%{transform:translateY(0) rotate(0) scale(1)}30%{transform:translateY(-8px) rotate(-10deg) scale(1.06)}60%{transform:translateY(-5px) rotate(10deg) scale(1.06)}}
+  @keyframes xwb-perch-dash{0%,100%{transform:translate(0,0)}18%{transform:translate(-46px,-3px)}28%{transform:translate(-56px,0)}52%{transform:translate(-18px,-4px)}72%{transform:translate(16px,-3px)}84%{transform:translate(10px,0)}}
+  @keyframes xwb-perch-twirl{0%{transform:translateY(0) rotate(0) scale(1,1)}18%{transform:translateY(2px) rotate(0) scale(1.08,.92)}58%{transform:translateY(-10px) rotate(240deg) scale(.96,1.05)}85%{transform:translateY(1px) rotate(368deg) scale(1.03,.97)}100%{transform:translateY(0) rotate(360deg) scale(1,1)}}
+}
+@media (prefers-reduced-motion:reduce){
+  .xwb-perch.act-nod .xwb-perch-fig,.xwb-perch.act-lean .xwb-perch-fig,.xwb-perch.act-yawn .xwb-perch-fig,.xwb-perch.act-shrug .xwb-perch-fig,.xwb-perch.act-celebrate .xwb-perch-fig,.xwb-perch.act-dash,.xwb-perch.act-twirl .xwb-perch-fig{animation:none!important}
+}
