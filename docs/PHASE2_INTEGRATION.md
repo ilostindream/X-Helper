@@ -20,17 +20,13 @@
 4. **`src/evergreen-core.js`**（`XAM.evergreenCore`）
    - 长尾母本排行算法：按 `收藏 ÷ 点赞`、每千次曝光收藏率、总曝光综合计算 `0–100` 长尾分，自动标记 `evergreen_top` / `evergreen` / `debate_seed`。
 
-## ⚠️ 商业化与协议变更待办（重要）
 
-已确认 `X-Helper` 后续计划 **商业收费（非纯开源吸粉）**。当前仓库根目录 `LICENSE` 仍为 **`AGPL-3.0-only`**，与 `src/license-core.js` / `src/monetization-config.js` 的 `XH1.` 收费体系存在直接法律冲突。
+## ⚠️ 紧急纠正：为什么不能改闭源（AGPL-3.0 合规）
 
-上线收费前请拍板并替换 `LICENSE` 为：
-- **闭源商业许可（All Rights Reserved）**，或
-- **双协议（免费版公开、Pro 模块闭源私有仓）**
+经核查，`src/` 内多处核心文件明确标注了移植/照搬自上游 `AGPL-3.0` 开源扩展（如 `hover-intent.js`、`ai-brain-core.js`、`grok-client.js`、`workbench-core.js`、`earnings-sync-core.js`、`earnings-tz.js`、`reply-flight.js`、`assets/ai-wizard.svg` 等）。
 
-## 电脑前验证命令
-
-```bash
-node --check src/schedule-core.js src/composer-lint.js src/cmdk.js src/evergreen-core.js
-node --test
-```
+- **改完全闭源（All Rights Reserved）违反 `AGPL-3.0`，存在 DMCA / 商店下架风险！**
+- **本分支已将 `LICENSE` 与 `src/options.html` 立即恢复为 `AGPL-3.0-only`。**
+- **合法收费两条路**：
+  1. **保留 `AGPL-3.0-only` + 照常收费**（协议明确允许卖副本/卖服务/卖官方商店便捷版、专属资产、云同步与密钥服务）。
+  2. **彻底闭源**：必须先把所有带 `AGPL-3.0` 移植痕迹的文件全部独立重写（clean-room）。
