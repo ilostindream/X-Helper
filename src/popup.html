@@ -7,372 +7,104 @@
   <link rel="stylesheet" href="tip.css">
 </head>
 <body>
-  <header class="hd">
-    <div class="tt"><span class="wordmark" role="img" aria-label="X-Helper">𝕏-Helper</span><span>快捷设置 · 数据主要存本机，联网功能可关闭</span></div>
-    <!-- v1.9.49：按用户要求把「全部设置」从页脚左下角移到弹窗右上角（「关于」页签上方） -->
-    <a href="#" id="openOptions" class="all-set" title="打开全部设置">⚙ 全部设置</a>
+  <header class="xhp-head">
+    <img src="../icons/icon48.png" width="38" height="38" alt="X-Helper" class="xhp-logo">
+    <div class="xhp-meta">
+      <div class="xhp-title-row">
+        <span class="xhp-brand">X-Helper</span>
+        <span class="xhp-ver" id="qVer">0.0.1</span>
+      </div>
+      <div class="xhp-sub" id="stats">已识别：读取中…</div>
+    </div>
   </header>
-  <div class="lang-row">
-    <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
-      <button type="button" data-lang="auto">跟随浏览器</button>
-      <button type="button" data-lang="zh">中文</button>
-      <button type="button" data-lang="en">EN</button>
-      <button type="button" data-lang="ja">日本語</button>
-    </div>
-  </div>
 
-  <!-- 标签栏（等宽按钮 + 选中项底部下划线）
-       v1.9.47：按用户要求把「过滤」与「互关标记」对调；页签靠 data-tab 关联面板，顺序变化不影响逻辑 -->
-  <div class="tabbar" role="tablist">
-    <button type="button" class="tab-btn" role="tab" data-tab="rel" aria-selected="true">互关标记</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="filter" aria-selected="false">过滤</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">动态速览</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">关于</button>
-  </div>
+  <div class="xhp-sec-label">高频开关</div>
 
-  <!-- ============ 面板：互关标记 ============ -->
-  <section role="tabpanel" data-tab-panel="rel" data-active="1">
-    <div class="pos">
-      <span class="pos-lab">标记位置</span>
-      <div class="seg" id="posSeg">
-        <button type="button" data-v="avatar">头像上方</button>
-        <button type="button" data-v="name">名字后面</button>
+  <main class="xhp-card" role="group" aria-label="高频开关">
+    <div class="xhp-row">
+      <span class="xhp-ic xhp-ic-green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+      </span>
+      <div class="xhp-info">
+        <b>只看未关注</b>
+        <span>首页隐藏已关注账号</span>
       </div>
-    </div>
-
-    <div id="rows">
-      <div class="row" data-k="mutual">
-        <span class="tag" style="background:#00ba7c">互关</span>
-        <div class="info"><b>互关</b><span>我们互相关注</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-      <div class="row" data-k="nofb">
-        <span class="tag" style="background:#f4212e">未回关</span>
-        <div class="info"><b>未回关</b><span>我关注了 TA，TA 没关注我</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-      <div class="row" data-k="followme">
-        <span class="tag" style="background:#f7931a">关注我</span>
-        <div class="info"><b>关注我</b><span>TA 关注了我，我没关注 TA</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-      <div class="row" data-k="none">
-        <span class="tag" style="background:#8899a6">无关注</span>
-        <div class="info"><b>无关注</b><span>互相都没有关注</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-      <!-- 第二十三轮 E：补「本尊」行，与设置页七种关系同序同色（#f7b500，settings relItems.self） -->
-      <div class="row" data-k="self">
-        <span class="tag" style="background:#f7b500">本尊</span>
-        <div class="info"><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-      <div class="row" data-k="partial">
-        <span class="tag" style="background:#1d9bf0">部分已知</span>
-        <div class="info"><b>部分已知</b><span>只回来一侧关系，按已知侧显示，不猜另一侧</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-      <div class="row" data-k="unknown">
-        <span class="tag" style="background:#6e7b89">未识别</span>
-        <div class="info"><b>未识别</b><span>没带关系字段时显示，绝不推断成「无关注」</span></div>
-        <input type="color" class="color" title="标记颜色">
-        <label class="sw"><input type="checkbox"><i></i></label>
-      </div>
-    </div>
-
-    <p class="stats" id="stats">已识别：读取中…</p>
-  </section>
-
-  <!-- ============ 面板：动态速览（情报卡阈值与样式 + 动态速览，合并布局） ============ -->
-  <section role="tabpanel" data-tab-panel="rank" data-active="0">
-    <!-- v1.9.52：X 榜单（全站热点）快捷开关，与本页热点页签并列 -->
-    <div class="card">
-      <div class="card-t">X 榜单 · 全站热点</div>
-      <div class="row">
-        <span class="tag" style="background:#1d9bf0">📊</span>
-        <div class="info"><b>右栏显示 X 榜单</b><span>💬 话题 / 📈 增速 / 🔥 热贴 / 🌍 海外榜 · 公开只读数据</span></div>
-        <label class="sw"><input type="checkbox" id="qXRank"><i></i></label>
-      </div>
-      <div class="fld1">
-        <label class="fld">📡 榜单来源
-          <select id="qXRankSource">
-            <option value="summary">AI 汇总榜（默认）</option>
-            <option value="website">官网原始榜</option>
-          </select>
-        </label>
-      </div>
-      <p class="fld-note">数据来自第三方公开榜单，不请求 X API、不上传本机数据。更多选项见「全部设置 → 动态速览」。</p>
-    </div>
-
-    <!-- 卡片一：情报卡阈值与样式 -->
-    <div class="card">
-      <div class="card-t">情报卡阈值与样式</div>
-      <div class="legend">
-        <div class="lg-row"><span class="lg-ico">🌱</span><span class="lg-name">正常</span><span class="lg-th" id="lgNormal">&lt; 1k/h</span></div>
-        <div class="lg-row"><span class="lg-ico">🚀</span><span class="lg-name">飙升</span><span class="lg-th" id="lgRise">1k ~ 10k/h</span></div>
-        <div class="lg-row"><span class="lg-ico">🔥</span><span class="lg-name">爆款</span><span class="lg-th" id="lgHot">≥ 10k/h</span></div>
-      </div>
-
-      <div class="row">
-        <span class="tag" style="background:#f7931a">⚡</span>
-        <div class="info"><b>显示流速热度</b><span>推文右上角显示平均每小时浏览量</span></div>
-        <label class="sw"><input type="checkbox" id="qShowHeat"><i></i></label>
-      </div>
-
-      <p class="fld-note">每小时浏览 ≥ 1k 显示 🚀，≥ 10k 显示 🔥，其余 🌱</p>
-    </div>
-
-    <!-- 卡片二：动态速览（今日活跃 + 本页热点） -->
-    <div class="card">
-      <div class="card-t">动态速览</div>
-      <div class="row">
-        <span class="tag" style="background:#1d9bf0">📊</span>
-        <div class="info"><b>今日活跃</b><span>关闭后动态速览不再显示「今日活跃」页签（与本页热点同面板切换）</span></div>
-        <label class="sw"><input type="checkbox" id="qPanelEnabled"><i></i></label>
-      </div>
-
-      <div class="row">
-        <span class="tag" style="background:#f4212e">🔥</span>
-        <div class="info"><b>本页热点</b><span>当前页面推文按每小时浏览量排行，点行连线到推文</span></div>
-        <label class="sw"><input type="checkbox" id="qShowRank"><i></i></label>
-      </div>
-
-      <div class="fld1">
-        <label class="fld inline">显示前 <input type="number" id="qRankLimit" min="3" max="20" step="1"> 条推文</label>
-      </div>
-
-      <div class="fld1">
-        <label class="fld inline">默认打开页签
-          <select id="qPanelDefaultTab">
-            <option value="last" selected>记住上次</option>
-            <option value="active">今日活跃</option>
-            <option value="hot">本页热点</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="row">
-        <div class="info"><b>页签数字徽章</b><span>页签名后的已记录人数 / 榜单条数</span></div>
-        <label class="sw"><input type="checkbox" id="qPanelTabBadge"><i></i></label>
-      </div>
-
-      <div class="row">
-        <div class="info"><b>头部账号行</b><span>面板头部显示头像、昵称与粉丝数；关闭后只显示面板标题</span></div>
-        <label class="sw"><input type="checkbox" id="qPanelHeadId"><i></i></label>
-      </div>
-
-      <div class="row">
-        <div class="info"><b>隐藏自己一行</b><span>今日活跃列表不显示置顶的自己，汇总数字仍含自己</span></div>
-        <label class="sw"><input type="checkbox" id="qPanelHideSelf"><i></i></label>
-      </div>
-
-      <div class="row">
-        <div class="info"><b>贴边隐藏</b><span>两页签共用；拖到屏幕边缘或点头部箭头，按就近边收起，悬停展开</span></div>
-        <label class="sw"><input type="checkbox" id="qRankEdgeHide"><i></i></label>
-      </div>
-
-      <div class="fld1">
-        <label class="fld inline">热点最低浏览量 <input type="number" id="qRankMinViews" min="0" max="100000000" step="100">（0 = 不设门槛）</label>
-      </div>
-
-      <div class="fld1">
-        <label class="fld inline">热点定时刷新
-          <select id="qRankRefreshSec">
-            <option value="0">关闭（随滚动更新）</option>
-            <option value="5">5 秒</option>
-            <option value="10">10 秒</option>
-            <option value="30">30 秒</option>
-            <option value="60">60 秒</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="sec-t">动态速览生效范围</div>
-      <div class="row"><div class="info"><b>首页 / 推荐流</b></div><label class="sw"><input type="checkbox" id="qPanelScopeHome"><i></i></label></div>
-      <div class="row"><div class="info"><b>列表 / 搜索</b></div><label class="sw"><input type="checkbox" id="qPanelScopeList"><i></i></label></div>
-      <div class="row"><div class="info"><b>个人主页</b></div><label class="sw"><input type="checkbox" id="qPanelScopeProfile"><i></i></label></div>
-      <div class="row"><div class="info"><b>推文详情页</b></div><label class="sw"><input type="checkbox" id="qPanelScopeDetail"><i></i></label></div>
-
-      <div class="fld1">
-        <label class="fld inline">面板配色
-          <select id="qPanelSkin">
-            <option value="warm">暖色</option>
-            <option value="blue">蓝白</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="fld1">
-        <label class="fld inline">面板透明度 <input type="range" id="qPanelOpacity" min="60" max="100" step="5"> <output id="qPanelOpacityV"></output></label>
-      </div>
-
-      <div class="row">
-        <div class="info"><b>紧凑密度</b><span>行距更密，一屏看更多</span></div>
-        <label class="sw"><input type="checkbox" id="qPanelCompact"><i></i></label>
-      </div>
-
-      <div class="row">
-        <div class="info"><b>发帖 / 回复时自动收起</b><span>打开回复或发帖弹窗时收起动态速览，关闭弹窗后恢复</span></div>
-        <label class="sw"><input type="checkbox" id="qPanelAutoCollapse"><i></i></label>
-      </div>
-
-      <div class="fld1">
-        <label class="fld inline">开关面板快捷键 <input type="text" id="qPanelHotkey" readonly placeholder="未设置"></label>
-        <button type="button" class="btn ghost" id="qPanelHotkeyClear">清除</button>
-      </div>
-
-      <div class="sec-t">拖动调整顺序 · 勾选控制显示</div>
-      <ul class="col-list" id="qColList"></ul>
-
-      <div class="btns">
-        <button type="button" class="btn ghost" id="qRankResetPos">重置动态速览位置</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ 面板：过滤（快捷开关 + 流速过滤完整设置） ============ -->
-  <section role="tabpanel" data-tab-panel="filter" data-active="0">
-    <!-- v1.9.48：「只看未关注」按用户要求置顶到本页签最上方；开关靠 id 绑定，调序不影响逻辑 -->
-    <div class="row">
-      <span class="tag" style="background:#00ba7c">未关注</span>
-      <div class="info"><b>只看未关注</b><span>首页时间线隐藏已关注账号的推文</span></div>
       <label class="sw"><input type="checkbox" id="qOnlyUnfollowed"><i></i></label>
     </div>
 
-    <div class="row">
-      <span class="tag" style="background:#f4212e">流速</span>
-      <div class="info"><b>流速过滤 🔒Pro</b><span>隐藏浏览量过低的推文，只留真正在传播的</span></div>
+    <div class="xhp-row">
+      <span class="xhp-ic xhp-ic-slate" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+      </span>
+      <div class="xhp-info">
+        <b>广告过滤</b>
+        <span>隐藏推广推文</span>
+      </div>
+      <label class="sw"><input type="checkbox" id="qHideAds"><i></i></label>
+    </div>
+
+    <div class="xhp-row">
+      <a href="options.html#rate-filter" target="_blank" rel="noopener noreferrer" class="xhp-row-link" title="前往后台调整短推/长文阈值与作用域">
+        <span class="xhp-ic xhp-ic-red" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        </span>
+        <div class="xhp-info">
+          <b>流速过滤 <span class="xhp-chev">›</span></b>
+          <span>只留高传播 · 阈值在后台调</span>
+        </div>
+      </a>
       <label class="sw"><input type="checkbox" id="qRateFilter"><i></i></label>
     </div>
 
-    <!-- 短推 / 长文 子页签 -->
-    <div class="subtab" id="rfSubtab" role="tablist">
-      <button type="button" class="subtab-btn on" data-rf="short">短推</button>
-      <button type="button" class="subtab-btn" data-rf="long">长文 (X Article)</button>
-    </div>
-    <div class="fld1">
-      <label class="fld">views / 分钟 ≥<input type="number" id="qRfRate" min="0" max="1000000" step="1"></label>
-      <label class="fld">总浏览量 ≥<input type="number" id="qRfAbs" min="0" max="1000000" step="1"></label>
-    </div>
-
-    <div class="sec-t">作用域</div>
-    <div class="row"><div class="info"><b>首页</b></div><label class="sw"><input type="checkbox" id="qRfHome"><i></i></label></div>
-    <div class="row"><div class="info"><b>列表</b></div><label class="sw"><input type="checkbox" id="qRfList"><i></i></label></div>
-    <div class="row"><div class="info"><b>博主主页</b></div><label class="sw"><input type="checkbox" id="qRfProfile"><i></i></label></div>
-    <div class="row"><div class="info"><b>帖子详情</b></div><label class="sw"><input type="checkbox" id="qRfDetail"><i></i></label></div>
-    <p class="fld-note">规则：若 (views/分钟 &gt; 速率阈值) 或 (总浏览量 &gt; 绝对阈值) 任一成立则显示，否则隐藏。</p>
-    <div class="btns"><button type="button" class="btn ghost" id="qRfReset">恢复默认</button></div>
-
-    <div class="sec-t">其他过滤</div>
-    <div class="row">
-      <span class="tag" style="background:#536471">广告</span>
-      <div class="info"><b>广告过滤</b><span>隐藏带「广告 / Promoted」标记的推广推文</span></div>
-      <label class="sw"><input type="checkbox" id="qHideAds"><i></i></label>
-    </div>
-    <div class="row">
-      <span class="tag" style="background:#7856ff">屏蔽</span>
-      <div class="info"><b>内容屏蔽 🔒Pro</b><span>评论区隐藏黄推 / 广告 / 引流</span></div>
-      <label class="sw"><input type="checkbox" id="qContentFilter"><i></i></label>
-    </div>
-
-    <div class="subtab" id="cfLevelBar">
-      <button type="button" class="subtab-btn" data-lv="light">宽松</button>
-      <button type="button" class="subtab-btn on" data-lv="standard">标准</button>
-      <button type="button" class="subtab-btn" data-lv="strict">严格</button>
-    </div>
-
-    <div class="row">
-      <div class="info"><b>我关注的人豁免</b><span>白名单优先于一切规则</span></div>
-      <label class="sw"><input type="checkbox" id="qCfWlFollowing"><i></i></label>
-    </div>
-
-    <div class="fld1">
-      <label class="fld">白名单账号<input type="text" id="qCfWl" maxlength="10000" placeholder="@a, @b" spellcheck="false"></label>
-      <label class="fld">黑名单账号<input type="text" id="qCfBl" maxlength="10000" placeholder="@spam1, @spam2" spellcheck="false"></label>
-    </div>
-
-    <div class="sec-t">自定义规则</div>
-    <div class="rule-row">
-      <select id="qCfType"><option value="keyword">关键词</option><option value="regex">正则</option><option value="domain">域名</option><option value="short-symbol">短符号</option></select>
-      <select id="qCfField"><option value="content">内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
-      <select id="qCfSev"><option value="medium">中</option><option value="high">高</option><option value="block">必屏蔽</option></select>
-    </div>
-    <div class="rule-row2">
-      <input type="text" id="qCfValue" maxlength="200" placeholder="要匹配的文字 / 正则" spellcheck="false">
-      <button type="button" class="btn ghost" id="qCfAdd">添加</button>
-    </div>
-    <ul class="rule-list" id="qCfRules"></ul>
-
-    <p class="hint">全部即时保存并作用到已打开的 X 页面。规则强度：宽松只挡「必屏蔽」，标准加「高」，严格再加「中」。</p>
-  </section>
-
-  <!-- ============ 面板：关于（外观 / 附加功能 / 更新说明） ============ -->
-  <section role="tabpanel" data-tab-panel="about" data-active="0">
-    <div class="sec-t">外观</div>
-    <div class="row">
-      <div class="info"><b>弹窗主题</b><span>只影响本弹窗，不改 X 页面</span></div>
-      <div class="seg" id="qThemeSeg">
-        <button type="button" data-v="light" class="on">浅色</button>
-        <button type="button" data-v="dark">深色</button>
+    <div class="xhp-row">
+      <span class="xhp-ic xhp-ic-amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"/><path d="M16 7h4v4"/></svg>
+      </span>
+      <div class="xhp-info">
+        <b>显示流速热度</b>
+        <span>推文右上角显示每小时浏览</span>
       </div>
+      <label class="sw"><input type="checkbox" id="qShowHeat"><i></i></label>
     </div>
 
-    <div class="sec-t">其他功能</div>
-    <div class="row">
-      <span class="tag" style="background:#1d9bf0">账</span>
-      <div class="info"><b>互关清理</b><span>互关 / 对方未回关我 / 我未回关对方 / 批量取关（默认关，需手动检测）</span></div>
-      <label class="sw"><input type="checkbox" id="qMutual"><i></i></label>
+    <div class="xhp-row">
+      <span class="xhp-ic xhp-ic-blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg>
+      </span>
+      <div class="xhp-info">
+        <b>动态速览</b>
+        <span>今日活跃与本页热点面板</span>
+      </div>
+      <label class="sw"><input type="checkbox" id="qPanelEnabled"><i></i></label>
     </div>
-    <div class="row">
-      <div class="info"><b></b><span>在设置页「互关清理」里检测并查看结果（纯后台，X 页面无按钮）</span></div>
-      <button type="button" class="btn primary" id="qOpenMutual">设置</button>
-    </div>
-    <div class="row">
-      <span class="tag" style="background:#ffad1f">📁</span>
-      <div class="info"><b>书签文件夹菜单</b><span>悬停推文书签按钮：选文件夹、看已保存到哪、新建文件夹</span></div>
-      <label class="sw"><input type="checkbox" id="qBkFolders"><i></i></label>
-    </div>
-    <div class="row">
-      <span class="tag" style="background:#7856ff">¶</span>
-      <div class="info"><b>粘贴长文保留排版</b><span>复制 X 长文后粘进发布框，自动补回换行分段</span></div>
-      <label class="sw"><input type="checkbox" id="qPasteFormat"><i></i></label>
-    </div>
-    <div class="row">
-      <span class="tag" style="background:#1d6fb8">🔖</span>
-      <div class="info"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数</span></div>
-      <label class="sw"><input type="checkbox" id="qBmCount"><i></i></label>
-    </div>
-    <div class="row">
-      <span class="tag" style="background:#177638">↵</span>
-      <div class="info"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发；Shift+Enter 仍换行</span></div>
-      <label class="sw"><input type="checkbox" id="qEnterReply"><i></i></label>
-    </div>
-    <p class="fld-note">书签文件夹是 X Premium 功能，无权限时菜单会提示。</p>
 
-    <div class="sec-t">更新说明</div>
-    <div class="btns"><button type="button" class="btn ghost" id="qChangelogBtn">查看更新说明</button></div>
-    <pre class="changelog" id="qChangelog" hidden></pre>
+    <div class="xhp-row">
+      <span class="xhp-ic xhp-ic-purple" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      </span>
+      <div class="xhp-info">
+        <b>右栏 X 榜单</b>
+        <span>公开只读全站热点</span>
+      </div>
+      <label class="sw"><input type="checkbox" id="qXRank"><i></i></label>
+    </div>
+  </main>
 
-    <!-- 第二十四轮 E：页脚文案运行时按三语修正为「主要存本机、按配置外发」
-         （popup.js popDataNote，i18n-core 不在本轮分区）；静态句为无 JS 回退 -->
-    <p class="ft-note">X-Helper · v<span id="qVer">—</span><br><span id="popDataNote">数据主要存本机，AI/网站联动按配置外发</span></p>
-  </section>
+  <nav class="xhp-actions" aria-label="快捷入口">
+    <button type="button" class="xhp-btn" id="qOpenMutual">互关清理</button>
+    <button type="button" class="xhp-btn" id="qRankResetPos">重置位置</button>
+    <button type="button" class="xhp-btn xhp-btn-primary" id="openOptions">全部设置</button>
+  </nav>
 
-  <footer class="ft">
-    <span id="saveToast" class="toast"></span>
-    <a class="cp" href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer" title="在 X 上打开 @lostindream">© @lostindream</a>
+  <footer class="xhp-foot">
+    <span id="popDataNote">零第三方依赖 · 本地优先</span>
+    <span id="saveToast" class="xhp-toast"></span>
+    <a class="xhp-cp" href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer">@lostindream</a>
   </footer>
 
-  <script src="text-core.js"></script>
-  <script src="settings.js"></script>
   <script src="i18n-core.js"></script>
-  <script src="tip.js"></script>
+  <script src="settings.js"></script>
   <script src="popup.js"></script>
+  <script src="tip.js"></script>
 </body>
 </html>
