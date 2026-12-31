@@ -2229,7 +2229,7 @@
       markdownMenuHook();    // 分享菜单追加复制原文
       probeProfileRel();     // 资料页上读关注状态（含同步标签页）
       cfApply();             // 内容屏蔽（详情页评论区）
-      scheduleRank();        // 本页热门推流雷达（防抖 250ms，避免每次扫描都重排）
+      scheduleRank();        // 本页热门动态速览（防抖 250ms，避免每次扫描都重排）
     }
   }
 
@@ -5268,8 +5268,8 @@ button.act[hidden] { display: none; }
       // 返回之前位置：跳转榜单推文后才出现
       t('<button class="act back" data-act="back" data-xam-tt="返回之前的滚动位置" hidden>') +
       '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
-      t('<button class="act" data-act="set" data-xam-tt="热度榜设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>') +
-      t('<button class="act" data-act="close" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>') +
+      '<button class="act" data-act="set" data-xam-tt="' + t('热度榜设置') + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg></button>' +
+      '<button class="act" data-act="close" data-xam-tt="' + t('关闭（本次浏览有效，可在设置页重新开启）') + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="list"></div>';
     syncTipAria(rankWrap);
     rankRoot.appendChild(st);
@@ -9054,9 +9054,9 @@ button.act[hidden] { display: none; }
     }
     aiCall(sys, userMsg || '（用户未输入内容，自由发挥）', (out, err) => {
       resetAiBtn(btn);
-      if (err) { showAiCard(t('爆帖灵感失败'), err, null, null); return; }
+      if (err) { showAiCard(t('选题参考失败'), err, null, null); return; }
       const blocks = [...new Set(out.trim().slice(0, 20000).split(/\n(?=\d+\s*[.、【])/).map((s) => [...s.trim()].slice(0, 500).join('')).filter(Boolean))].slice(0, 6); // 第十八轮 A：选题块封顶去重
-      showIdeaCard(t('爆帖灵感 · ') + t(kind.label), blocks.length ? blocks : [out.trim()], toolbar, out);
+      showIdeaCard(t('选题参考 · ') + t(kind.label), blocks.length ? blocks : [out.trim()], toolbar, out);
     });
   }
 
@@ -9279,7 +9279,7 @@ button.act[hidden] { display: none; }
     cap(t('文案打磨'));
     m.appendChild(mk(t('✨ 文案优化'), () => aiOptimizeDraft(toolbar)));
     sep();
-    cap(hasKey ? t('爆帖灵感') : t('爆帖灵感（先配置接口）'));
+    cap(hasKey ? t('选题参考') : t('选题参考（先配置接口）'));
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:2px;';
     for (let i = 0; i < IDEA_KINDS.length; i++) {

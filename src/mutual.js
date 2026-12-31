@@ -476,7 +476,7 @@
       setStatus(t('正在检测或补查中，等这一轮结束再补查本页…'));
       return false;
     }
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」开关')); return false; }
+    if (!enabled) { setStatus(t('请先在设置页开启「互关清理」开关')); return false; }
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastDeep = '';
     setStatus(t('正在补查本页 ') + list.length + t(' 个账号的最后更新时间…') +
       (gentleOn ? t('（温和模式，节奏放慢）') : ''));
@@ -490,7 +490,7 @@
     // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
     // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus(t('检测进行中…')); return { ok: false, busy: true, error: t('检测进行中…') }; }
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」开关')); return { ok: false, error: t('请先在设置页开启「关系梳理」开关') }; }
+    if (!enabled) { setStatus(t('请先在设置页开启「互关清理」开关')); return { ok: false, error: t('请先在设置页开启「互关清理」开关') }; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
     // v1.9.89：温和模式开关随本轮检测走，改节奏不改范围
     gentleOn = !!(deepOpts && deepOpts.gentle);
@@ -546,7 +546,7 @@
   }
   async function runBulk(ids) {
     if (bulking) return { ok: false, busy: true, error: t('取关中…') };
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return { ok: false, error: t('请先在设置页开启「关系梳理」') }; }
+    if (!enabled) { setStatus(t('请先在设置页开启「互关清理」')); return { ok: false, error: t('请先在设置页开启「互关清理」') }; }
     if (!ST) await loadState();
     const list = shuffleIds((ids || []).filter((id) => ST.following[id] || ST.followers[id]));
     if (!list.length) { setStatus(t('请先勾选要取关的账号')); return { ok: false, error: t('请先勾选要取关的账号') }; }
@@ -602,7 +602,7 @@
     return { ok: true, stopped: wasRunning };
   }
   async function unfollowSingle(id) {
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return { ok: false, error: t('请先在设置页开启「关系梳理」') }; }
+    if (!enabled) { setStatus(t('请先在设置页开启「互关清理」')); return { ok: false, error: t('请先在设置页开启「互关清理」') }; }
     if (!ST) await loadState();
     setStatus(t('取关中…'));
     const r = await unfollowOne(id);

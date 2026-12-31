@@ -211,7 +211,7 @@
   const STUDIO_KEY = 'xam_studio_v1'; // 创作台：选题库/草稿箱/作品/技能/分身设定（本地）
   const ASK_KEY = 'xam_ask_history_v1';
   const TREND_KEY = 'xam_trend_v1';
-  const ADVICE_KEY = 'xam_exposure_advice_v1'; // 蓝V洞察 AI 卡缓存（exposure-advice） // AI趋势解读缓存（按账号隔离，2h内复用）
+  const ADVICE_KEY = 'xam_exposure_advice_v1'; // 蓝V起号建议 AI 卡缓存（exposure-advice） // AI趋势解读缓存（按账号隔离，2h内复用）
   const POS_KEY = 'xam_workbench_pos_v1';
   const TWEET_SRC = '__XAM_TWEETS__';
   // 第十七轮 C 存储损坏恢复：盘上值字符串/数组冒充对象时 Object.assign
@@ -5522,8 +5522,8 @@
     const comingSoon = L3('服务端上线后启用，当前不计入已解锁权益', 'Enabled when the server launches; not a current entitlement', 'サーバー公開後に有効化。現在は対象外');
     // 权益表：[标题, 说明, 吉祥物]；待上线项不宣称为现行权益
     const perkRows = [
-      ['关系梳理全量', '全量结果、筛选星标、批量取关不限量', perks.pack],
-      ['创作者收益洞察', '个人 RPM 校准与 Top 帖洞察', perks.wand],
+      ['互关清理全量', '全量结果、筛选星标、批量取关不限量', perks.pack],
+      ['收益拆解', '个人 RPM 校准与 Top 帖洞察', perks.wand],
       [L3('Pro 云端 AI（待上线）', 'Hosted AI Quota (coming soon)', 'Pro クラウド AI（近日公開）'), comingSoon, perks.wand],
       [L3('云同步备份（待上线）', 'Cloud Sync (coming soon)', 'クラウド同期（近日公開）'), comingSoon, perks.sync],
       [L3('官方分身包（待上线）', 'Official Packs (coming soon)', '公式パック（近日公開）'), comingSoon, perks.pack],
@@ -9573,11 +9573,11 @@
     const updatedAgo = C.ago((adviceEntry && (adviceEntry.updatedAt || adviceEntry.at)) || 0,
       Date.now(), lang());
     return '<article class="xwb-vi-card" data-type="grok"><div class="xwb-vi-head">' +
-      ic('sparkle') + '<strong>' + L3('蓝V洞察', 'Insights', '認証インサイト') + '</strong>' +
+      ic('sparkle') + '<strong>' + L3('蓝V起号建议', 'Insights', '認証インサイト') + '</strong>' +
       '<span>' + esc(viMetricLabel(r.metric)) + '</span>' +
       '<i class="xwb-vi-ai-tag" data-xwb-tip="vi-grok" tabindex="0">Grok' +
       '<span class="xwb-tip-src" hidden>' +
-      '<div class="xwb-tip-tt">' + esc(t('蓝V洞察')) + '</div>' +
+      '<div class="xwb-tip-tt">' + esc(t('蓝V起号建议')) + '</div>' +
       '<div class="xwb-tip-tr"><span>' + esc(t('更新于')) + '</span><b>' + esc(updatedAgo) +
       '</b></div></span></i></div>' +
       '<div class="xwb-vi-body"><div class="xwb-vi-pair"><span>' +
@@ -9688,7 +9688,7 @@
       : f.type === 'format' ? viFormatCard(f, handle) : viReachCard(f);
     // 本地信号卡动作不带「下篇试试」前缀，那是 AI 卡的排版。
     return '<article class="xwb-vi-card"><div class="xwb-vi-head">' + ic('sparkle') +
-      '<strong>' + t('蓝V洞察') + '</strong><span>' + esc(card.label) + '</span></div>' +
+      '<strong>' + t('蓝V起号建议') + '</strong><span>' + esc(card.label) + '</span></div>' +
       '<div class="xwb-vi-body">' + card.evidence + ' <span class="xwb-vi-action">' +
       (card.actionRaw ? card.action : esc(card.action)) + '</span></div></article>';
   }
@@ -9702,7 +9702,7 @@
       { now: Date.now(), from, lang: lang() });
     if (readings && readings.length) {
       const handle = viHandle();
-      return '<section class="xwb-vi" aria-label="' + esc(t('蓝V洞察')) + '"' +
+      return '<section class="xwb-vi" aria-label="' + esc(t('蓝V起号建议')) + '"' +
         (readings.length > 1 ? ' tabindex="0"' : '') +
         ' data-period="' + esc(handle + ':' + from) + '">' +
         readings.map((r) => viGrokCardHtml(r, handle)).join('') + '</section>';
@@ -9717,7 +9717,7 @@
     });
     if (!findings.length) return '';
     const handle = viHandle();
-    return '<section class="xwb-vi" aria-label="' + esc(t('蓝V洞察')) +
+    return '<section class="xwb-vi" aria-label="' + esc(t('蓝V起号建议')) +
       '" data-period="' + esc(handle + ':' + from) + '"' +
       (findings.length > 1 ? ' tabindex="0"' : '') + '>' +
       findings.map((f) => viFindingCardHtml(f, handle)).join('') + '</section>';

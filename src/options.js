@@ -1686,7 +1686,7 @@
         // round6 确认框披露高影响变更 + 合并语义（不清除现有数据）
         const st = (parsed.patch && parsed.patch.xam_settings_v1) || {};
         const danger = [];
-        if (st.mutualTracker) danger.push(t('关系梳理'));
+        if (st.mutualTracker) danger.push(t('互关清理'));
         if (st.bookmarkFolders) danger.push(t('书签文件夹'));
         if (st.bkNsfw) danger.push(t('自动显示敏感内容'));
         if (st.enterReply) danger.push(t('回车发送回复'));
@@ -1731,7 +1731,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', 'AI 助手', '评论巡检', '创作者收益', '推流雷达', '关系梳理', '发帖工具', '推文归档', '推文翻译', '数据管理', '其他设置', '注册许可', '关于'];  // S4-17-9 导航频率序，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', 'AI 助手', '评论巡检', '创作者收益', '动态速览', '互关清理', '发帖工具', '推文归档', '推文翻译', '数据管理', '其他设置', '注册许可', '关于'];  // S4-17-9 导航频率序，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {
@@ -2964,7 +2964,7 @@
       const pro = licPro();
       document.querySelectorAll('.mut-filters input, .mut-bar button[data-period], #mutQuery').forEach((el) => {
         el.disabled = !pro;
-        el.title = pro ? '' : lockMsg(t('关系梳理筛选/星标'));
+        el.title = pro ? '' : lockMsg(t('互关清理筛选/星标'));
       });
       const bar = document.querySelector('.mut-filters');
       if (bar) bar.style.opacity = pro ? '' : '0.55';
@@ -3344,7 +3344,7 @@
       });
       const payload = BC.buildFollowbackPayload(st, '');
       if (!payload) {
-        setMsg(t('还没有检测结果可同步：请先到「关系梳理」组点一次「开始检测」，跑完再回来同步'));
+        setMsg(t('还没有检测结果可同步：请先到「互关清理」组点一次「开始检测」，跑完再回来同步'));
         return;
       }
       setMsg(t('正在同步回关结果…'));
@@ -3999,8 +3999,8 @@
   (function initOnboard(){
     const OC=window.XAM&&window.XAM.OnboardingCore;
     const steps=[
-      [t('欢迎使用 𝕏-Helper'),t('时间线情报卡、账号情报、关系梳理开箱即用，数据默认存本机，出网情形以隐私说明为准。')],
-      [t('先开这三样'),t('时间线组里打开情报卡与账号情报；推流雷达组看本页热点；发帖工具里试 AI 回复（自备 Key，免费不限量）。')],
+      [t('欢迎使用 𝕏-Helper'),t('推文热度标、账号情报、互关清理开箱即用，数据默认存本机，出网情形以隐私说明为准。')],
+      [t('先开这三样'),t('时间线组里打开情报卡与账号情报；动态速览组看本页热点；发帖工具里试 AI 回复（自备 Key，免费不限量）。')],
       [t('看看你的收益进度'),t('「创作者收益」组免费看 500 认证粉丝 / 50 万认证浏览资格进度，按三步填数字即可。')]];
     try{
       // S2-22-5 xam_posts_v1 无生产方已登记到期丢弃（见 docs/state-authority.md），计数改读现行归档键
