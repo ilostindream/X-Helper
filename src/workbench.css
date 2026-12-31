@@ -3798,3 +3798,28 @@ html[data-xam-theme="dark"] .xwb-fan-segs{background:#16181c}
 .xwb-bmarchived-row button{border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);padding:5px 11px;font-size:11px;cursor:pointer;flex:none}
 .xwb-bmarchived-row button:hover{color:var(--fg)}
 .xwb-bmarchived-note{margin:8px 0 0;line-height:1.6}
+
+/* --- Phase 1 polish: unified motion tokens & zero-dep micro-interactions (<1.3KB) --- */
+.xwb-root{
+  --xh-ease-out:cubic-bezier(.22,1,.36,1);
+  --xh-ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --xh-dur-fast:140ms;
+  --xh-dur-med:220ms;
+}
+.xwb-live-num,.xwb-kpi b,.xwb-rowfoot,.xwb-barcol b{font-variant-numeric:tabular-nums}
+.xwb-head{
+  backdrop-filter:blur(12px) saturate(1.35);
+  -webkit-backdrop-filter:blur(12px) saturate(1.35);
+}
+@media (prefers-reduced-motion:no-preference){
+  .xwb-root button,.xwb-chip-xs,.xwb-set-engine,.xwb-ico{
+    transition:transform var(--xh-dur-fast) var(--xh-ease-out),background-color var(--xh-dur-fast) var(--xh-ease-out),border-color var(--xh-dur-fast) var(--xh-ease-out),color var(--xh-dur-fast) var(--xh-ease-out);
+  }
+  .xwb-root button:active:not(:disabled),.xwb-chip-xs:active,.xwb-set-engine:active,.xwb-ico:active{
+    transform:scale(.96);
+  }
+  .xwb-root .is-copied,.xwb-root .is-done{
+    animation:xh-pop var(--xh-dur-med) var(--xh-ease-spring) both;
+  }
+  @keyframes xh-pop{0%{transform:scale(.92)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+}
