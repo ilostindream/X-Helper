@@ -35,3 +35,7 @@
 - `src/ai-reply-shield.js`：`window.XAM.AiReplyShield.scoreReply(text, meta)` / `batchScore(items)`，零依赖本地启发式标记疑似 AI 水军回复。
 - `src/our-convo-core.js`：`window.XAM.OurConvo.summarize(handle, archiveItems, myHandle)`，从本地归档统计「咱俩聊过什么」。
 - `src/search-shortcuts.js`：`window.XAM.SearchShortcuts.expand(input, myHandle)` / `list()`，支持 `/me`、`/hits`、`/viral`、`/media`、`/links`、`/noreply`、`/zh`。
+
+## Phase 2.2 新增手感增强（2026-12-31 晚）
+- `src/spring-snap.js`：`window.XAM.SpringSnap.snapToEdge(el, { margin, vx, stiffness, damping, onSnap })` 与 `animateValue(...)`，零依赖阻尼弹簧贴边回弹（自动尊重 `prefers-reduced-motion`）。接入时在悬浮小推或侧边挂件的 `pointerup` 回调里调用 `XAM.SpringSnap.snapToEdge(el, { margin: 12 })` 即可。
+- `src/workbench.css`：末尾追加原生 CSS `color-mix()` 派生变量（`--xh-accent-soft` / `--xh-accent-hover` / `--xh-accent-border` / `--xh-accent-glow`）以及 `.xh-stagger-item` 错峰轻落入场动效（按 `style="--i:N"` 每项延迟 `35ms`，上限 `10`）。
