@@ -621,7 +621,7 @@
       regen: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'
     };
     return '<svg class="xam-act-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block">' +
+      'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block">' +
       (paths[kind] || paths.aiWrite) + '</svg>';
   }
 
@@ -2965,8 +2965,8 @@
   let actionHoverOpenTimer = 0;
   const actionHoverMetaMap = new WeakMap();
   const actionHoverBoundSet = new WeakSet();
-  const WRITE_MENU_QUOTE_SVG = '<svg class="xam-wm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 8.5H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/><path d="M19.5 8.5H16a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/></svg>';
-  const WRITE_MENU_REPLY_SVG = '<svg class="xam-wm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+  const WRITE_MENU_QUOTE_SVG = '<svg class="xam-wm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 8.5H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/><path d="M19.5 8.5H16a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/></svg>';
+  const WRITE_MENU_REPLY_SVG = '<svg class="xam-wm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
   const writeMenuHover = (typeof window !== 'undefined' && window.XAM && window.XAM.hoverIntent)
     ? window.XAM.hoverIntent.create({
       closeDelay: 260,
@@ -5267,7 +5267,7 @@ button.act[hidden] { display: none; }
       t('<span class="ttl">🔥 本页热点</span>') +
       // 返回之前位置：跳转榜单推文后才出现
       t('<button class="act back" data-act="back" data-xam-tt="返回之前的滚动位置" hidden>') +
-      '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></button>' +
       '<button class="act" data-act="set" data-xam-tt="' + t('热度榜设置') + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg></button>' +
       '<button class="act" data-act="close" data-xam-tt="' + t('关闭（本次浏览有效，可在设置页重新开启）') + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="list"></div>';
@@ -6153,7 +6153,7 @@ button.act[hidden] { display: none; }
         b.setAttribute('data-rowact', kind);
         b.setAttribute('aria-label', label);
         b.setAttribute('data-xam-tt', label);
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
         return b;
       };
       acts.appendChild(mkAct('copy', t('复制链接'), '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/>'));
@@ -10821,9 +10821,9 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
     const canBack = !docked && typeof rankSavedScrollY !== 'undefined' && rankSavedScrollY !== null;
     if (docked) {
       const dir = dock === 'left' ? 'rot-r' : dock === 'right' ? 'rot-l' : dock === 'top' ? '' : 'rot-u';
-      b.innerHTML = '<svg class="chev ' + dir + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      b.innerHTML = '<svg class="chev ' + dir + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     } else {
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     }
     const edgeLbl = docked ? t('展开') : canBack ? t('返回之前的滚动位置') : t('返回 / 贴边隐藏');
     globalThis.XAM?.tooltip?.setText(b, edgeLbl);
@@ -11113,9 +11113,9 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         <span class="hdmeta-id"></span>
         <span class="hdmeta-panel">动态速览</span>
         <span class="ttl">今日活跃</span>
-        <button class="edge" data-act="edge" type="button" data-xam-tt="返回 / 贴边隐藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button class="act" data-act="toggle" type="button" data-xam-tt="收起 / 展开"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-        <button class="act" data-act="close" type="button" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="edge" data-act="edge" type="button" data-xam-tt="返回 / 贴边隐藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="act" data-act="toggle" type="button" data-xam-tt="收起 / 展开"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="act" data-act="close" type="button" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="sum"></div>
       <div class="list"></div>
@@ -11134,11 +11134,11 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
       const gearB = document.createElement('button');
       gearB.className = 'act'; gearB.type = 'button';
       gearB.setAttribute('data-act', 'hotset'); gearB.setAttribute('data-xam-tt', t('动态速览设置'));
-      gearB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      gearB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>';
       const rfB = document.createElement('button');
       rfB.className = 'act'; rfB.type = 'button';
       rfB.setAttribute('data-act', 'hotrefresh'); rfB.setAttribute('data-xam-tt', t('刷新当前页签'));
-      rfB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg>';   // 第十九批轨I：刷新换线性 SVG 与顶栏其余钮同尺寸粗细
+      rfB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg>';   // 第十九批轨I：刷新换线性 SVG 与顶栏其余钮同尺寸粗细
       rfB.addEventListener('mousedown', (e) => e.stopPropagation());
       if (hd && toggleBtn) { hd.insertBefore(rfB, toggleBtn); hd.insertBefore(gearB, toggleBtn); }
       const tabs = document.createElement('div');
@@ -11147,8 +11147,8 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
       // 页签图标照工作台选项卡：活跃=IC.me 柱状、热点=IC.hot 火焰
       // （workbench.js IC 同路径、stroke 1.8、13px，gap 3px 同 .xwb-tab）
       const TAB_ICON = {
-        active: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20V11M12 20V5M17 20v-6"/></svg>',
-        hot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 4 5.5 4 9a4 4 0 0 1-8 0c0-1.6.6-2.7 1.6-3.7.2 1.6 1 2.3 1.8 2.3C12.6 9.5 11 7 12 3z"/></svg>',
+        active: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20V11M12 20V5M17 20v-6"/></svg>',
+        hot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 4 5.5 4 9a4 4 0 0 1-8 0c0-1.6.6-2.7 1.6-3.7.2 1.6 1 2.3 1.8 2.3C12.6 9.5 11 7 12 3z"/></svg>',
       };
       [['active', t('今日活跃')], ['hot', t('本页热点')]].forEach(([k, label]) => {
         const b = document.createElement('button');
@@ -11456,7 +11456,7 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
     }
     wrap.classList.toggle('collapsed', !!state.ui.collapsed);
     const btn = wrap.querySelector('[data-act="toggle"]');
-    if (btn) { btn.innerHTML = '<svg class="chev' + (state.ui.collapsed ? ' rot-r' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'; btn.setAttribute('aria-expanded', String(!state.ui.collapsed)); globalThis.XAM?.tooltip?.setText(btn, state.ui.collapsed ? t('展开') : t('收起')); btn.setAttribute('aria-label', state.ui.collapsed ? t('展开') : t('收起')); }   // 第十三轮 C：收起/展开读屏标签随状态走，不停在「收起 / 展开」
+    if (btn) { btn.innerHTML = '<svg class="chev' + (state.ui.collapsed ? ' rot-r' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'; btn.setAttribute('aria-expanded', String(!state.ui.collapsed)); globalThis.XAM?.tooltip?.setText(btn, state.ui.collapsed ? t('展开') : t('收起')); btn.setAttribute('aria-label', state.ui.collapsed ? t('展开') : t('收起')); }   // 第十三轮 C：收起/展开读屏标签随状态走，不停在「收起 / 展开」
     // 高度变了重排：贴边重算锚点；自由位展开后按新高度钳回视口并重套
     // panelH（applyPanelSize 收起态只套宽度，展开不重套会沿用旧列表高，
     // 收起拖到贴底再展开整板溢出屏外，第十一轮 B 实证）。
@@ -11607,7 +11607,7 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
       '" data-xam-tt="' + esc(t(r.star ? '取消 ★ 对标' : '标记 ★ 对标')) + '">' + (r.star ? '★' : '☆') + '</button>';
     const syncBtn = '<button type="button" class="rowact" data-act="sync" data-handle="' + hh +
       '" aria-label="' + esc(t('后台同步')) + '" data-xam-tt="' + esc(t('点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）')) + '">' +
-      '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg></button>';
+      '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg></button>';
     return '<div class="row' + (r.me ? ' me' : '') + '" data-act="profile" role="button" tabindex="0" data-handle="' + hh + '" aria-label="' + esc(rowLbl) + '" data-xam-tt="@' + hh + t(' · 粉丝 ') + fans + '" data-xam-tt-note="' + t('点行跳主页；悬停可 ★ 标记对标或后台同步') + '">' +
       av +
       '<span class="nm">' + nm + sub + '</span>' +

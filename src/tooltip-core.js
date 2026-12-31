@@ -250,7 +250,7 @@
   /* v1.9.162：头部色块不再空着。账号卡优先用已同步的公开头像；
      没有头像时放一个内联用户轮廓图标（无新增权限、无额外请求）；
      流速卡仍用档位色块（markColor），不塞图标干扰档位配色。 */
-  const MARK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+  const MARK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c.7-3.8 3.6-6 7.4-6s6.7 2.2 7.4 6"/></svg>';
   // 头像只走 https 白名单字符，避免把页面解析出的字符串拼进 style 造成注入
