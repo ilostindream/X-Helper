@@ -36,7 +36,6 @@
     "https://dashscope.aliyuncs.com/*",
     "https://api.lkeap.cloud.tencent.com/*",
     "https://xarticle.pages.dev/*",
-    "https://*/*",
     "http://localhost/*",
     "http://127.0.0.1/*",
     "http://[::1]/*"

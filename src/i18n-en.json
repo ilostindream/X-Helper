@@ -2,7 +2,7 @@
  "今日涨粉": "Followers today",
  "今日涨粉净增": "Net followers today",
  "小推形象": "XBot look",
- "五款皮肤，点选即时生效，X 前台与工作台同步跟随": "Five skins — tap to apply instantly; XBot on X and in the workbench follows",
+ "五款皮肤，点选即时生效，X 前台与工作台同步跟随": "Multiple skins — tap to apply instantly; XBot on X and in the workbench follows",
  "选择写作分身": "Choose a writing voice",
  "切换或新建分身": "Choose or create a voice",
  "我的分身": "My voices",
@@ -2980,7 +2980,7 @@
  "今天发一条？帮我写一篇新推文": "Write a new post to share today",
  "帮我写稿": "Draft a post",
  "帮我评价": "Reply",
- "用蓝V小精灵帮我评价": "Reply with X Helper Copilot",
+ "用蓝V小精灵帮我评价": "Reply with XBot",
  "加载更多": "Load more",
  "当前离线，显示本地缓存": "Offline — showing local cache",
  "当前弱网，显示本地缓存": "Weak network — showing local cache",
@@ -3801,5 +3801,8 @@
  "完整设置": "Full settings",
  "打开设置页": "Open settings page",
  "今日活跃数据已清空": "Today's activity data cleared",
- "已清除忽略作者": "Ignored authors cleared"
+ "已清除忽略作者": "Ignored authors cleared",
+  "X-Helper": "X-Helper",
+  "X-Helper · v": "X-Helper · v",
+  "X-Helper · 设置": "X-Helper · Settings"
 }

@@ -42,7 +42,7 @@
     wbModeV: 2,               // 面板显示方式版本：v2 新用户默认嵌入右侧栏，存量 float 尊重不强改
     tzV: 2,                   // 统计时区版本：v2 默认 auto，存量旧默认 Asia/Shanghai 一次性迁移
     // 自动补全
-    autoSync: true,
+    autoSync: false,
     autoGap: 5000,            // ms，两次启动的间隔
     autoParallel: 3,          // 并行后台页签数
     autoTTL: 15,              // 分钟，同一用户冷却
@@ -316,7 +316,7 @@
     s.panelTheme = ['auto', 'light', 'dark'].indexOf(s.panelTheme) >= 0 ? s.panelTheme : 'auto';
     s.listLimit = clampInt(s.listLimit, 10, 200, 60);
     s.sortBy = ['activity', 'post', 'reply', 'fans'].indexOf(s.sortBy) >= 0 ? s.sortBy : 'activity';
-    s.autoSync = s.autoSync !== false;
+    s.autoSync = s.autoSync === true;
     s.autoGap = clampInt(s.autoGap, 2000, 60000, 5000);
     s.autoParallel = clampInt(s.autoParallel, 1, 5, 3);
     s.autoTTL = clampInt(s.autoTTL, 2, 720, 15);
