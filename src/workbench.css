@@ -3867,3 +3867,70 @@ html[data-xam-theme="dark"] .xwb-fan-segs{background:#16181c}
 @media (prefers-reduced-motion:reduce){
   .xh-stagger-item{animation:none!important;opacity:1!important;transform:none!important}
 }
+
+/* Phase 2.3: zero-dep ripple/glow-border & AI thinking orb / skeleton shimmer */
+.xh-ripple{
+  position:relative;
+  overflow:hidden;
+}
+.xh-ripple::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at var(--xh-rx,50%) var(--xh-ry,50%),color-mix(in srgb,#fff 32%,transparent) 0%,transparent 62%);
+  opacity:0;
+  transform:scale(.6);
+  transition:opacity 280ms ease,transform 360ms var(--xh-ease-out,cubic-bezier(.22,1,.36,1));
+  pointer-events:none;
+}
+.xh-ripple:active::after{
+  opacity:1;
+  transform:scale(1.15);
+  transition-duration:80ms,120ms;
+}
+.xh-glow-card{
+  position:relative;
+  background-image:radial-gradient(240px circle at var(--xh-gx,-200px) var(--xh-gy,-200px),var(--xh-accent-soft,color-mix(in srgb,#1d9bf0 12%,transparent)),transparent 70%);
+  transition:border-color 200ms ease,box-shadow 200ms ease;
+}
+.xh-glow-card:hover{
+  border-color:var(--xh-accent-border,color-mix(in srgb,#1d9bf0 28%,transparent));
+  box-shadow:0 0 0 1px var(--xh-accent-soft,color-mix(in srgb,#1d9bf0 12%,transparent));
+}
+.xh-ai-orb{
+  display:inline-block;
+  width:10px;
+  height:10px;
+  border-radius:999px;
+  background:radial-gradient(circle at 35% 35%,#fff 0%,var(--xh-accent,#1d9bf0) 48%,var(--xh-accent-hover,#1470b5) 100%);
+  box-shadow:0 0 0 0 var(--xh-accent-glow,color-mix(in srgb,#1d9bf0 22%,transparent));
+  vertical-align:middle;
+}
+.xh-skeleton{
+  position:relative;
+  overflow:hidden;
+  border-radius:6px;
+  background:color-mix(in srgb,currentColor 8%,transparent);
+}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes xh-orb-pulse{
+    0%,100%{transform:scale(.92);box-shadow:0 0 0 0 var(--xh-accent-glow,color-mix(in srgb,#1d9bf0 22%,transparent))}
+    50%{transform:scale(1.08);box-shadow:0 0 0 6px transparent}
+  }
+  @keyframes xh-shimmer{
+    0%{transform:translateX(-100%)}
+    100%{transform:translateX(100%)}
+  }
+  .xh-ai-orb{animation:xh-orb-pulse 1.5s ease-in-out infinite}
+  .xh-skeleton::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(90deg,transparent,color-mix(in srgb,#fff 32%,transparent),transparent);
+    animation:xh-shimmer 1.3s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .xh-ripple::after,.xh-glow-card{transition:none!important}
+  .xh-ai-orb,.xh-skeleton::after{animation:none!important}
+}

@@ -39,3 +39,10 @@
 ## Phase 2.2 新增手感增强（2026-12-31 晚）
 - `src/spring-snap.js`：`window.XAM.SpringSnap.snapToEdge(el, { margin, vx, stiffness, damping, onSnap })` 与 `animateValue(...)`，零依赖阻尼弹簧贴边回弹（自动尊重 `prefers-reduced-motion`）。接入时在悬浮小推或侧边挂件的 `pointerup` 回调里调用 `XAM.SpringSnap.snapToEdge(el, { margin: 12 })` 即可。
 - `src/workbench.css`：末尾追加原生 CSS `color-mix()` 派生变量（`--xh-accent-soft` / `--xh-accent-hover` / `--xh-accent-border` / `--xh-accent-glow`）以及 `.xh-stagger-item` 错峰轻落入场动效（按 `style="--i:N"` 每项延迟 `35ms`，上限 `10`）。
+
+## Phase 2.3 新增纯 CSS 微交互（2027-01-02 凌晨）
+- `src/workbench.css` 末尾追加 4 个零依赖工具类（全部自动尊重 `prefers-reduced-motion`，复用 `--xh-accent*` 派生色）：
+  - `.xh-ripple`：按钮点击轻水波纹；若想跟随点击位置，只需在 `pointerdown` 里写 `el.style.setProperty('--xh-rx', x+'px')` / `--xh-ry`（不写也默认从中心扩散）。
+  - `.xh-glow-card`：悬停微光边框与径向跟手高光（在 `pointermove` 里写 `--xh-gx` / `--xh-gy` 即可）。
+  - `.xh-ai-orb`：BYO API 等待回复时的 `10px` 呼吸小球。
+  - `.xh-skeleton`：轻量骨架屏流光占位条。
