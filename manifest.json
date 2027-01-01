@@ -18,7 +18,8 @@
   "minimum_chrome_version": "112",
   "permissions": [
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "alarms"
   ],
   "host_permissions": [
     "https://raw.githubusercontent.com/*",
@@ -89,9 +90,6 @@
         "src/ai-brain-core.js",
         "src/context-reload-banner.js",
         "src/content.js",
-        "src/follower-lens.js",
-        "src/post-export.js",
-        "src/archive-collect.js",
         "src/mutual-core.js",
         "src/mutual.js",
         "src/bridge-core.js",
@@ -101,7 +99,6 @@
         "src/earnings-dashboard-core.js",
         "src/earnings-sync-core.js",
         "src/earnings-jetfuel-core.js",
-        "src/earnings-ui.js",
         "src/reply-review-core.js",
         "src/reply-flight.js",
         "src/reply-review.js",
@@ -122,6 +119,7 @@
         "https://twitter.com/*"
       ],
       "js": [
+        "src/earnings-ui.js",
         "src/onboarding-core.js",
         "src/ai-sprite-core.js",
         "src/draft-photo-core.js",
@@ -158,6 +156,9 @@
         "https://twitter.com/*"
       ],
       "js": [
+        "src/follower-lens.js",
+        "src/post-export.js",
+        "src/archive-collect.js",
         "src/translate.js",
         "src/post-deep-read.js",
         "src/creator-insight.js"

@@ -29,9 +29,10 @@ const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:', 'xam_a
   // 2026-12-29 删减残留清理：帖子追踪动态键（按帖 id 分键）；
   // 深度解读同日自有重写恢复（D012），xam_deep_read_v1: 为现行活键，不清扫
   'xam_post_tracking:']; // 年度报告 2026-12-22 完整去除；其真实落盘键为 annualPeekDismiss:<handle>:<year>（旧 annual-report.js dismissKey），此前两前缀永不命中、升级清不掉
-// 死键清扫：SW 启动即跑一次（onInstalled 之外也覆盖同 ID 顶替/手动重载后
-// 首次启动），幂等——键不存在时 remove 无副作用；只删上表死键与死前缀，
-// 现行键（含切号保险库 xam_vault_*、设置 xam_settings_v1）不在表内不受影响。
+// 死键清扫：每个浏览器会话首次 SW 唤醒仅跑一次（storage.session 标记），
+// 避免 MV3 SW 每 30s 休眠重启都全量扫描 storage.local；
+// onInstalled（安装/升级）始终强制扫一次。幂等，只删上表死键与死前缀。
+const DEAD_KEYS_SWEPT_KEY = 'xam_dead_keys_swept_v1';
 function sweepDeadKeys() {
   try {
     chrome.storage.local.remove(DEAD_KEYS, () => void chrome.runtime.lastError);
@@ -43,8 +44,23 @@ function sweepDeadKeys() {
     else chrome.storage.local.get(null, (all) => { void chrome.runtime.lastError; sweep(Object.keys(all || {})); });
   } catch (e) {}
 }
-sweepDeadKeys();
+function sweepDeadKeysOncePerSession() {
+  try {
+    if (chrome.storage && chrome.storage.session) {
+      chrome.storage.session.get([DEAD_KEYS_SWEPT_KEY], (r) => {
+        void chrome.runtime.lastError;
+        if (r && r[DEAD_KEYS_SWEPT_KEY]) return;
+        chrome.storage.session.set({ [DEAD_KEYS_SWEPT_KEY]: 1 }, () => void chrome.runtime.lastError);
+        sweepDeadKeys();
+      });
+      return;
+    }
+  } catch (e) {}
+  sweepDeadKeys();
+}
+sweepDeadKeysOncePerSession();
 try { chrome.runtime.onInstalled.addListener((details) => {
+  try { chrome.storage.session && chrome.storage.session.set({ [DEAD_KEYS_SWEPT_KEY]: 1 }, () => void chrome.runtime.lastError); } catch (e) {}
   sweepDeadKeys();
   if (details && details.reason === 'install') {
     // 第九轮 D：首装标记，设置页据此显示「下一步」横幅（关掉即清）
@@ -1236,7 +1252,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.tabs.create({ url: msg.url, active: msg.active !== false, ...(sender.tab && sender.tab.windowId != null ? { windowId: sender.tab.windowId } : {}) }, (tab) => {
       const err = chrome.runtime && chrome.runtime.lastError;
       if (err || !tab) sendResponse({ ok: false, error: String((err && err.message) || 'tab-create-failed') });
-      else openedTabAdd(tab.id).then(() => sendResponse({ ok: true, tabId: tab.id }));
+      else openedTabAdd(tab.id).then(() => sendResponse({ ok: true, tabId: tab.id }), () => sendResponse({ ok: true, tabId: tab.id }));
     });
     return true;   // 异步响应
   }
@@ -1271,7 +1287,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         void chrome.runtime.lastError;
         sendResponse({ ok: true });
       });
-    });
+    }, () => sendResponse({ ok: false }));
     return true;
   }
 

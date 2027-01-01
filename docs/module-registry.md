@@ -8,13 +8,14 @@
 | 文件 | 加载方式 |
 |---|---|
 | src/ai-brain-core.js | 注入段2 document_start ISOLATED |
+| src/ai-reply-shield.js | Phase 2 待接入（零依赖，AI 水军回复轻标记） |
 | src/ai-sprite-core.js | 注入段3 document_end ISOLATED |
 | src/ai-sprite-front.css | 注入段3 document_end ISOLATED |
 | src/ai-sprite-front.js | 注入段3 document_end ISOLATED |
 | src/ai-sprite.css | 引用/懒加载（非注入，见引用方） |
 | src/ai-sprite.js | 引用/懒加载（非注入，见引用方） |
 | src/app-ready.js | 注入段2 document_start ISOLATED |
-| src/archive-collect.js | 注入段2 document_start ISOLATED |
+| src/archive-collect.js | 注入段5 document_idle ISOLATED |
 | src/article-import.js | 注入段6 document_idle ISOLATED |
 | src/assets/ai-wizard.svg | WAR 资源 |
 | src/background.js | SW |
@@ -22,6 +23,8 @@
 | src/benchmarks-ui.js | 注入段2 document_start ISOLATED |
 | src/bridge-core.js | 注入段2 document_start ISOLATED |
 | src/bridge.js | 注入段2 document_start ISOLATED |
+| src/cmdk.js | Phase 2 待接入（零依赖，原生命令面板） |
+| src/composer-lint.js | Phase 2 待接入（零依赖，发帖前检查） |
 | src/context-reload-banner.js | 注入段（断连提示条，D042 登记） |
 | src/content.js | 注入段2 document_start ISOLATED |
 | src/creator-insight.css | 注入段5 document_idle ISOLATED |
@@ -33,10 +36,11 @@
 | src/earnings-sync-core.js | 注入段2 document_start ISOLATED |
 | src/earnings-tap.js | 注入段1 document_start MAIN |
 | src/earnings-tz.js | 注入段2 document_start ISOLATED |
-| src/earnings-ui.js | 注入段2 document_start ISOLATED |
+| src/earnings-ui.js | 注入段3 document_end ISOLATED |
+| src/evergreen-core.js | Phase 2 待接入（零依赖，常青帖轮转） |
 | src/exposure-core.js | 注入段3 document_end ISOLATED |
 | src/follower-lens-parse.js | 注入段2 document_start ISOLATED |
-| src/follower-lens.js | 注入段2 document_start ISOLATED |
+| src/follower-lens.js | 注入段5 document_idle ISOLATED |
 | src/grok-client.js | 注入段1 document_start MAIN |
 | src/hover-intent.js | 注入段2 document_start ISOLATED |
 | src/i18n-core.js | 注入段2 document_start ISOLATED |
@@ -99,6 +103,11 @@
 | 文件 | 提供 XAM.* | 主要依赖 | 层级 |
 |---|---|---|---|
 | src/i18n-core.js | I18n, t | settings（懒取） | core |
+| src/lazy-loader.js | Phase 2 待接入（零依赖，按需懒加载器） |
+| src/our-convo-core.js | Phase 2 待接入（零依赖，互回历史统计） |
+| src/schedule-core.js | Phase 2 待接入（零依赖，多任务定时提醒） |
+| src/search-shortcuts.js | Phase 2 待接入（零依赖，搜索快捷语法） |
+| src/spring-snap.js | Phase 2 待接入（零依赖，阻尼弹簧贴边） |
 | src/i18n-sw.js | I18n, t | —（SW 侧双供，假环合理） | core |
 | src/settings.js | settings, SELECTORS, THRESHOLDS, OWNED_CLASSES, storageKeys, accountGate, claim, scanTask, observeMutations, isScrolling, onTick800 | —（总线/枢纽） | core |
 | src/license-core.js | License | Monetization, t | core |
