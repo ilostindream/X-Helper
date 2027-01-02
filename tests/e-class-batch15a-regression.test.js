@@ -169,7 +169,7 @@ ok('shell 组装三语：页签选中态/账号栏/底栏/迷你卡齐全', () =
     const html = run(sb, S_SHELL, 'shell').shell();
     assert.ok(html.includes('data-tab="' + tab + '" role="tab" aria-selected="true"'), lg + tab);
     assert.ok(html.includes('id="xwbAcctBar"') && html.includes('id="xwbVfTip"'), 'acct bar');
-    assert.ok(html.includes('id="xwbFootUpdate"') && html.includes('id="xwbFab"'), 'foot+mini');
+    assert.ok(!html.includes('id="xwbFootUpdate"') && html.includes('id="xwbFab"'), 'foot+mini（底栏已去掉重复更新按钮）');
     assert.ok(html.indexOf('xwbName') < html.indexOf('xwbVbadge'), 'name before badge');
     assert.ok(html.indexOf('xwbVbadge') < html.indexOf('xwbFollowers'), 'stats below name');
   }

@@ -224,10 +224,10 @@ test('bind：壳层钮映射（收起/展开/同步/设置/巡检/Pro/底栏复�
   loadFn("$('xwbCollapse')", sb)();
   const click = (id, ev) => sb.__els[id].listeners.click[0](
     Object.assign({ target: { closest: () => null }, detail: 1, preventDefault() {}, stopPropagation() {} }, ev));
-  click('xwbCollapse'); click('xwbFab'); click('xwbRefresh'); click('xwbFootUpdate');
+  click('xwbCollapse'); click('xwbFab'); click('xwbRefresh');
   click('xwbSetup'); click('xwbPro'); click('xwbReply');
   assert.deepStrictEqual(calls(sb, 'setCollapsed').map((x) => x[1]), [true, false]);
-  assert.strictEqual(calls(sb, 'triggerManualSync').length, 2, '头部与底栏共用真刷新链');
+  assert.strictEqual(calls(sb, 'triggerManualSync').length, 1, '仅顶栏立即同步触发真刷新链');
   assert.strictEqual(calls(sb, 'openPanelSettings').length, 1);
   assert.strictEqual(calls(sb, 'onProBadge').length, 1);
   assert.deepStrictEqual(calls(sb, 'window.open').map((x) => x[1]), ['https://x.com/notifications'],
