@@ -3215,21 +3215,25 @@
   }
   function perchTap() {
     perchLife.lastInteractAt = Date.now();
+    const reduced = perchReducedMotion();
     if (perchLife.action === 'sleep') {
       perchLife.wakeUntil = Date.now() + 5 * 60000;
-      if (!perchReducedMotion()) perchSetAction('hop', 1250); else perchSetAction('');
+      if (!reduced) perchSetAction('hop', 1250); else perchSetAction('');
+      perchBubble(perchPickLine(PERCH_TAP_LINES), false, true);
       return;
     }
-    if (perchReducedMotion()) return;
-    const acts = [
-      ['twirl', 820], ['dash', 3250], ['celebrate', 1700],
-      ['shrug', 780], ['yawn', 1450], ['nod', 1150], ['lean', 1200],
-      ['wave', 950], ['tilt', 950], ['pout', 950]
-    ];
-    const idx = (perchLife.tapIdx || 0) % acts.length;
-    perchLife.tapIdx = idx + 1;
-    const pick = acts[idx];
-    perchSetAction(pick[0], pick[1]);
+    if (!reduced) {
+      const acts = [
+        ['twirl', 820], ['dash', 3250], ['celebrate', 1700],
+        ['shrug', 780], ['yawn', 1450], ['nod', 1150], ['lean', 1200],
+        ['wave', 950], ['tilt', 950], ['pout', 950]
+      ];
+      const idx = (perchLife.tapIdx || 0) % acts.length;
+      perchLife.tapIdx = idx + 1;
+      const pick = acts[idx];
+      perchSetAction(pick[0], pick[1]);
+    }
+    // 即使在系统 reduced-motion 下，也保留点击气泡反馈（仅禁用位移动画）
     perchBubble(perchPickLine(PERCH_TAP_LINES), false, true);
   }
   function settlePerchFlight() {
