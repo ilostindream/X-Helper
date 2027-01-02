@@ -2520,6 +2520,7 @@
       '.xam-actions-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:1px 0 4px;min-width:0;max-width:100%}' +
       '.xam-actions-row .xamfl-badge{margin-left:0!important;margin-right:auto!important;order:1}' +
       '.xam-actions-row .xam-badge{order:2;margin-left:0!important}' +
+      '.xam-actions-row .xam-badge,.xam-actions-row .xam-heat{height:18px!important;min-height:18px!important;max-height:18px!important;box-sizing:border-box!important;margin-top:0!important;margin-bottom:0!important;top:0!important;position:relative!important;vertical-align:middle!important;align-self:center!important}' +
       '.xam-actions-row .xam-heat{order:3}' +
       '.xam-actions-row .xam-heat.xam-vel-compact{order:3}' +
       '.xam-tight-header .xam-feed-write-btn{margin-inline-start:auto}' +
