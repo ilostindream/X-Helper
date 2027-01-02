@@ -13,7 +13,8 @@ const idle = mf.content_scripts.filter((c) => c.run_at === 'document_idle');
 const startJs = start.flatMap((c) => c.js || []), idleJs = idle.flatMap((c) => c.js || []);
 const startCss = start.flatMap((c) => c.css || []), idleCss = idle.flatMap((c) => c.css || []);
 for (const f of ['src/article-import.js']) {
-  ok(idleJs.includes(f) && !startJs.includes(f), f + ' 在 document_idle 不挡首屏');
+  ok(!startJs.includes(f) && !idleJs.includes(f), f + ' 已移出全站注入，按文章页路由懒加载');
+  ok(mf.web_accessible_resources.some((w) => (w.resources || []).includes(f)), f + ' 在 WAR 供动态 import');
 }
 /* benchmarks 必须留在 document_start：loadData 首读依赖 BenchmarksCore，idle 晚到丢 benchState */
 for (const f of ['src/benchmarks-core.js', 'src/benchmarks-ui.js']) ok(startJs.includes(f), f + ' 留 document_start');

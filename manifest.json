@@ -183,18 +183,6 @@
       "run_at": "document_idle",
       "world": "ISOLATED",
       "all_frames": false
-    },
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*"
-      ],
-      "js": [
-        "src/article-import.js"
-      ],
-      "run_at": "document_idle",
-      "world": "ISOLATED",
-      "all_frames": false
     }
   ],
   "web_accessible_resources": [
@@ -205,7 +193,8 @@
         "src/assets/ai-wizard.svg",
         "icons/tpl-surprise.png",
         "icons/loading-spirits.png",
-        "icons/draft-spirits.png"
+        "icons/draft-spirits.png",
+        "src/article-import.js"
       ],
       "matches": [
         "https://x.com/*",

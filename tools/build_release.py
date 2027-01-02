@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INCLUDE_DIRS = ("icons", "_locales", "src")
 INCLUDE_FILES = ("LICENSE",)
 GOD_BASELINE = {
-    "src/content.js": 733009,
+    "src/content.js": 734026,
     "src/workbench.js": 1060517,
 }
 

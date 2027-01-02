@@ -25,7 +25,19 @@
     return p;
   }
 
-  const api = { loadScript, isLoaded: (p) => loaded.has(p) };
+  function loadModule(relPath) {
+    if (loaded.has(relPath)) return loaded.get(relPath);
+    const p = new Promise((resolve, reject) => {
+      try {
+        const url = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL)
+          ? chrome.runtime.getURL(relPath) : relPath;
+        Promise.resolve(import(url)).then((m) => resolve(m || true), reject);
+      } catch (e) { reject(e); }
+    });
+    loaded.set(relPath, p);
+    return p;
+  }
+  const api = { loadScript, loadModule, isLoaded: (p) => loaded.has(p) };
   root.XAM = root.XAM || {};
   root.XAM.lazyLoader = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

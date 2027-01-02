@@ -12833,6 +12833,25 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         location.assign(url);
       }, true);
 
+      // 1.4) 文章导入改为按路由懒加载：平时不注入 167KB 脚本，只进文章编辑页才加载
+      let articleImportStarted = false;
+      const loadArticleImportIfNeeded = () => {
+        try {
+          if (articleImportStarted || typeof isArticlesRoute !== 'function' || !isArticlesRoute()) return;
+          articleImportStarted = true;
+          const loader = globalThis.XAM && globalThis.XAM.lazyLoader;
+          const load = (loader && typeof loader.loadModule === 'function')
+            ? loader.loadModule('src/article-import.js')
+            : import(chrome.runtime.getURL('src/article-import.js'));
+          Promise.resolve(load).catch(() => { articleImportStarted = false; });
+        } catch (e) { articleImportStarted = false; }
+      };
+      loadArticleImportIfNeeded();
+      let lazyRoutePath = location.pathname;
+      setInterval(() => {
+        if (location.pathname !== lazyRoutePath) { lazyRoutePath = location.pathname; loadArticleImportIfNeeded(); }
+      }, 800);
+
       // 1.5) 常用片段/短码：#外链 / #免责 / #邀请 后按 Space/Tab 原地展开
       let snippetCache = null;
       const loadSnippets = () => {
