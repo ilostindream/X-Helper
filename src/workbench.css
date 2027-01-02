@@ -382,6 +382,14 @@ html[data-xam-theme="dark"] .xwb-scroll-fade{background:linear-gradient(90deg,rg
 .xwb-tip-layer .xwb-calc-r.sum{border-top:1px dashed rgba(255,255,255,.16);margin-top:3px;padding-top:4px}
 .xwb-tip-layer .xwb-calc-r.sum b{color:#6cc4ff;font-weight:800}
 .xwb-tip-layer .xwb-tip-tn b{font-weight:700}
+.xwb-tip-layer .xwb-pick-tip-head{display:flex;align-items:baseline;gap:6px;margin-bottom:6px;min-width:0;font-size:11.5px;line-height:1.35}
+.xwb-tip-layer .xwb-pick-tip-head b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xwb-tip-layer .xwb-pick-tip-head span{flex:none;opacity:.58;font-size:11px}
+.xwb-tip-layer .xwb-pick-tip-body{white-space:pre-wrap;font-size:12.5px;line-height:1.6;max-height:min(320px,52vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
+.xwb-tip-layer .xwb-pick-tip-body::-webkit-scrollbar{width:5px}
+.xwb-tip-layer .xwb-pick-tip-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:999px}
+html[data-xam-theme="light"] .xwb-tip-layer .xwb-pick-tip-body::-webkit-scrollbar-thumb{background:rgba(15,20,25,.18)}
+
 /* 对齐参考 .row/.k/.v：标签灰(--mute)、值黑(--fg)粗体，13px 基准字号 */
 .xwb-expo{position:relative;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:var(--soft)}
 .xwb-expo-top{display:block}

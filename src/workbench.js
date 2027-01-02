@@ -12138,9 +12138,12 @@
       + (x.authorName && x.authorHandle ? '<span class="xwb-pick-handle">@' + esc(x.authorHandle) + '</span>' : '')
       + '</span>'
       + (x.isArticle ? '<span class="xwb-src-art-badge">' + esc(t('长文')) + '</span>' : '') + badge + '</div>'
-      + '<div class="xwb-pick-split"><div class="xwb-pick-txt"><span title="'
-      + tweetTitleAttr(useTr ? x.translatedText : x.text, x.text) + '">'
-      + esc(useTr ? x.translatedText : x.text) + '</span>'
+      + '<div class="xwb-pick-split"><div class="xwb-pick-txt"><span class="xwb-pick-body" data-xwb-tip="pick-text">'
+      + esc(useTr ? x.translatedText : x.text)
+      + '<span class="xwb-tip-src" hidden><div class="xwb-pick-tip-head"><b>' + esc(authorName) + '</b>'
+      + (x.authorHandle ? '<span>@' + esc(x.authorHandle) + '</span>' : '')
+      + '</div><div class="xwb-pick-tip-body">' + esc(useTr ? x.translatedText : x.text) + '</div>'
+      + '<div class="xwb-tip-tn">' + esc(L3('点「查看原帖」打开 X 原文', 'Open the original post on X', '「元の投稿」から X で開く')) + '</div></span></span>'
       + (originalUrl
         ? '<a class="xwb-post-original" href="' + esc(originalUrl)
           + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a>' : '')
@@ -12933,7 +12936,7 @@
     layer.classList.remove('show');
     // wide 档：原版收益柱/已赚/图例 data-tip="wide"（view.js renderCol/legend），
     // 本期曝光总/蓝V/占比亦 wide（renderSince）；其余富卡默认宽 224-284
-    layer.classList.toggle('wide', ['est','payout','share-day','expo-total','expo-verified','expo-share','live-today-wide','fan-point-wide','elig'].includes(host.getAttribute('data-xwb-tip')));
+    layer.classList.toggle('wide', ['est','payout','share-day','expo-total','expo-verified','expo-share','live-today-wide','fan-point-wide','elig','pick-text'].includes(host.getAttribute('data-xwb-tip')));
     layer.classList.toggle('xwb-tip-pair', !!layer.querySelector('.xwb-sw-posts-pair'));
     // 原版 main.js showTip：不加 show 直接量 offset（强制布局），定位后才加 show，
     // 否则 opacity/transform 过渡在首帧前完成、悬浮无淡入（round12 B区实证）
