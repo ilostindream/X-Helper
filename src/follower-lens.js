@@ -447,7 +447,8 @@
     let line = null;
     if (S.flLayout === 'below') {
       line = placeBelow(un, built.wrap);
-      if (!line) un.append(built.wrap);
+      // placeBelow 命中共享操作条时返回 null（徽章已搬进第二行），不能当失败再塞回名字行
+      if (!line && !(built.wrap.closest && built.wrap.closest('.xam-actions-row'))) un.append(built.wrap);
     } else {
       un.append(built.wrap);
       if (S.flLayout === 'auto' && crowded(un, built.wrap)) line = placeBelow(un, built.wrap);
