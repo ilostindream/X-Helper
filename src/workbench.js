@@ -5370,7 +5370,7 @@
     const parts = ['dim', 'ring'].map((k) => '<div class="xwb-spot-' + k + ' spot-' + k + '"></div>').join('');
     const rows = ['badge', 'title', 'desc'].map((k) => '<div class="xwb-spot-' + k + ' spot-' + k + '"></div>').join('');
     return parts +
-      '<div class="xwb-spot-tip spot-tip" role="dialog" aria-label="' + esc(L3('X助手新手引导', 'X-Helper setup guide', 'X助手セットアップガイド')) + '" aria-live="polite">' +
+      '<div class="xwb-spot-tip spot-tip" role="dialog" aria-label="' + esc(L3('X-Helper新手引导', 'X-Helper setup guide', 'X-Helperセットアップガイド')) + '" aria-live="polite">' +
       rows +
       '<div class="xwb-spot-foot spot-foot">' +
       '<a class="xwb-spot-hint spot-hint" href="#" target="_blank" rel="noopener noreferrer"></a>' +
@@ -9314,7 +9314,7 @@
   }
   function celebFirstHtml(enrolled) {
     // 副标题与第二项随是否已开通收益切换；六项清单左列已同步、右列权益
-    const title = L3('恭喜你，加入 X助手', 'Welcome to X-Helper!', 'X助手へようこそ！');
+    const title = L3('恭喜你，加入 X-Helper', 'Welcome to X-Helper!', 'X-Helperへようこそ！');
     const sub = enrolled
       ? L3('数据已同步，创作副驾已就绪', 'Synced and ready on Home', '同期完了。ホームで使えます')
       : L3('进度已同步，创作副驾已就绪', 'Progress synced and ready on Home', '進捗を同期しました。ホームで使えます');
@@ -9387,7 +9387,7 @@
     const draft = celebratePersonaDraft || '';
     const chips = OC ? OC.PERSONA_CHIPS : [];
     const trust = OC ? OC.CELEBRATE_TRUST : [];
-    const head = L3('定制你的 X助手小推', 'Meet your XBot', 'XBotをカスタマイズ');
+    const head = L3('定制你的 X-Helper小推', 'Meet your XBot', 'XBotをカスタマイズ');
     return '<div class="xwb-ob-backdrop ob-backdrop" data-act="celebrate-dismiss">' +
       '<div class="xwb-celeb-modal celeb-modal xwb-cele-persona" role="dialog" aria-modal="true" aria-label="' + esc(head) + '">' +
       '<div class="xwb-cele-head"><button type="button" data-act="celebrate-back" aria-label="' + esc(t('返回')) + '">← ' + esc(t('返回')) + '</button>' +
@@ -9456,7 +9456,7 @@
       if (done === 0 || done >= 3) return '';
       return onboardCompactHtml(onboardMissingRows()[flags.indexOf(false)]);
     } else if (done > 0) return '';
-    return '<div class="xwb-ob-backdrop ob-backdrop" data-act="dismiss-onboard"><div class="xwb-ob-modal ob-modal" role="dialog" aria-modal="true" aria-label="' + esc(L3('X助手新手引导', 'X-Helper setup guide', 'X助手セットアップガイド')) + '">' +
+    return '<div class="xwb-ob-backdrop ob-backdrop" data-act="dismiss-onboard"><div class="xwb-ob-modal ob-modal" role="dialog" aria-modal="true" aria-label="' + esc(L3('X-Helper新手引导', 'X-Helper setup guide', 'X-Helperセットアップガイド')) + '">' +
       '<div class="xwb-ob">' +
       '<div class="xwb-ob-banner"><span>' + ic('sparkle') + ' ' + t('分享给朋友，一起用数据看板') + '</span>' +
       '<button type="button" data-act="sprite-analyze">' + t('帮我分析') + '</button></div>' +

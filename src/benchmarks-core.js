@@ -751,7 +751,7 @@
     }
     const creators = [...byLow.values()];
     const title = cleanLabel(typeof o.title === 'string' && o.title ? o.title
-      : (lang === 'en' ? 'XHelper Persona Pack' : lang === 'ja' ? 'XHelper 分身パック' : 'X助手 · 写作分身包'));
+      : (lang === 'en' ? 'XHelper Persona Pack' : lang === 'ja' ? 'XHelper 分身パック' : 'X-Helper · 写作分身包'));
     const code = PACK_PREFIX + encodeBase64UrlUtf8(JSON.stringify({ v: 1, title, creators }));
     const preview = creators.slice(0, 8).map((c) => `${c.name}(@${c.handle})`).join(lang === 'zh' ? '、' : ', ')
       + (creators.length > 8 ? (lang === 'en' ? `, +${creators.length - 8} more` : lang === 'ja' ? ` ほか全${creators.length}名` : ` 等 ${creators.length} 位`) : '');
@@ -759,7 +759,7 @@
       ? `[${title} (${creators.length})]\nIncludes: ${preview}\nCopy this and open XHelper Watch → Import:\n${code}`
       : lang === 'ja'
         ? `【${title}（${creators.length}名）】\n収録：${preview}\nこの文章をコピーして XHelper「ベンチマーク → インポート」を開いてください：\n${code}`
-        : `【${title}（${creators.length}位）】\n含：${preview}\n复制整段消息，打开 X助手「对标 → 导入」即可一键加入：\n${code}`;
+        : `【${title}（${creators.length}位）】\n含：${preview}\n复制整段消息，打开 X-Helper「对标 → 导入」即可一键加入：\n${code}`;
     return { code, shareText, count: creators.length, truncated: dropped > 0, dropped };
   }
 

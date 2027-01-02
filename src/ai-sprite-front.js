@@ -1470,7 +1470,7 @@
     return '<button type="button" class="xf-peek" id="xfPeek" aria-haspopup="dialog" aria-expanded="false" aria-controls="xfPanel" aria-label="' + t('打开 AI 小推') + '" hidden>' +
       '<span class="xf-peek-sprite">' + C.SPRITE_SVG + '</span></button>' +
       '<button type="button" class="xf-quote" id="xfQuote" hidden></button>' +
-      '<section class="xf-panel" id="xfPanel" role="dialog" aria-modal="true" aria-label="' + t('X助手草稿建议') + '" hidden>' +
+      '<section class="xf-panel" id="xfPanel" role="dialog" aria-modal="true" aria-label="' + t('X-Helper草稿建议') + '" hidden>' +
       '<div class="xf-cast-card" id="xfCastCard" aria-hidden="true" hidden><span class="xf-cc-inner"><span class="xf-cc-spark">✦</span>' +
       '<span class="xf-cc-badge">' + t('分身') + '</span>' +
       '<span class="xf-cc-ava-ring"><span class="xf-cc-ava" id="xfCastAva"></span></span>' +

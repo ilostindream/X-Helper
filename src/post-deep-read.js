@@ -1419,7 +1419,7 @@
         y += 8;
         draw(plan.sourceLine, 20, '#1d9bf0', 700);
         if (plan.url) draw(plan.url, 16, '#8b98a5');
-        draw(t('由 X助手生成'), 15, '#8b98a5');
+        draw(t('由 X-Helper生成'), 15, '#8b98a5');
         return y + 24;
       }
       var measure = canvas.getContext('2d');

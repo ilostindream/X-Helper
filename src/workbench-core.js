@@ -2856,7 +2856,7 @@
       goal: lang === 'en' ? 'One step closer to the goal — ' + scope + ': ' : lang === 'ja' ? '目標に一歩近づいた、' + scope + '：' : '离目标又近一步，' + scope + '：'
     };
     const opener = openers[moodId] || openers.plain;
-    const tail = lang === 'en' ? '\nTracked locally with X-Helper.' : lang === 'ja' ? '\nX-Helper でローカル集計。' : '\n数据用 X助手 在本地统计。';
+    const tail = lang === 'en' ? '\nTracked locally with X-Helper.' : lang === 'ja' ? '\nX-Helper でローカル集計。' : '\n数据用 X-Helper 在本地统计。';
     return opener + (fact || (lang === 'en' ? 'still syncing' : lang === 'ja' ? '同期中' : '还在同步中')) + '。' + tail;
   }
 

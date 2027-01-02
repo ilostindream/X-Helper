@@ -3290,9 +3290,9 @@
     }
     // aria 用长文案（reply/quote 带品牌名），每次扫描核对防语言切换后滞留旧语。
     const aria = mode === 'reply'
-      ? L3('用X助手帮我写回复', 'Reply with X Helper', 'X Helperで返信を下書き')
+      ? L3('用X-Helper帮我写回复', 'Reply with X Helper', 'X Helperで返信を下書き')
       : mode === 'quote'
-        ? L3('用X助手帮我写引用', 'Quote with X Helper', 'X Helperで引用を下書き')
+        ? L3('用X-Helper帮我写引用', 'Quote with X Helper', 'X Helperで引用を下書き')
         : label;
     if (btn.getAttribute('aria-label') !== aria) btn.setAttribute('aria-label', aria);
     if (mode === 'post') {
@@ -3631,15 +3631,9 @@
     return String(n);
   }
   // 浏览量徽章图标（自绘）：蓝底圆角牌 + 白色眼睛 + 右下小柱，21x19 同位。
-  const FEED_VIEWS_MASCOT_SVG = '<svg class="xam-feed-views-ic" viewBox="0 0 88 80" width="21" height="19" aria-hidden="true" focusable="false">' +
-    '<rect x="4" y="10" width="62" height="58" rx="18" fill="#1298e8"/>' +
-    '<path d="M14 40q10-14 21-14t21 14q-10 14-21 14T14 40Z" fill="#fff"/>' +
-    '<circle cx="35" cy="40" r="8" fill="#0b5f9e"/><circle cx="38" cy="37" r="2.6" fill="#fff"/>' +
-    '<g fill="#0ea47a" stroke="#fff" stroke-width="2.2">' +
-    '<rect x="56" y="52" width="9" height="18" rx="3"/>' +
-    '<rect x="67" y="42" width="9" height="28" rx="3"/>' +
-    '<rect x="78" y="30" width="9" height="40" rx="3"/></g>' +
-    '<path fill="#ffb300" d="M70 2l2.4 7 7 2.4-7 2.4L70 21l-2.4-7.2-7-2.4 7-2.4Z"/></svg>';
+  const FEED_VIEWS_MASCOT_SVG = '<svg class="xam-feed-views-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;flex:none">' +
+    '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>' +
+    '<circle cx="12" cy="12" r="3"/></svg>';
   let feedViewsStyleInjected = false;
   function ensureFeedViewsStyle() {
     if (feedViewsStyleInjected || typeof document === 'undefined' || !(document.head || document.documentElement)) return;
@@ -8863,7 +8857,7 @@ button.act[hidden] { display: none; }
     window.__XAM_CTX_DEAD = true;
     try {
       showAiCard(
-        t('请刷新页面，重新连接 X助手'),
+        t('请刷新页面，重新连接 X-Helper'),
         t('当前 X 页面运行的还是扩展更新前的旧脚本，它和扩展后台的连接已断开，') +
         t('AI 请求根本发不出去 —— 不是 API Key、模型或网络的问题。\n\n') +
         t('修复方式：\n') +

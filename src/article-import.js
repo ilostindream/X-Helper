@@ -2756,9 +2756,9 @@
     panel.id = 'xam-art-panel';
     panel.setAttribute('data-xam-owned', '1');
     panel.setAttribute('role', 'region');
-    panel.setAttribute('aria-label', t('X 文章导入（X助手）'));
+    panel.setAttribute('aria-label', t('X 文章导入（X-Helper）'));
     panel.innerHTML =
-      '<h3><span>' + t('X 文章导入（X助手）') + '</span>' +
+      '<h3><span>' + t('X 文章导入（X-Helper）') + '</span>' +
       '<button type="button" class="xam-art-toggle" id="xam-art-toggle" aria-expanded="true" aria-controls="xam-art-body">' + t('收起') + '</button></h3>' +
       '<div class="xam-art-body" id="xam-art-body">' +
       t('<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>') +

@@ -3801,5 +3801,14 @@
  "已清除忽略作者": "Ignored authors cleared",
  "X-Helper": "X-Helper",
  "X-Helper · v": "X-Helper · v",
- "X-Helper · 设置": "X-Helper · Settings"
+ "X-Helper · 设置": "X-Helper · Settings",
+ "请刷新页面，重新连接 X-Helper": "Refresh to reconnect X Helper",
+ "X-Helper草稿建议": "X Helper draft suggestion",
+ "X 文章导入（X-Helper）": "Import X Article (X Helper)",
+ " · X-Helper本地导出": " · Exported locally by X Helper",
+ " · X-Helper本地导出</p></header>": " · Exported locally by X Helper</p></header>",
+ "<footer>由 X-Helper 在本地生成，未上传任何数据 · ": "<footer>Generated locally by X Helper — no data uploaded · ",
+ "基于开源扩展 上游（AGPL-3.0）二次开发，本项目同以 AGPL-3.0-only 发布；「X-Helper」名称与图标为作者品牌标识，不随代码协议授权。": "Built on the open-source upstream extension (AGPL-3.0) and released under AGPL-3.0-only. The X Helper name and icon are the author's brand marks and are not licensed with the code.",
+ "X-Helper帮我": "X Helper Assistant",
+ "由 X-Helper生成": "Generated with X Helper"
 }

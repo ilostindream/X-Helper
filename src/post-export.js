@@ -227,9 +227,9 @@
       '@media print{body{background:#fff}.post{box-shadow:none;break-inside:avoid}}' +
       '</style></head><body><div class="wrap">' +
       '<header><h1>@' + esc(handle) + t(' · 原创推文归档</h1>') +
-      t('<p>共 ') + list.length + t(' 条 · 生成于 ') + esc(gen) + t(' · X助手本地导出</p></header>') +
+      t('<p>共 ') + list.length + t(' 条 · 生成于 ') + esc(gen) + t(' · X-Helper本地导出</p></header>') +
       (body || t('<p>没有符合条件的原创推文。</p>')) +
-      t('<footer>由 X助手 在本地生成，未上传任何数据 · ') + esc(gen) + '</footer>' +
+      t('<footer>由 X-Helper 在本地生成，未上传任何数据 · ') + esc(gen) + '</footer>' +
       '</div></body></html>';
   }
 
@@ -242,7 +242,7 @@
     const lines = [
       '# @' + mdHandle(handle) + t(' 原创推文归档'),
       '',
-      t('> 共 ') + list.length + t(' 条 · 生成于 ') + dateOf(Date.now()) + ' ' + timeOf(Date.now()) + t(' · X助手本地导出'),
+      t('> 共 ') + list.length + t(' 条 · 生成于 ') + dateOf(Date.now()) + ' ' + timeOf(Date.now()) + t(' · X-Helper本地导出'),
       ''
     ];
     if (!list.length) lines.push(L3('没有符合条件的原创推文。', 'No original posts match the filters.', '条件に一致するオリジナルポストがありません。'), ''); // 空态同 HTML 版文案三语

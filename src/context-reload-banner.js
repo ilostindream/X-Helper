@@ -34,7 +34,7 @@
   }
 
   var TEXT = {
-    zh: { title: '请刷新页面，重新连接 X助手', sub: '刷新前请先保存草稿', refresh: '刷新页面', close: '关闭' },
+    zh: { title: '请刷新页面，重新连接 X-Helper', sub: '刷新前请先保存草稿', refresh: '刷新页面', close: '关闭' },
     en: { title: 'Refresh to reconnect X Helper', sub: 'Save your drafts before refreshing', refresh: 'Refresh', close: 'Close' },
     ja: { title: 'ページを更新して Xアシスタントに再接続してください', sub: '更新前に下書きを保存してください', refresh: 'ページを更新', close: '閉じる' }
   };

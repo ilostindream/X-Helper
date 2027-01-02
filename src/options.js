@@ -318,7 +318,7 @@
       '时间线统计来自页面自己加载的响应，被动统计不额外请求；热点/收益同步、评论巡检、自动补全等主动功能按设置联网，可在对应分组关闭。统计按「推文 ID + 本地日期」去重，刷新、重启浏览器不丢。',
       'Timeline stats come from responses the page loads itself; passive stats make no extra requests. Active features (hot/earnings sync, reply patrol, auto-completion) go online as configured and can be turned off in their groups. Stats are deduped by post ID + local date.',
       'タイムライン統計はページ自身の応答から取得し、受動統計は追加リクエストをしません。話題／収益同期・巡回・自動補完などの能動機能は設定に応じて通信し、各グループで無効化できます。統計は投稿 ID + ローカル日付で重複排除されます。');
-    document.title = t('X助手 · 设置'); // <title> 在 head，applyDom(body) 译不到
+    document.title = t('X-Helper · 设置'); // <title> 在 head，applyDom(body) 译不到
     /* html lang + date 输入框 lang 跟随界面语言，避免 yyyy/mm/日 中英混排；
        操作通知徽标是 CSS ::before，文案经 data-notice-label 注入 */
     const uiLang = { en: 'en', ja: 'ja', zh: 'zh-CN' }[XAM.I18n.getLang()] || 'zh-CN';
