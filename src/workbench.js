@@ -3558,7 +3558,7 @@
     const metrics = tw.metrics || tw.legacy || tw.counts || tw;
     const viewsRaw = tw.views != null ? (typeof tw.views === 'object' ? tw.views.count : tw.views)
       : (metrics.view != null ? metrics.view :
-      (tw.view_count || (typeof metrics.views === 'object' ? metrics.views.count : metrics.views) || metrics.view_count || metrics.impression_count));
+      (tw.view_count || (metrics.views && typeof metrics.views === 'object' ? (metrics.views.count != null ? metrics.views.count : null) : metrics.views) || metrics.view_count || metrics.impression_count));
     const views = C.num(viewsRaw);
     let createdMs = C.num(tw.createdAt || tw.ts || (typeof metrics.created_at === 'number' ? metrics.created_at : Date.parse(metrics.created_at || '')));
     if (createdMs >= 1e9 && createdMs < 1e11) createdMs *= 1000; // 第十五轮 A：秒级漂移，流速不按 56 年帖龄算
