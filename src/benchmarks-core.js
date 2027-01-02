@@ -1147,6 +1147,76 @@
     return { bullets: b3, formula: b3.join('\n'), topics: t3, raw };
   }
 
+
+  /** 个人爆款 DNA：把本人归档帖子按字数段/媒介/时段/开头钩子聚合，纯本地计算。 */
+  function computePersonalDna(posts, opts) {
+    const o = opts || {};
+    const now = Number.isFinite(o.now) ? o.now : Date.now();
+    const tzOff = Number.isFinite(o.tzOffsetMin) ? o.tzOffsetMin : -new Date().getTimezoneOffset();
+    const minSample = Math.max(1, Number(o.minSample) || 10);
+    const seen = new Set();
+    const list = [];
+    for (const raw of Array.isArray(posts) ? posts : []) {
+      if (!raw || typeof raw !== 'object') continue;
+      if (raw.isReply || raw.kind === 'reply' || raw.isRetweet || raw.kind === 'rt') continue;
+      const id = String(raw.id || '');
+      if (id && seen.has(id)) continue;
+      if (id) seen.add(id);
+      const ts = Number(raw.createdAt || raw.ts || raw.time) || 0;
+      if (!ts || ts > now + 5 * 60000) continue;
+      const text = String(raw.text || raw.fullText || raw.txt || '').trim();
+      if (!text) continue;
+      const views = Math.max(0, Number(raw.views) || 0);
+      const likes = Math.max(0, Number(raw.likes) || 0);
+      const reposts = Math.max(0, Number(raw.reposts) || 0);
+      const replies = Math.max(0, Number(raw.replies) || 0);
+      const bookmarks = Math.max(0, Number(raw.bookmarks) || 0);
+      const len = [...text].length;
+      const hasVideo = !!(raw.hasVideo || raw.video);
+      const hasImage = !!(raw.hasImage || raw.img || raw.image || (raw.media && raw.media !== 'none'));
+      const hour = new Date(ts + tzOff * 60000).getUTCHours();
+      const slot = hour < 6 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+      const lenKey = len <= 80 ? 'short' : len <= 180 ? 'mid' : 'long';
+      const mediaKey = hasVideo ? 'video' : hasImage ? 'image' : 'text';
+      const hookKey = /[?？]\s*$/.test(text) ? 'question'
+        : /(^|\n)\s*(?:\d+[.、)]|[-*•])|^\d+\s*(?:个|条|步|招|件事)/.test(text) ? 'list'
+        : /\d/.test(text) ? 'number' : 'plain';
+      list.push({
+        id, ts, text, lenKey, mediaKey, slot, hookKey, views, likes, reposts, replies, bookmarks,
+        engRate: views > 0 ? (likes + reposts + replies) / views : 0,
+        saveRate: views > 0 ? bookmarks / views : 0
+      });
+    }
+    const agg = (arr) => {
+      const n = arr.length;
+      if (!n) return { n: 0, avgViews: 0, avgEng: 0, saveRate: 0 };
+      const views = arr.reduce((s, x) => s + x.views, 0);
+      return {
+        n,
+        avgViews: Math.round(views / n),
+        avgEng: views > 0 ? arr.reduce((s, x) => s + (x.likes + x.reposts + x.replies), 0) / views : 0,
+        saveRate: views > 0 ? arr.reduce((s, x) => s + x.bookmarks, 0) / views : 0
+      };
+    };
+    const group = (key, keys) => keys.map((k) => Object.assign({ key: k }, agg(list.filter((x) => x[key] === k))));
+    const bestOf = (rows) => {
+      const ok = rows.filter((r) => r.n >= 2);
+      if (!ok.length) return null;
+      return ok.slice().sort((a, b) => b.avgViews - a.avgViews)[0];
+    };
+    const byLen = group('lenKey', ['short', 'mid', 'long']);
+    const byMedia = group('mediaKey', ['text', 'image', 'video']);
+    const bySlot = group('slot', ['night', 'morning', 'afternoon', 'evening']);
+    const byHook = group('hookKey', ['question', 'number', 'list', 'plain']);
+    const topPost = list.slice().sort((a, b) => b.views - a.views)[0] || null;
+    return {
+      total: list.length, sample: list.length, enough: list.length >= minSample,
+      avg: agg(list), byLen, byMedia, bySlot, byHook,
+      bestLen: bestOf(byLen), bestMedia: bestOf(byMedia), bestSlot: bestOf(bySlot), bestHook: bestOf(byHook),
+      topPost
+    };
+  }
+
   const api = {
     DAY_MS, HOUR_MS, MAX_BENCHMARKS, MAX_DISMISSED, wrapUntrusted, PRESET_TRACKS, PRESET_CREATORS, PACK_PREFIX,
     // 导出常量（值见文件头定义）
@@ -1161,6 +1231,7 @@
     collectCandidates, recordVoiceWrite, computePresetInstallState, MAX_STYLE_CARD_LEN, MAX_CANDIDATES,
     normalizeStyleCard, buildInsightPrompt, parseInsight, buildBorrowRecipe, buildFormulaPrompt, parseFormula,
     formulaSliceKey, topSignature, shouldRefreshFormula, FORMULA_MIN_POSTS, FORMULA_VERSION,
+    computePersonalDna,
   };
   root.XAM.BenchmarksCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

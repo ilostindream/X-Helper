@@ -7803,6 +7803,67 @@
     }
     return html;
   }
+
+  function personalDnaPosts() {
+    const out = [], seen = new Set();
+    const add = (raw) => {
+      if (!raw || typeof raw !== 'object') return;
+      const id = String(raw.id || '');
+      if (id && seen.has(id)) return;
+      if (id) seen.add(id);
+      const ts = C.num(raw.createdAt || raw.ts || raw.t);
+      if (!ts) return;
+      out.push({
+        id, createdAt: ts, text: String(raw.text || raw.fullText || raw.txt || ''),
+        views: C.num(raw.views), likes: C.num(raw.likes), reposts: C.num(raw.reposts),
+        replies: C.num(raw.replies), bookmarks: C.num(raw.bookmarks),
+        isReply: !!(raw.isReply || raw.kind === 'reply'), isRetweet: !!(raw.isRetweet || raw.kind === 'rt' || raw.kind === 'retweet'),
+        hasImage: !!(raw.hasImage || raw.has_img || raw.mediaItems), hasVideo: !!(raw.hasVideo || raw.has_video),
+        kind: raw.kind || ''
+      });
+    };
+    (archiveHitPosts() || []).forEach(add);
+    (myPosts || []).forEach(add);
+    return out;
+  }
+  function renderPersonalDnaCard() {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BC || !BC.computePersonalDna) return '';
+    const dna = BC.computePersonalDna(personalDnaPosts(), { tzOffsetMin: tzOffsetMin(Date.now()), now: Date.now() });
+    if (!dna.total) return '';
+    const pct = (v) => (v > 0 ? (v * 100).toFixed(1) + '%' : '0%');
+    const comp = (v) => (v > 0 ? (v * 100).toFixed(1) + '%' : '0%');
+    const lenLbl = { short: L3('短帖 ≤80 字', 'Short ≤80', '短文 ≤80字'), mid: L3('中帖 81–180 字', 'Mid 81–180', '中文 81–180字'), long: L3('长帖 >180 字', 'Long >180', '長文 >180字') };
+    const mediaLbl = { text: L3('纯文字', 'Text only', 'テキストのみ'), image: L3('带图', 'With image', '画像付き'), video: L3('带视频', 'With video', '動画付き') };
+    const slotLbl = { night: L3('凌晨 0–6', 'Night 0–6', '深夜 0–6'), morning: L3('上午 6–12', 'Morning 6–12', '午前 6–12'), afternoon: L3('下午 12–18', 'Afternoon 12–18', '午後 12–18'), evening: L3('晚间 18–24', 'Evening 18–24', '夜 18–24') };
+    const hookLbl = { question: L3('问句结尾', 'Question hook', '問いかけ'), number: L3('带数字', 'Number hook', '数字'), list: L3('清单体', 'List hook', 'リスト'), plain: L3('平铺陈述', 'Plain statement', '通常文') };
+    const barRow = (rows, best, map) => rows.filter((r) => r.n > 0).map((r) => {
+      const label = map[r.key] || r.key;
+      const pctW = best && r.key === best.key ? 100 : Math.min(100, Math.round((r.avgViews / Math.max(1, best ? best.avgViews : r.avgViews)) * 100));
+      return '<div class="xwb-dna-row' + (best && r.key === best.key ? ' best' : '') + '"><span class="xwb-dna-lbl">' + esc(label) + '<em>' + r.n + '</em></span>' +
+        '<span class="xwb-dna-bar"><i style="width:' + pctW + '%"></i></span>' +
+        '<b>' + C.count(r.avgViews, lang()) + '</b><small>' + esc(L3('均曝', 'avg views', '平均表示')) + '</small></div>';
+    }).join('');
+    const pick = (row, map) => row ? map[row.key] || row.key : '—';
+    return '<section class="xwb-dna-card" aria-label="' + esc(L3('个人爆款 DNA 复盘卡', 'Personal post DNA', '個人投稿DNA')) + '">' +
+      '<div class="xwb-dna-hd"><div><b>' + esc(L3('个人爆款 DNA', 'Personal post DNA', '個人投稿DNA')) + '</b>' +
+      '<span>' + esc(L3('近 31 天归档 · ' + dna.total + ' 条原创', 'Last 31 days · ' + dna.total + ' originals', '直近31日 · オリジナル' + dna.total + '件')) + '</span></div>' +
+      '<div class="xwb-dna-top">' + esc(L3('平均曝光 ', 'Avg views ', '平均表示 ')) + '<b>' + C.count(dna.avg.avgViews, lang()) + '</b></div></div>' +
+      (dna.enough ? '' : '<div class="xwb-dna-warn">' + esc(L3('样本不足 ' + dna.total + ' 条，先看趋势，至少 10 条再当结论。', 'Only ' + dna.total + ' posts; treat as a hint until 10+ posts.', dna.total + '件のみ。10件以上で傾向として参考に。')) + '</div>') +
+      '<div class="xwb-dna-best">' +
+        '<span>' + esc(L3('最吃香：', 'Best formats: ', '好調：')) + '</span>' +
+        '<b>' + esc(pick(dna.bestLen, lenLbl)) + '</b> · <b>' + esc(pick(dna.bestMedia, mediaLbl)) + '</b> · <b>' + esc(pick(dna.bestSlot, slotLbl)) + '</b> · <b>' + esc(pick(dna.bestHook, hookLbl)) + '</b>' +
+      '</div>' +
+      '<div class="xwb-dna-cols">' +
+        '<div class="xwb-dna-col"><h4>' + esc(L3('字数段', 'Length', '文字数')) + '</h4>' + barRow(dna.byLen, dna.bestLen, lenLbl) + '</div>' +
+        '<div class="xwb-dna-col"><h4>' + esc(L3('媒介', 'Media', 'メディア')) + '</h4>' + barRow(dna.byMedia, dna.bestMedia, mediaLbl) + '</div>' +
+        '<div class="xwb-dna-col"><h4>' + esc(L3('发布时段', 'Time slot', '投稿時間帯')) + '</h4>' + barRow(dna.bySlot, dna.bestSlot, slotLbl) + '</div>' +
+        '<div class="xwb-dna-col"><h4>' + esc(L3('开头钩子', 'Hook', 'フック')) + '</h4>' + barRow(dna.byHook, dna.bestHook, hookLbl) + '</div>' +
+      '</div>' +
+      '<div class="xwb-dna-tip">' + esc(L3('只看自己归档，样本少时仅作选题参考；平均曝光按组内帖子计算。', 'Computed only from your local archive; treat small samples as hints. Avg views per group.', 'ローカルアーカイブのみ集計。少件数は参考程度に。')) + '</div>' +
+    '</section>';
+  }
+
   function renderLiveCards() {
     const dm = (typeof cycle !== 'undefined' && cycle && cycle.dmodel) || {};
     const live = dm.todayLive, l7 = dm.last7;
@@ -8341,7 +8402,7 @@
       hitFilterBar(kinds, hitKind, 'hit-kind', 'is-kind') +
       hitFilterBar(days, hitDays, 'hit-days', 'is-days') +
       hitFilterBar(sorts, hitSort, 'hit-sort', 'is-sort') +
-      '</div>' + formula + list + '</div>';
+      '</div>' + formula + list + '</div>' + (typeof renderPersonalDnaCard === 'function' ? renderPersonalDnaCard() : '');
   }
   /**
    * 「估算依据」悬浮浮层内容：标题 + 行(标签/数值) + 底部说明，字段全部来自 computeCycle 的真实结果。
