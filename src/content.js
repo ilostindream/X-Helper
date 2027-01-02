@@ -585,31 +585,16 @@
   // 精灵入口图标（自绘）：圆角团子本体 + 右上道具区分模式，24x21 同位。
   // post 稿纸铅笔 / reply 对话气泡 / quote 引号卡 / polish 星芒棒；
   // 纯色填充不用渐变（多处同页渲染防 id 冲突），未知模式只出本体。
+  // 彻底移除旧版 XGuru 蓝色云朵形象，统一为 24x24 单色线性图标（currentColor，悬停跟随主题色）
   function feedSpiritSvg(mode) {
-    const body =
-      '<path fill="#1298e8" d="M15 63c-7-9-6-25 3-32 2-11 15-18 26-13 12-5 25 4 24 16 8 7 6 22-4 28-12 8-38 9-49 1Z"/>' +
-      '<path fill="#0b78c2" opacity=".45" d="M15 63c11 8 37 7 49-1 4-2 6-6 7-10-13 9-40 10-56 3 0 3 0 6 0 8Z"/>' +
-      '<ellipse cx="31" cy="38" rx="4" ry="6.5" fill="#fff"/>' +
-      '<ellipse cx="47" cy="38" rx="4" ry="6.5" fill="#fff"/>' +
-      '<path d="M33 51q6 5 12 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>' +
-      '<ellipse cx="22" cy="48" rx="4.5" ry="2.6" fill="#ffb3c2" opacity=".85"/>' +
-      '<ellipse cx="56" cy="48" rx="4.5" ry="2.6" fill="#ffb3c2" opacity=".85"/>';
-    const props = {
-      post: '<g transform="rotate(8 68 20)"><rect x="55" y="4" width="25" height="31" rx="4" fill="#fff6e0" stroke="#e8a13a" stroke-width="2.5"/>' +
-        '<path d="M61 13h13M61 20h13M61 27h8" stroke="#c98a2d" stroke-width="2.6" stroke-linecap="round"/></g>' +
-        '<path d="M50 42 72 18l6 6-22 24-8 2Z" fill="#ffb300" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M72 18l6 6 3-9-9 3Z" fill="#ff7a59"/>',
-      reply: '<path d="M52 6h24a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H64l-9 8 1-8h-4a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8Z" fill="#0ea47a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
-        '<g fill="#fff"><circle cx="56" cy="20" r="3.2"/><circle cx="66" cy="20" r="3.2"/><circle cx="76" cy="20" r="3.2"/></g>',
-      quote: '<g transform="rotate(-7 67 20)"><rect x="48" y="5" width="38" height="30" rx="7" fill="#6d4bd8" stroke="#fff" stroke-width="2.5"/>' +
-        '<path fill="#fff" d="M56 13h9v8l-5 6h-4l4-6h-4Zm15 0h9v8l-5 6h-4l4-6h-4Z"/></g>',
-      polish: '<path d="M52 58 74 26" stroke="#5b3bb8" stroke-width="8" stroke-linecap="round"/>' +
-        '<path d="M54 56 73 28" stroke="#a78bfa" stroke-width="3.4" stroke-linecap="round"/>' +
-        '<path fill="#ffb300" d="M74 2l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>' +
-        '<path fill="#ffd54d" d="M52 8l1.8 5.2L59 15l-5.2 1.8L52 22l-1.8-5.2L45 15l5.2-1.8Z"/>',
+    const paths = {
+      post: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      reply: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+      quote: '<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.75-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.75-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/>',
+      polish: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
     };
-    return '<svg class="xh-feed-mascot" viewBox="0 0 88 76" width="24" height="21" aria-hidden="true">' +
-      body + (props[mode] || '') + '</svg>';
+    const d = paths[mode] || paths.post;
+    return '<svg class="xh-feed-mascot" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">' + d + '</svg>';
   }
   // 发帖/回复框四按钮（撤销/润色/中译英/AI写稿）自绘小图标：16px 线描、currentColor，
   // 与润色/评价的精灵图标同排时风格一致（同高、同字号、同透明底，见 AI_BTN_CSS）。
