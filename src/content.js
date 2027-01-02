@@ -12693,4 +12693,103 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
   } else {
     safeBoot();
   }
+
+  /* ---------- Phase 2 UI 钩子（搜索快捷语法 / 发帖体检 / 疑似AI水军轻标记 / 微交互） ---------- */
+  (function initPhase2Hooks() {
+    try {
+      // 1) X 搜索框快捷语法展开（/me /hits /viral /media /links /noreply /zh）
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter' || ev.isComposing || ev.isTrusted === false) return;
+        const inp = ev.target;
+        if (!inp || inp.tagName !== 'INPUT') return;
+        if (inp.getAttribute('data-testid') !== 'SearchBox_Search_Input') return;
+        const api = globalThis.XAM && globalThis.XAM.SearchShortcuts;
+        if (!api || typeof api.expand !== 'function') return;
+        const raw = (inp.value || '').trim();
+        if (!raw.startsWith('/')) return;
+        const profLink = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+        const hm = profLink && /^\/([A-Za-z0-9_]{1,20})$/.exec(profLink.getAttribute('href') || '');
+        const myHandle = hm ? hm[1] : '';
+        const expanded = api.expand(raw, myHandle);
+        if (!expanded || expanded === raw) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const url = 'https://x.com/search?q=' + encodeURIComponent(expanded) + '&src=typed_query&f=live';
+        location.assign(url);
+      }, true);
+
+      // 2) 发帖编辑器轻量实时体检胶囊（只在有警告时亮起，平时静默）
+      let lintTimer = 0;
+      function updateComposerLint() {
+        const api = globalThis.XAM && globalThis.XAM.composerLint;
+        if (!api || typeof api.lintDraft !== 'function') return;
+        const toolbars = document.querySelectorAll('[data-testid="toolBar"]');
+        for (let i = 0; i < toolbars.length; i++) {
+          const tb = toolbars[i];
+          const scope = modalRootOf(tb) || tb.closest('[data-testid="primaryColumn"]') || document;
+          const ed = scope.querySelector('[data-testid^="tweetTextarea_"]');
+          const txt = ed ? (ed.innerText || ed.textContent || '').trim() : '';
+          let pill = tb.querySelector('.xh-lint-pill');
+          if (!txt || txt.length < 6) {
+            if (pill) pill.style.display = 'none';
+            continue;
+          }
+          const res = api.lintDraft(txt, []);
+          const warns = (res && res.issues || []).filter(function (x) { return x.level === 'warn'; });
+          if (!warns.length && !(res && res.hasExternalUrl)) {
+            if (pill) pill.style.display = 'none';
+            continue;
+          }
+          if (!pill) {
+            pill = document.createElement('span');
+            pill.className = 'xh-lint-pill xh-ripple';
+            pill.style.cssText = 'display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:6px;border-radius:999px;font-size:11px;font-weight:600;line-height:1;background:rgba(217,119,6,.14);color:#b45309;white-space:nowrap;align-self:center;cursor:help;flex:0 0 auto;';
+            tb.appendChild(pill);
+          }
+          const tags = warns.map(function (x) { return x.label || x.code || '注意'; });
+          if (res.hasExternalUrl && tags.indexOf('含外链') < 0) tags.unshift('含外链');
+          pill.textContent = '⚠ ' + tags.slice(0, 2).join('·');
+          pill.title = warns.map(function (x) { return (x.label || '') + (x.message ? '：' + x.message : ''); }).join('\n') || '正含外链，主帖可能降权';
+          pill.style.display = 'inline-flex';
+        }
+      }
+      document.addEventListener('input', function (ev) {
+        if (!ev.target || !ev.target.closest || !ev.target.closest('[data-testid^="tweetTextarea_"]')) return;
+        clearTimeout(lintTimer);
+        lintTimer = setTimeout(updateComposerLint, 280);
+      }, true);
+
+      // 3) 评论区疑似 AI 水军轻标记 + 4) 给创作钮/流速胶囊挂上 .xh-ripple 微交互
+      function scanShieldAndRipples() {
+        const shield = globalThis.XAM && globalThis.XAM.AiReplyShield;
+        const onStatus = location.pathname.indexOf('/status/') >= 0;
+        const arts = document.querySelectorAll('article[data-testid="tweet"]');
+        for (let i = 0; i < arts.length; i++) {
+          const art = arts[i];
+          const btn = art.querySelector('.xam-feed-write-btn, .xam-heat');
+          if (btn && !btn.classList.contains('xh-ripple')) btn.classList.add('xh-ripple');
+          if (!onStatus || i === 0 || !shield || typeof shield.scoreReply !== 'function') continue;
+          if (art.dataset.xhShieldChecked === '1') continue;
+          const te = art.querySelector('[data-testid="tweetText"]');
+          const txt = te ? (te.innerText || te.textContent || '').trim() : '';
+          if (!txt) continue;
+          art.dataset.xhShieldChecked = '1';
+          const sc = shield.scoreReply(txt, {});
+          if (sc && sc.score >= 55 && sc.label) {
+            const un = art.querySelector('[data-testid="User-Name"]');
+            if (un && !un.querySelector('.xh-shield-pill')) {
+              const tag = document.createElement('span');
+              tag.className = 'xh-shield-pill';
+              tag.textContent = sc.label;
+              tag.title = '本地规则打分 ' + sc.score + '/100：' + (sc.reasons || []).join(' / ');
+              tag.style.cssText = 'display:inline-flex;align-items:center;align-self:center;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:1;background:rgba(100,116,139,.14);color:#64748b;white-space:nowrap;vertical-align:middle;cursor:help;flex:0 0 auto;';
+              un.appendChild(tag);
+            }
+          }
+        }
+      }
+      setInterval(scanShieldAndRipples, 2200);
+      setTimeout(scanShieldAndRipples, 1200);
+    } catch (e) {}
+  })();
 })();
