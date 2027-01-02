@@ -1444,7 +1444,7 @@
     btn.setAttribute('data-ci-id', ref.id);
     btn.setAttribute('aria-label', t('主页近况卡') + ' @' + ref.handle);
     btn.title = t('主页近况卡');
-    btn.innerHTML = ICON.lens;
+    btn.innerHTML = ICON.lens + '<span class="xam-ci-entry-txt">' + t('近况') + '</span>';
     btn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
