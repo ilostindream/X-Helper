@@ -594,7 +594,7 @@
       polish: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
     };
     const d = paths[mode] || paths.post;
-    return '<svg class="xh-feed-mascot" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">' + d + '</svg>';
+    return '<svg class="xh-feed-mascot" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">' + d + '</svg>';
   }
   // 发帖/回复框四按钮（撤销/润色/中译英/AI写稿）自绘小图标：16px 线描、currentColor，
   // 与润色/评价的精灵图标同排时风格一致（同高、同字号、同透明底，见 AI_BTN_CSS）。
@@ -3236,7 +3236,7 @@
       btn.type = 'button';
       btn.className = 'xam-sprite-entry xam-feed-write-btn';
       btn.style.cssText = 'position:relative;z-index:1;margin-left:auto;margin-right:6px;flex:0 0 auto;align-self:center;' +
-        'display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 5px;border-radius:999px;border:0;' +
+        'display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 5px;border-radius:999px;border:0;vertical-align:middle;' +
         'background:transparent;color:var(--xam-icon,#536471);font-size:12px;font-weight:700;line-height:1;' +
         'white-space:nowrap;cursor:pointer;font-family:inherit;box-sizing:border-box;';
       ensureHeatStyle();
