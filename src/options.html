@@ -404,7 +404,7 @@
           <div class="card open">
                       <div class="card-hd"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg></span><div class="tt"><b>动态速览</b><span>「今日活跃」与「本页热点」两页签同面板切换；位置、主题、贴边、宽度为两页签共用（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
                       <div class="card-bd">
-                        <div class="card-sec">今日活跃</div>
+                        <div class="card-sec card-sec-hi card-sec-active"><span class="card-sec-ico" aria-hidden="true">📊</span><span>今日活跃</span><span class="card-sec-sub">今天刷到的人</span></div>
                         <div class="row">
                           <div class="lab"><b>显示「今日活跃」页签</b><span>关闭后动态速览只剩「本页热点」页签；两个页签都关，面板整体消失</span></div>
                           <label class="sw"><input type="checkbox" id="panelEnabled"><i></i></label>
@@ -496,7 +496,7 @@
                             <button type="button" class="btn ghost" id="panelHotkeyClear">清除</button>
                           </span>
                         </div>
-                        <div class="card-sec">本页热点</div>
+                        <div class="card-sec card-sec-hi card-sec-hot"><span class="card-sec-ico" aria-hidden="true">🔥</span><span>本页热点</span><span class="card-sec-sub">当前页面推文榜</span></div>
                         <p class="note">当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</p>
                         <div class="row">
                           <div class="lab"><b>显示「本页热点」页签</b><span>关闭后动态速览只剩「今日活跃」页签；只统计当前页面已加载的推文，不发额外请求</span></div>

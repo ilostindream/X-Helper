@@ -761,3 +761,14 @@ body{overflow-wrap:anywhere}
 #asSkinRow .as-skin-card{min-width:0;box-sizing:border-box}
 #asCard .as-invite{min-width:0}
 #asCard .as-invite>div{min-width:0}
+
+/* 动态速览两个页签分区标题高亮 */
+.card-sec.card-sec-hi{display:flex;align-items:center;gap:8px;margin:16px 0 10px;padding:8px 12px;border-radius:10px;font-size:14.5px;font-weight:800;letter-spacing:.01em;border:1px solid transparent}
+.card-sec.card-sec-hi .card-sec-ico{font-size:15px;line-height:1;flex:none}
+.card-sec.card-sec-hi .card-sec-sub{margin-left:auto;font-size:11.5px;font-weight:600;opacity:.78;white-space:nowrap}
+.card-sec.card-sec-active{background:linear-gradient(90deg,rgba(29,155,240,.18),rgba(29,155,240,.04));border-color:rgba(29,155,240,.36);color:#0b63b8}
+.card-sec.card-sec-hot{background:linear-gradient(90deg,rgba(249,115,22,.2),rgba(249,115,22,.04));border-color:rgba(249,115,22,.4);color:#b23c0a}
+@media (prefers-color-scheme: dark){
+.card-sec.card-sec-active{background:linear-gradient(90deg,rgba(29,155,240,.24),rgba(29,155,240,.05));border-color:rgba(92,184,245,.4);color:#8fd0ff}
+.card-sec.card-sec-hot{background:linear-gradient(90deg,rgba(249,115,22,.24),rgba(249,115,22,.05));border-color:rgba(251,146,60,.42);color:#ffb37a}
+}
