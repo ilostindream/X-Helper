@@ -7921,9 +7921,69 @@ button.act[hidden] { display: none; }
    * 同时看到「原帖 + 对方评论」。这里只从页面已渲染的 DOM 读取，不新增任何请求。
    * 取不到就返回空串，绝不编造父帖内容。
    */
-  function aiParentText(toolbar) {
+  // 提取真实原帖/上级评论语境：X 回复弹窗里 [data-testid="replying-to"] 只有「回复 @xxx」，
+  // 真正决定语境的是弹窗背后页面上的原主帖/上级回复（按 status id 锚定回溯，避免盲猜领域）。
+  function aiExtractTweetLine(art) {
+    if (!art) return '';
+    const te = art.querySelector('[data-testid="tweetText"]');
+    const txt = te ? (te.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (!txt) return '';
+    const un = art.querySelector('[data-testid="User-Name"]');
+    const name = un ? (un.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50) : '';
+    return (name ? name + '：' : '') + txt.slice(0, 260);
+  }
+  function aiTweetStatusId(art) {
+    if (!art) return '';
+    const a = art.querySelector('a[href*="/status/"]');
+    const m = a && /\/status\/(\d+)/.exec(a.getAttribute('href') || '');
+    return m ? m[1] : '';
+  }
+  function aiParentText(toolbar, targetArt) {
     try {
-      const scope = modalRootOf(toolbar) || document;
+      const modal = modalRootOf(toolbar);
+      const chunks = [];
+      // 1) 在整个文档的非弹窗区域里找所有外层推文，尝试定位 targetArt 之前的原帖/上级评论
+      const all = Array.prototype.slice.call(
+        document.querySelectorAll('article[data-testid="tweet"], article[role="article"]')
+      ).filter(function (a) {
+        if (a.parentElement && a.parentElement.closest('article')) return false;
+        if (modal && modal.contains(a)) return false;
+        return true;
+      });
+      const targetId = aiTweetStatusId(targetArt);
+      let idx = -1;
+      if (targetId) {
+        for (let i = 0; i < all.length; i++) {
+          if (aiTweetStatusId(all[i]) === targetId) { idx = i; break; }
+        }
+      }
+      if (idx < 0 && !modal && targetArt) {
+        for (let i = 0; i < all.length; i++) {
+          if (all[i] === targetArt) { idx = i; break; }
+        }
+      }
+      if (idx > 0) {
+        // 取主帖（首条）+ 紧邻的上一条（去重），最多两条避免上下文过长
+        const picks = [];
+        if (location.pathname.indexOf('/status/') >= 0 && idx >= 1) picks.push(all[0]);
+        if (all[idx - 1] && picks.indexOf(all[idx - 1]) < 0) picks.push(all[idx - 1]);
+        for (let i = 0; i < picks.length; i++) {
+          const line = aiExtractTweetLine(picks[i]);
+          if (line) chunks.push(line);
+        }
+      } else if (location.pathname.indexOf('/status/') >= 0 && all.length > 0) {
+        // 弹窗没在背景列表里找到匹配 id 时，至少把当前详情页的主帖带上
+        const rootLine = aiExtractTweetLine(all[0]);
+        if (rootLine && aiTweetStatusId(all[0]) !== targetId) chunks.push(rootLine);
+      }
+      // 2) 附带目标推文的昵称简介行（如「chris🇭🇰💳券商开户日记」），帮助模型判断真实领域
+      if (targetArt) {
+        const un = targetArt.querySelector('[data-testid="User-Name"]');
+        const nm = un ? (un.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+        if (nm) chunks.push('当前回复对象昵称：' + nm);
+      }
+      if (chunks.length) return chunks.join('\n').slice(0, 650);
+      const scope = modal || document;
       const node = scope.querySelector('[data-testid="replying-to"], [data-testid="replyContext"]');
       if (!node) return '';
       return (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -7963,7 +8023,7 @@ button.act[hidden] { display: none; }
         if (m && replyToHandles.indexOf(m[1].toLowerCase()) < 0 && replyToHandles.length < 5) replyToHandles.push(m[1].toLowerCase());
       });
     } catch (e) {}
-    return { handle: detectHandle(best) || t('对方'), text: text, parentText: aiParentText(toolbar), quoted: quoted, replyToHandles: replyToHandles };
+    return { handle: detectHandle(best) || t('对方'), text: text, parentText: aiParentText(toolbar, best), quoted: quoted, replyToHandles: replyToHandles };
   }
 
   /* ---------- AI 错误提示（v1.9.44） ---------- */
@@ -8002,7 +8062,7 @@ button.act[hidden] { display: none; }
     // v1.9.183 巡检活人感措辞
     let s = '你在帮用户起草一条发在 X（推特）上的回复。像接对方刚说的话，不要像另起一段发帖。硬性要求：\n' +
       '- 结合原帖语境与对方这条内容，用与对方相同的语言，起草 1~2 句自然、像真人聊天的回复\n' +
-      '- 不空洞客套、不说教、不复述对方原话、不泛泛而谈；必须具体到对方说的这件事\n' +
+      '- 不空洞客套、不说教、不复述对方原话、不泛泛而谈；必须具体到对方说的这件事\n- 上下文里没出现代码/报错时，严禁脑补成「环境没搭对/贴报错」之类技术排查；如果对方只说了短句且看不出具体卡点，宁可顺着字面轻接或简短问一句具体卡在哪一步，也绝不瞎猜\n' +
       '- 优先抓原帖或引用帖里对方没提到的具体数字、时间点、操作坑或反差细节「补半步」；对方开玩笑就顺着翻半个梗，别一本正经解释\n' +
       '- 严禁 AI 套话与腔调（确实如此/说得太对了/太赞同了/值得深思/不得不说/某种意义上/归根结底/本质上是/非常棒的分享/干货满满），禁用破折号「——」和感叹号堆砌\n' +
       '- 视角站我方：只接眼前这条外层内容，引用帖/原帖仅作背景，不要对着引用帖作者说话；禁止 CTA（不引导关注/点赞/转发），不硬凑追问\n' +
