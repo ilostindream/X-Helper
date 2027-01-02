@@ -5026,7 +5026,7 @@ button.act[hidden] { display: none; }
 .rsz-r { right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
 .rsz-b { bottom: 0; left: 0; right: 0; height: 12px; cursor: ns-resize; }
 .rsz-r::before { content: ""; position: absolute; top: 50%; right: 3px; width: 3px; height: 28px;
-  border-radius: 999px; background: rgba(110,91,77,.22); transform: translateY(-50%); transition: background .12s; }
+  border-radius: 999px; background: transparent; transform: translateY(-50%); transition: background .12s; }
 .rsz-b::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 28px; height: 3px;
   border-radius: 999px; background: rgba(110,91,77,.22); transform: translateX(-50%); transition: background .12s; }
 .rk:hover .rsz-r::before, .rk.resizing .rsz-r::before,
@@ -10346,6 +10346,7 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
   border-radius: 999px; background: rgba(110,91,77,.22); transform: translateX(-50%); transition: background .12s; }
 .wrap:hover .rsz-r::before, .wrap.resizing .rsz-r::before,
 .wrap:hover .rsz-b::before, .wrap.resizing .rsz-b::before { background: rgba(191,90,42,.35); }
+.wrap:not(:hover):not(.resizing) .rsz-r::before { opacity: 0; }
 .rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
 .rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .wrap.docked .rsz { display: none; }
@@ -10381,7 +10382,7 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
 .cols button.colsort.on { color: #2563eb; font-weight: 700; }
 .cols button.colsort:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
 .cols .sarr { font-size: 8px; margin-left: 1px; }
-.list { max-height: 40vh; overflow-y: auto; padding: 0 6px 6px; scrollbar-width: thin; scrollbar-color: rgba(124,115,105,.28) transparent; }
+.list { max-height: 40vh; overflow-y: auto; padding: 0 6px 6px; }
 .list::-webkit-scrollbar { width: 4px; }
 .list::-webkit-scrollbar-button { display: none; }
 .list::-webkit-scrollbar-track { background: transparent; }
@@ -10523,7 +10524,7 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
 .hd button.act.back { color: #2563eb; }
 /* 本页热点页签行样式（自有数值）：作用域收在 .pane-hot 下避免与今日活跃
    同名类冲突；列表高度口径同今日活跃 40vh。 */
-.pane-hot .list { overflow-y: auto; max-height: 40vh; padding: 2px 0 6px; scrollbar-width: thin; scrollbar-color: rgba(138,129,119,.35) transparent; }
+.pane-hot .list { overflow-y: auto; max-height: 40vh; padding: 2px 0 6px; }
 .pane-hot .list::-webkit-scrollbar { width: 4px; }
 .list::-webkit-scrollbar-button { display: none; }
 .pane-hot .list::-webkit-scrollbar-track { background: transparent; }
