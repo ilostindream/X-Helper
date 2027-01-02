@@ -3103,7 +3103,11 @@
     );
     perchLife.action = name || '';
     perchLife.actionUntil = name ? Date.now() + (ms || 1000) : 0;
-    if (name) { el.classList.add('act-' + name); perchLife.lastActionAt = Date.now(); }
+    if (name) {
+      void el.offsetWidth; // 强制回流确保连续点击同名/切换动画都能立刻重播
+      el.classList.add('act-' + name);
+      perchLife.lastActionAt = Date.now();
+    }
   }
   function perchBubble(text, hop, force) {
     const el = perchEl(); const b = $('xwbPerchBubble');
@@ -3206,11 +3210,13 @@
     }
     if (perchReducedMotion()) return;
     const acts = [
-      ['twirl', 820], ['celebrate', 1700], ['dash', 3250],
-      ['nod', 1150], ['lean', 1200], ['shrug', 780],
-      ['yawn', 1450], ['wave', 950], ['tilt', 950], ['pout', 950]
+      ['twirl', 820], ['dash', 3250], ['celebrate', 1700],
+      ['shrug', 780], ['yawn', 1450], ['nod', 1150], ['lean', 1200],
+      ['wave', 950], ['tilt', 950], ['pout', 950]
     ];
-    const pick = acts[Math.floor(Math.random() * acts.length)];
+    const idx = (perchLife.tapIdx || 0) % acts.length;
+    perchLife.tapIdx = idx + 1;
+    const pick = acts[idx];
     perchSetAction(pick[0], pick[1]);
     perchBubble(perchPickLine(PERCH_TAP_LINES), false, true);
   }
