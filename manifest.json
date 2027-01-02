@@ -161,7 +161,16 @@
         "src/archive-collect.js",
         "src/translate.js",
         "src/post-deep-read.js",
-        "src/creator-insight.js"
+        "src/creator-insight.js",
+        "src/lazy-loader.js",
+        "src/spring-snap.js",
+        "src/evergreen-core.js",
+        "src/composer-lint.js",
+        "src/schedule-core.js",
+        "src/ai-reply-shield.js",
+        "src/our-convo-core.js",
+        "src/search-shortcuts.js",
+        "src/cmdk.js"
       ],
       "css": [
         "src/translate.css",
