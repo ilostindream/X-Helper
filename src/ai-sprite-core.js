@@ -1567,9 +1567,10 @@
       PRO_MASCOT_MINI_SVG: skinSvg(id, 'proMini'),
       GIFT_SPIRIT_SVG: giftSpirit(def),
     };
-    VELOCITY_MASCOT_SVGS.sprout = skinSvg(id, 'velocity-sprout');
-    VELOCITY_MASCOT_SVGS.surging = skinSvg(id, 'velocity-rocket');
-    VELOCITY_MASCOT_SVGS.viral = skinSvg(id, 'velocity-flame');
+    // 流速徽章三档统一改用清晰 24x24 单色线性 SVG（小尺寸不再糊成一团吉祥物缩略图）
+    VELOCITY_MASCOT_SVGS.sprout = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/></svg>';
+    VELOCITY_MASCOT_SVGS.surging = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>';
+    VELOCITY_MASCOT_SVGS.viral = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.8 3.6 4.5 5.6 4.5 10.2a4.5 4.5 0 0 1-9 0c0-1.9.7-3.4 1.9-4.6.2 1.6 1 2.4 1.9 2.4.8-1.4.4-4.5.7-8z"/></svg>';
     Object.keys(PERK_BADGE).forEach((k) => {
       PERK_MASCOT_SVGS[k] = def.custom
         ? customImg(customPerkSvg(k),
