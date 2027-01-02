@@ -1607,6 +1607,12 @@
       el.style.setProperty('background', bg, 'important');
       el.style.setProperty('color', color, 'important');
     }
+    // 无数据时隐藏「发–」占位胶囊，把宽度还给推主名字；保留 DOM/textContent 兼容既有单测
+    if (!a && yst === null) {
+      el.style.setProperty('display', 'none', 'important');
+    } else {
+      el.style.setProperty('display', 'inline-flex', 'important');
+    }
     // 悬停提示改用自定义卡片（见下方「今发/昨发悬停卡」），不再写原生 title，
     // 避免平铺纯文本、带上冗余的粉丝数（账号情报已有）与内联口径。
   }
@@ -2528,9 +2534,9 @@
     return '<span class="xam-heat-ic" aria-hidden="true">' + svg + '</span><span>' + txt + '/h</span>';
   }
   function heatBadgeCss(tier, quoted) {
-    return 'display:inline-flex;align-items:center;gap:4px;height:20px;padding:2px 7px 2px 6px;' +
-      'margin-left:' + (quoted ? 'auto' : '6px') + ';margin-right:' + (quoted ? '0' : '4px') + ';' +
-      'border-radius:999px;border:0;box-shadow:none;font-size:12px;font-weight:700;line-height:16px;' +
+    return 'display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 5px;' +
+      'margin-left:' + (quoted ? 'auto' : '4px') + ';margin-right:' + (quoted ? '0' : '2px') + ';' +
+      'border-radius:999px;border:0;box-shadow:none;font-size:11px;font-weight:600;line-height:18px;' +
       'color:' + tier.color + ';background:' + tier.bg + ';white-space:nowrap;font-family:inherit;' +
       'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;cursor:pointer;box-sizing:border-box;position:relative;z-index:1;';
   }
