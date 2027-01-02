@@ -269,7 +269,7 @@
     if (typeof G.XAM.refreshLicPerks === 'function') { try { G.XAM.refreshLicPerks(); } catch (e) {} } // 许可区 perk 随皮肤重建+眨眼
     if (!row) return;
     row.innerHTML = '';
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px';
+    row.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;align-items:start;width:100%;min-width:0;box-sizing:border-box';
     skinList().forEach((sk) => {
       const on = sk.id === curSkin;
       const nm = (sk.name && (sk.name[L3('zh', 'en', 'ja')] || sk.name.zh)) || sk.id;
@@ -280,7 +280,7 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.setAttribute('aria-label', nm);
       btn.title = nm;
-      btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:8px 4px;border-radius:14px;cursor:pointer;background:transparent;color:inherit;border:2px solid ' + (on ? '#1d9bf0' : 'rgba(127,127,127,.35)');
+      btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:100%;min-width:0;box-sizing:border-box;padding:8px 2px;border-radius:14px;cursor:pointer;background:transparent;color:inherit;border:2px solid ' + (on ? '#1d9bf0' : 'rgba(127,127,127,.35)');
       const pv = document.createElement('span');
       pv.style.cssText = 'display:block;width:52px;height:48px;pointer-events:none';
       let svg = '';
@@ -288,7 +288,7 @@
       pv.innerHTML = svg || '<span aria-hidden="true" style="display:grid;place-items:center;width:100%;height:100%;font-size:22px">✦</span>';
       const lb = document.createElement('span');
       lb.textContent = nm;
-      lb.style.cssText = 'font-size:12px;line-height:1.2;pointer-events:none';
+      lb.style.cssText = 'font-size:11px;line-height:1.2;text-align:center;pointer-events:none;max-width:100%;overflow-wrap:anywhere';
       btn.appendChild(pv);
       btn.appendChild(lb);
       btn.addEventListener('click', (e) => { if (e.isTrusted === false) return; pickSkin(sk.id); }); // 合成 click 不换肤不落盘
@@ -299,7 +299,7 @@
     const customOn = curSkin === 'custom';
     const card = document.createElement('div');
     card.className = 'as-skin-card as-skin-custom' + (customOn ? ' on' : '');
-    card.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:8px 4px;border-radius:14px;border:2px solid ' + (customOn ? '#1d9bf0' : 'rgba(127,127,127,.35)');
+    card.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;box-sizing:border-box;padding:8px 2px;border-radius:14px;border:2px solid ' + (customOn ? '#1d9bf0' : 'rgba(127,127,127,.35)');
     const fileInp = document.createElement('input');
     fileInp.type = 'file';
     fileInp.id = 'asSkinCustomFile';
@@ -315,7 +315,7 @@
     mainBtn.type = 'button';
     mainBtn.dataset.skin = 'custom';
     mainBtn.setAttribute('aria-pressed', customOn ? 'true' : 'false');
-    mainBtn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;font:inherit';
+    mainBtn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;font:inherit';
     const pv = document.createElement('span');
     pv.style.cssText = 'display:block;width:52px;height:48px;pointer-events:none';
     if (hasCustom) {
@@ -327,7 +327,7 @@
     }
     const lb = document.createElement('span');
     lb.textContent = hasCustom ? L3('自定义', 'Custom', 'カスタム') : L3('自定义上传', 'Custom upload', 'カスタムアップロード');
-    lb.style.cssText = 'font-size:12px;line-height:1.2;pointer-events:none';
+    lb.style.cssText = 'font-size:11px;line-height:1.2;text-align:center;pointer-events:none;max-width:100%;overflow-wrap:anywhere';
     mainBtn.appendChild(pv);
     mainBtn.appendChild(lb);
     mainBtn.addEventListener('click', (e) => {
@@ -353,7 +353,7 @@
     card.appendChild(fileInp);
     row.appendChild(card);
     const note = document.createElement('div');
-    note.style.cssText = 'width:100%;font-size:12px;line-height:1.5;opacity:.75';
+    note.style.cssText = 'grid-column:1/-1;width:100%;min-width:0;font-size:12px;line-height:1.5;opacity:.75;overflow-wrap:anywhere';
     note.textContent = L3(
       '给小推换上自定义 SVG：上限 200KB，上传后自动净化（剥脚本/外链）并隔离渲染。图层规范：viewBox 0 0 120 120，图层 id 用 layer-shadow（阴影）/layer-stars（星光）/layer-character（身体）/eyes-default（眼睛）/mouth-default（嘴巴），表情、迷你裁切与徽记叠加会自动派生；无分层时全状态同一张图，靠容器动画弹跳倾斜。',
       'Give XBot a custom SVG (up to 200KB); uploads are sanitized (scripts/external links stripped) and rendered isolated. Layer spec: viewBox 0 0 120 120 with layer ids layer-shadow / layer-stars / layer-character / eyes-default / mouth-default — expressions, mini crop and badges derive automatically. Without layers, one image is used everywhere with container bounce/tilt animation.',

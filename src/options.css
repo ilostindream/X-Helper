@@ -754,3 +754,10 @@ select:hover{border-color:#b9cad3}
    用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
    RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
 body{overflow-wrap:anywhere}
+
+/* 小推形象自适应网格：窄窗口自动换行，不再横向溢出截断 */
+#asCard .card-bd,#asCard .row.col{min-width:0}
+#asSkinRow{width:100%;max-width:100%;box-sizing:border-box}
+#asSkinRow .as-skin-card{min-width:0;box-sizing:border-box}
+#asCard .as-invite{min-width:0}
+#asCard .as-invite>div{min-width:0}
