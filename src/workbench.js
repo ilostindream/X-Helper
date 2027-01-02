@@ -1950,7 +1950,7 @@
         render();
       }
       else if (a === 'celebrate-skip') skipCelebration();
-      else if (a === 'dismiss-onboard') { onboardDismissed = true; render(); }
+      else if (a === 'dismiss-onboard') { onboardDismissed = true; try { markCelebrated(); } catch (e) {} render(); }
       else if (a === 'skill-zip-btn') { const f = $('xwbSkillFile'); if (f) f.click(); }
       else if (a === 'compare-run') runCompareTrial();
       else if (a === 'compare-save') saveCompare(v);
