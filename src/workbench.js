@@ -3210,10 +3210,12 @@
       else perchSetAction('patrol', 9200);
       return;
     }
-    if (now - perchLife.lastInteractAt > 3 * 60000) {
-      const idleActs = ['peek', 'lean', 'yawn'];
-      const nextIdle = idleActs[Math.floor(Math.random() * idleActs.length)];
-      if (perchLife.action !== nextIdle) perchSetAction(nextIdle, nextIdle === 'yawn' ? 1500 : 14000);
+    if (now - perchLife.lastInteractAt > 45000) {
+      const idleActs = ['peek', 'lean', 'yawn', 'nod', 'shrug', 'tilt', 'wave', 'pout', 'celebrate'];
+      const pool = idleActs.filter((a) => a !== perchLife.action);
+      const nextIdle = pool[Math.floor(Math.random() * pool.length)] || 'yawn';
+      const durs = { yawn: 1500, nod: 1150, shrug: 780, tilt: 950, wave: 950, pout: 950, celebrate: 1700 };
+      perchSetAction(nextIdle, durs[nextIdle] || 14000);
       return;
     }
     if (perchLife.action) perchSetAction('');
