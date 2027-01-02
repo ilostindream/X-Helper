@@ -1453,11 +1453,12 @@
   /* ---------- 徽章 ---------- */
 
   const BADGE_CSS = [
-    'display:inline-flex!important', 'align-items:center!important',
-    'margin-left:6px!important', 'padding:0 7px!important',
+    'display:inline-flex!important', 'align-items:center!important', 'align-self:center!important',
+    'height:18px!important', 'box-sizing:border-box!important',
+    'margin-left:6px!important', 'padding:0 6px!important',
     'border-radius:999px!important', 'border:0!important',
     'font-size:11px!important', 'font-weight:600!important',
-    'line-height:17px!important', 'letter-spacing:0!important',
+    'line-height:1!important', 'letter-spacing:0!important',
     'white-space:nowrap!important', 'vertical-align:middle!important',
     'text-decoration:none!important', 'cursor:default!important',
     'user-select:none!important', 'flex:0 0 auto!important',
@@ -2523,9 +2524,9 @@
   function heatBadgeCss(tier, quoted) {
     return 'display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 5px;' +
       'margin-left:' + (quoted ? 'auto' : '4px') + ';margin-right:' + (quoted ? '0' : '2px') + ';' +
-      'border-radius:999px;border:0;box-shadow:none;font-size:11px;font-weight:600;line-height:18px;' +
+      'border-radius:999px;border:0;box-shadow:none;font-size:11px;font-weight:600;line-height:1;' +
       'color:' + tier.color + ';background:' + tier.bg + ';white-space:nowrap;font-family:inherit;' +
-      'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;cursor:pointer;box-sizing:border-box;position:relative;z-index:1;';
+      'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;vertical-align:middle;cursor:pointer;box-sizing:border-box;position:relative;z-index:1;';
   }
   function bindHeatBadge(el, d, vph, art, quoted) {
     // 徽章是 <button type=button>，引用徽章 mouseenter stopPropagation
