@@ -2259,6 +2259,7 @@
     wrap.classList.toggle('is-hard-pull', !away && heroState.hardPull);
     const btn = wrap.querySelector('.xwb-sprite-inline');
     if (btn) { btn.dataset.mood = heroState.mood || 'idle';
+      try { btn.dataset.skin = appliedSpriteSkin || normalizeSpriteSkin(settings && settings.aiSpriteSkin); } catch (e) {}
       // away（精灵在左侧写稿）时精灵钮 aria 改收回文案
       btn.setAttribute('aria-label', away
         ? L3('写稿小推正在左侧写稿，点击收回', 'XBot is drafting on the left; click to recall', 'XBotは左で執筆中、クリックで戻す')
