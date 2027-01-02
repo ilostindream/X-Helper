@@ -3367,7 +3367,12 @@
       btn.removeAttribute('aria-expanded');
     }
     const actionsRow = ensureActionsRow(art, target);
-    if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
+    // 创作钮固定回第一行：直接挂到头部行、省略号列（rightCol）左侧
+    if (target.row && target.rightCol && target.row.contains(target.rightCol)) {
+      if (btn.parentElement !== target.row || btn.nextSibling !== target.rightCol) {
+        target.row.insertBefore(btn, target.rightCol);
+      }
+    } else if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
     btn.dataset.xamTid = id ? String(id) : '';
