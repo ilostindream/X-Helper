@@ -10350,6 +10350,11 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
 .rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .wrap.docked .rsz { display: none; }
 .wrap.collapsed .rsz-t, .wrap.collapsed .rsz-b { display: none; }
+/* 收起态只留身份+页签名+展开/关闭：隐藏刷新/设置/贴边，藏掉右侧拉伸条（常被误看成滚动条） */
+.wrap.collapsed .rsz { display: none; }
+.wrap.collapsed .hd { padding: 6px 8px 6px 10px; gap: 5px; }
+.wrap.collapsed .hd [data-act="hotrefresh"], .wrap.collapsed .hd [data-act="hotset"] { display: none; }
+.wrap.collapsed:not(.docked) .hd [data-act="edge"] { display: none; }
 .wrap.docked { border-radius: 10px; }
 .wrap.docked:not(.docked-open) > * { visibility: hidden; }
 /* 贴边把手必可见（Stone 2026-12-23 实测贴边后找不到、刷新也不恢复）：
