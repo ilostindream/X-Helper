@@ -127,6 +127,7 @@
         "src/workbench-core.js",
         "src/exposure-core.js",
         "src/module-adapter.js",
+        "src/launch-watch-core.js",
         "src/workbench.js"
       ],
       "css": [

@@ -4044,3 +4044,29 @@ html[data-xam-theme="dark"] .xwb-dna-card{background:#202327}
 html[data-xam-theme="dark"] .xwb-dna-col{background:#15181b}
 @media (max-width:420px){.xwb-dna-cols{grid-template-columns:1fr}}
 
+/* 黄金 60 分钟冷启动雷达 */
+.xwb-lw-card{margin-top:8px;padding:10px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.xwb-lw-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.xwb-lw-hd b{font-size:13px;font-weight:800;color:var(--fg)}
+.xwb-lw-hd span{font-size:10px;color:var(--mute);text-align:right}
+.xwb-lw-row{padding:8px 0;border-top:1px solid var(--line)}
+.xwb-lw-row:first-of-type{border-top:0}
+.xwb-lw-row.due .xwb-lw-due{color:#b45309}
+.xwb-lw-main{display:flex;flex-direction:column;gap:2px}
+.xwb-lw-txt{font-size:11.5px;line-height:1.45;color:var(--fg);font-weight:600;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+a.xwb-lw-txt:hover{color:var(--blue)}
+.xwb-lw-meta{font-size:10px;color:var(--mute)}
+.xwb-lw-tiers{display:flex;gap:5px;margin-top:5px}
+.xwb-lw-tier{flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px;border-radius:7px;background:var(--bg);border:1px solid var(--line);font-size:9.5px;color:var(--mute)}
+.xwb-lw-tier em{font-style:normal;opacity:.7}
+.xwb-lw-tier b{font-size:10.5px;color:var(--fg)}
+.xwb-lw-tier.done{border-color:rgba(29,155,240,.35);background:rgba(29,155,240,.08)}
+.xwb-lw-tier.wait{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
+.xwb-lw-last{margin-top:5px;font-size:10px;color:var(--mute)}
+.xwb-lw-last b{color:var(--fg)}
+.xwb-lw-last i{font-style:normal;font-weight:700}
+.xwb-lw-last i.up{color:#16a34a}.xwb-lw-last i.down{color:#dc2626}
+.xwb-lw-tip{margin-top:7px;font-size:10px;line-height:1.45;color:var(--mute)}
+html[data-xam-theme="dark"] .xwb-lw-card{background:#202327}
+html[data-xam-theme="dark"] .xwb-lw-tier{background:#15181b}
+

@@ -445,6 +445,8 @@
   let radarItems = [];
   let myPosts = [];
   let postArchive = null;
+  let launchWatch = null;
+  let launchWatchScanAt = 0, launchWatchScanning = false;
   let earnMeta = null;
   let contentSync = null; // xam_earnings_content_v1 {posts,updatedAt}
   let snaps = {};
@@ -4425,7 +4427,7 @@
       } catch (e) { blocked(); }
       return;
     }
-    const ALL_KEYS = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, STUDIO_KEY, ASK_KEY, TREND_KEY, ADVICE_KEY, 'xam_my_formula_v1', 'xam_earnings_content_v1', 'xam_ai_cfg_v1'];
+    const ALL_KEYS = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, STUDIO_KEY, ASK_KEY, TREND_KEY, ADVICE_KEY, 'xam_my_formula_v1', 'xam_earnings_content_v1', 'xam_ai_cfg_v1', 'xam_launch_watch_v1'];
     const keys = onlyKeys && onlyKeys.length ? ALL_KEYS.filter((k) => onlyKeys.indexOf(k) >= 0) : ALL_KEYS;
     const has = (k) => keys.indexOf(k) >= 0;
     chrome.storage.local.get(keys, (r) => {
@@ -4505,6 +4507,7 @@
       if (has('xam_my_formula_v1')) myFormula = plainW(r.xam_my_formula_v1) ? r.xam_my_formula_v1 : null;
       if (has(POST_ARCHIVE_KEY)) {
         postArchive = plainW(r[POST_ARCHIVE_KEY]) ? r[POST_ARCHIVE_KEY] : null;
+        launchWatch = (G.XAM && G.XAM.LaunchWatchCore && r['xam_launch_watch_v1']) ? G.XAM.LaunchWatchCore.normalize(r['xam_launch_watch_v1']) : null;
         // 第二十九轮 B：归档组单独重读（别页签新归档本人帖）此前不重算
         // myPosts，爆款/画像/排行要等整分钟 tick 才见新帖。含 DATA 的
         // 全量读在后段还会再算一次，此处只补归档单独到达的情形。
@@ -4934,7 +4937,7 @@
     // 全清本地存储（含设置/许可/对标/巡查账本），清完只回写对标空状态
     // 防预设立刻回来；内存态同步归零。
     try { localStorage.removeItem(POS_KEY); localStorage.removeItem(UI_PREF_KEY); } catch (e) {} panelPosCache = null;
-    radarItems = []; myPosts = []; postArchive = null; snaps = {}; myFormula = null;
+    radarItems = []; myPosts = []; postArchive = null; snaps = {}; myFormula = null; launchWatch = null; launchWatchScanAt = 0;
     benchState = null; benchmarks = [];
     const finish = (err) => {
       if (err) { loadData(() => { render(); showFlash(t('清空失败，请重试') + ': ' + err); }); return; }
@@ -7804,6 +7807,103 @@
     return html;
   }
 
+
+  function scanLaunchWatch() {
+    const core = G.XAM && G.XAM.LaunchWatchCore;
+    if (!core || launchWatchScanning) return;
+    const now = Date.now();
+    if (now - launchWatchScanAt < 30000) return;
+    launchWatchScanAt = now;
+    launchWatchScanning = true;
+    try {
+      let st = core.normalize(launchWatch);
+      let changed = false, dueCleared = false;
+      const all = personalDnaPosts();
+      const byId = {};
+      all.forEach((p) => { byId[String(p.id)] = p; });
+      all.forEach((p) => {
+        if (p.isReply || p.isRetweet) return;
+        if (!p.createdAt || now - p.createdAt > core.WINDOW_MS) return;
+        const res = core.registerPost(st, p, now);
+        if (res.added) {
+          st = res.state; changed = true;
+          (res.alarms || []).forEach((a) => {
+            try { if (chrome && chrome.alarms && chrome.alarms.create) chrome.alarms.create(a.name, { when: a.when }); } catch (e) {}
+          });
+        }
+      });
+      (st.items || []).forEach((it) => {
+        (it.pending || []).slice().forEach((tier) => {
+          const dueAt = it.createdAt + tier * 60000;
+          if (now < dueAt) return;
+          const p = byId[String(it.id)];
+          if (!p) return;
+          st = core.recordSample(st, it.id, Object.assign({ tier }, p), now);
+          dueCleared = true;
+        });
+      });
+      if (changed || dueCleared) {
+        launchWatch = st;
+        try {
+          chrome.storage.local.set({ [core.KEY]: st }, () => {
+            if (dueCleared) {
+              try { chrome.runtime.sendMessage({ type: 'xam_lw_clear_badge' }, () => void chrome.runtime.lastError); } catch (e) {}
+            }
+            render();
+          });
+        } catch (e) { render(); }
+      }
+    } finally {
+      launchWatchScanning = false;
+    }
+  }
+  function renderLaunchRadarCard() {
+    const core = G.XAM && G.XAM.LaunchWatchCore;
+    if (!core) return '';
+    const now = Date.now();
+    if (!launchWatchScanning && now - launchWatchScanAt > 30000) setTimeout(scanLaunchWatch, 0);
+    const st = core.normalize(launchWatch);
+    if (!st.items.length) return '';
+    const ago = (ts) => {
+      const m = Math.max(0, Math.floor((now - ts) / 60000));
+      return m < 60 ? L3(m + ' 分钟前', m + 'm ago', m + '分前') : L3(Math.floor(m / 60) + ' 小时前', Math.floor(m / 60) + 'h ago', Math.floor(m / 60) + '時間前');
+    };
+    const rows = st.items.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 3).map((it) => {
+      const elapsed = Math.max(0, Math.floor((now - it.createdAt) / 60000));
+      const last = core.latestSample(it);
+      const prevTier = last ? core.TIERS.filter((t) => t < last.tier && it.samples[t]).pop() : null;
+      const dlt = last && prevTier ? core.delta(last.sample, it.samples[prevTier]) : 0;
+      const due = (it.pending || []).some((t) => now >= it.createdAt + t * 60000);
+      const tierChips = core.TIERS.map((t) => {
+        const s = it.samples && it.samples[t];
+        const pending = (it.pending || []).indexOf(t) >= 0;
+        return '<span class="xwb-lw-tier' + (s ? ' done' : pending ? ' wait' : '') + '"><em>T+' + t + 'm</em>' +
+          (s ? '<b>' + C.count(s.views, lang()) + '</b>' : '<b>—</b>') + '</span>';
+      }).join('');
+      const txt = String(it.text || '').replace(/\s+/g, ' ').trim().slice(0, 72);
+      const link = it.url || '';
+      return '<div class="xwb-lw-row' + (due ? ' due' : '') + '">' +
+        '<div class="xwb-lw-main">' +
+          (link ? '<a class="xwb-lw-txt" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(txt || '（无文字）') + '</a>'
+                : '<span class="xwb-lw-txt">' + esc(txt || '（无文字）') + '</span>') +
+          '<span class="xwb-lw-meta">' + esc(ago(it.createdAt)) + ' · ' + esc(L3('已发 ' + elapsed + ' 分钟', elapsed + 'm live', '投稿 ' + elapsed + '分')) +
+          (due ? ' · <b class="xwb-lw-due">' + esc(L3('到点该看', 'sample due', '確認タイム')) + '</b>' : '') + '</span>' +
+        '</div>' +
+        '<div class="xwb-lw-tiers">' + tierChips + '</div>' +
+        (last ? '<div class="xwb-lw-last">' + esc(L3('最近 T+' + last.tier + ' · 曝光 ', 'Last T+' + last.tier + ' · views ', '直近 T+' + last.tier + ' · 表示 ')) +
+          '<b>' + C.count(last.sample.views, lang()) + '</b>' +
+          (prevTier ? ' <i class="' + (dlt >= 0 ? 'up' : 'down') + '">' + (dlt >= 0 ? '+' : '') + C.count(dlt, lang()) + '</i>' : '') +
+          ' · ' + esc(L3('赞 ' + C.count(last.sample.likes, lang()) + ' / 回 ' + C.count(last.sample.replies, lang()), 'likes ' + C.count(last.sample.likes, lang()) + ' / replies ' + C.count(last.sample.replies, lang()), 'いいね ' + C.count(last.sample.likes, lang()) + ' / 返信 ' + C.count(last.sample.replies, lang()))) +
+          '</div>' : '') +
+      '</div>';
+    }).join('');
+    return '<section class="xwb-lw-card" aria-label="' + esc(L3('黄金 60 分钟冷启动雷达', 'First-hour launch radar', '最初60分レーダー')) + '">' +
+      '<div class="xwb-lw-hd"><b>' + esc(L3('黄金 60 分钟雷达', 'First-hour radar', '最初60分レーダー')) + '</b>' +
+      '<span>' + esc(L3('T+15/30/60m 自动采样 · 只提醒不自动操作', 'Auto samples T+15/30/60m · reminders only', 'T+15/30/60分を自動記録・操作なし')) + '</span></div>' +
+      rows +
+      '<div class="xwb-lw-tip">' + esc(L3('数值来自本地已同步的本人帖子；页面没开时由扩展闹钟记到点，下次打开补采样。', 'Values come from synced local posts; alarms flag due times when the page is closed.', '同期済みローカル投稿から集計。ページを閉じていてもアラームで通知します。')) + '</div>' +
+    '</section>';
+  }
   function personalDnaPosts() {
     const out = [], seen = new Set();
     const add = (raw) => {
@@ -8402,7 +8502,7 @@
       hitFilterBar(kinds, hitKind, 'hit-kind', 'is-kind') +
       hitFilterBar(days, hitDays, 'hit-days', 'is-days') +
       hitFilterBar(sorts, hitSort, 'hit-sort', 'is-sort') +
-      '</div>' + formula + list + '</div>' + (typeof renderPersonalDnaCard === 'function' ? renderPersonalDnaCard() : '');
+      '</div>' + formula + list + '</div>' + (typeof renderPersonalDnaCard === 'function' ? renderPersonalDnaCard() : '') + (typeof renderLaunchRadarCard === 'function' ? renderLaunchRadarCard() : '');
   }
   /**
    * 「估算依据」悬浮浮层内容：标题 + 行(标签/数值) + 底部说明，字段全部来自 computeCycle 的真实结果。

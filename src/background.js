@@ -1224,6 +1224,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // 同口径认 X 域名（子域页文本通道不误杀）。
   const fromXTab = sender.id === chrome.runtime.id && sender.frameId === 0 &&
     sender.tab && isXDomainUrl(sender.url);
+  if (msg.type === 'xam_lw_clear_badge' && fromXTab) {
+    chrome.storage.local.get(['xam_launch_watch_v1'], (r) => {
+      try {
+        const raw = r && r.xam_launch_watch_v1;
+        const pending = raw && Array.isArray(raw.pending) ? raw.pending : [];
+        const now = Date.now();
+        const due = pending.some((x) => x && Number(x.dueAt) <= now);
+        if (!due && chrome.action && chrome.action.setBadgeText) {
+          try { chrome.action.setBadgeText({ text: '' }); } catch (e) {}
+        }
+        sendResponse({ ok: true });
+      } catch (e) { try { sendResponse({ ok: false }); } catch (_) {} }
+    });
+    return true;
+  }
   if (msg.type === 'xam_grok_text' && fromXTab) {
     const source = Object.assign({}, sender.tab, { url: sender.url });
     nativeGrokTextTab(msg, chrome.tabs, source, chrome.runtime)
@@ -2576,3 +2591,37 @@ async function xrGet(sourceRaw, kindRaw, force) {
   const r = await promise;
   return Object.assign({ kind: kind, source: source }, r);
 }
+
+/* Phase 3 · 黄金 60 分钟冷启动雷达：仅记录到点标记并点亮 action 角标，不弹系统通知。 */
+try {
+  if (chrome && chrome.alarms && chrome.alarms.onAlarm) {
+    chrome.alarms.onAlarm.addListener((alarm) => {
+      try {
+        const name = String(alarm && alarm.name || '');
+        if (name.indexOf('xam_lw_') !== 0) return;
+        const rest = name.slice('xam_lw_'.length);
+        const cut = rest.lastIndexOf('_');
+        if (cut <= 0) return;
+        const id = rest.slice(0, cut), tier = Number(rest.slice(cut + 1));
+        chrome.storage.local.get(['xam_launch_watch_v1'], (r) => {
+          if (chrome.runtime.lastError) return;
+          const raw = r && r.xam_launch_watch_v1;
+          const items = raw && Array.isArray(raw.items) ? raw.items.slice() : [];
+          const idx = items.findIndex((x) => x && String(x.id) === id);
+          if (idx < 0) return;
+          const it = Object.assign({}, items[idx]);
+          it.pending = Array.isArray(it.pending) ? it.pending.slice() : [];
+          if (!(it.samples && it.samples[tier]) && it.pending.indexOf(tier) < 0) it.pending.push(tier);
+          items[idx] = it;
+          const pending = [];
+          items.forEach((x) => (x.pending || []).forEach((t) => pending.push({ id: String(x.id), tier: Number(t), dueAt: (Number(x.createdAt) || 0) + Number(t) * 60000, notified: true })));
+          const next = { items, pending };
+          chrome.storage.local.set({ xam_launch_watch_v1: next }, () => {
+            try { if (chrome.action && chrome.action.setBadgeBackgroundColor) chrome.action.setBadgeBackgroundColor({ color: '#f59e0b' }); } catch (e) {}
+            try { if (chrome.action && chrome.action.setBadgeText) chrome.action.setBadgeText({ text: '!' }); } catch (e) {}
+          });
+        });
+      } catch (e) {}
+    });
+  }
+} catch (e) {}

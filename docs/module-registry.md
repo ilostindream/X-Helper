@@ -80,6 +80,7 @@
 | src/tooltip-core.js | 注入段2 document_start ISOLATED |
 | src/translate.css | 注入段5 document_idle ISOLATED |
 | src/translate.js | 注入段5 document_idle ISOLATED |
+| src/launch-watch-core.js | 注入段3 document_end ISOLATED（Phase 3，黄金60分钟雷达核心） |
 | src/workbench-core.js | 注入段3 document_end ISOLATED |
 | src/workbench.css | 注入段3 document_end ISOLATED |
 | src/workbench.js | 注入段3 document_end ISOLATED |

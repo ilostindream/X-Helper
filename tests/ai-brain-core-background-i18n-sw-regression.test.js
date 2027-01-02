@@ -212,8 +212,8 @@ async function coldWakeChecks() {
     '冷唤醒 AiBrain 同步挂载');
   ok(listeners.onMessage.length === 3, '冷唤醒 onMessage 监听齐全（3）');
   ok(listeners.onInstalled.length >= 1 && listeners.onConnect.length === 1 &&
-     listeners.onAlarm.length === 0 && listeners.onStartup.length === 0,
-    '冷唤醒 onInstalled/onConnect 监听齐全（update-check 已删，无 onAlarm/onStartup）');
+     listeners.onAlarm.length === 1 && listeners.onStartup.length === 0,
+    '冷唤醒 onInstalled/onConnect/onAlarm 监听齐全（Phase 3 雷达闹钟）');
   ok((ctx.XAM.bgHandlers || []).length === 0, '冷唤醒 bgHandlers 为 0（post-tracking/visibility 已删）');
   ok(ctx.XAM.I18n.getLang() === 'en', '冷唤醒 i18n 语言已按 settings 生效');
 
