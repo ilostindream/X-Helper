@@ -2390,6 +2390,14 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-sprite-inline[data-mood="tilt"] .hs-arm-r-wrap { animation: hs-doodle 1.1s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="nod"] .hs-body { animation: hs-nod 1.05s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="spin"] .hs-body { animation: hs-spin 1.45s cubic-bezier(.34,1.56,.64,1) infinite; }
+.xwb-sprite-inline[data-mood="spin"] { animation: hs-flip-x 1.45s cubic-bezier(.34,1.56,.64,1) infinite; transform-style: preserve-3d; transform-origin: 50% 58%; }
+@keyframes hs-flip-x {
+  0% { transform: perspective(360px) rotateX(0deg) scale(1); }
+  25% { transform: perspective(360px) rotateX(-90deg) scale(.94, 1.06); }
+  50% { transform: perspective(360px) rotateX(-180deg) scale(.96, 1.04); }
+  75% { transform: perspective(360px) rotateX(-270deg) scale(.94, 1.06); }
+  100% { transform: perspective(360px) rotateX(-360deg) scale(1); }
+}
 
 .xwb-sprite-inline:hover .hs-body,
 .xwb-sprite-wrap.force-hover .hs-body {
