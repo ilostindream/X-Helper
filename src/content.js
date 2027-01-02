@@ -2188,7 +2188,12 @@
         {
           const arow = art.querySelector('.xam-actions-row');
           const ab = art.querySelector('.xam-badge');
-          if (arow && ab && ab.closest('article') === art && ab.parentElement !== arow) arow.appendChild(ab);
+          if (arow && ab && ab.closest('article') === art) {
+            if (ab.parentElement !== arow) arow.appendChild(ab);
+            equalizeActionPill(ab);
+            const ha = arow.querySelector('.xam-heat:not(.xam-heat-q)');
+            if (ha) equalizeActionPill(ha);
+          }
         }
         bindFeedActionHoverMenus(art, tid);
       }
@@ -2745,6 +2750,21 @@
 
   // 2027-01-02：第二行操作条——把 发N / 流速 / 参考本文创作 与关注者标签（xamfl）并成同一行。
   // 复用 headerRow 之后的位置，保证在推文 article 内部（虚拟列表回收不残留）。
+  // 第二行胶囊统一尺寸/基线：直接写 inline !important，杜绝任何历史样式或内联 top 偏移残留
+  function equalizeActionPill(el) {
+    if (!el || !el.style) return;
+    el.style.setProperty('height', '18px', 'important');
+    el.style.setProperty('min-height', '18px', 'important');
+    el.style.setProperty('max-height', '18px', 'important');
+    el.style.setProperty('margin-top', '0', 'important');
+    el.style.setProperty('margin-bottom', '0', 'important');
+    el.style.setProperty('top', '0', 'important');
+    el.style.setProperty('position', 'relative', 'important');
+    el.style.setProperty('box-sizing', 'border-box', 'important');
+    el.style.setProperty('align-self', 'center', 'important');
+    el.style.setProperty('vertical-align', 'middle', 'important');
+  }
+
   function ensureActionsRow(art, target) {
     if (!art) return null;
     target = target || feedHeaderTarget(art);
@@ -2771,6 +2791,8 @@
     }
     const flLine = art.querySelector('.xamfl-line');
     if (flLine && flLine.closest('article') === art && !flLine.children.length) flLine.remove();
+    const pills = el.querySelectorAll('.xam-badge, .xam-heat:not(.xam-heat-q)');
+    for (let i = 0; i < pills.length; i++) equalizeActionPill(pills[i]);
     return el;
   }
 
