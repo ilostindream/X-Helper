@@ -112,7 +112,7 @@ ok('巡查 title/黑名单/风险标签', () => {
 ok('时间线流速徽章卡', () => {
   assert.ok(ct.includes('classifyVelocity') && !ct.includes('S.heatRise'), '阈值固定走 insight 单源（S2-15）');
   assert.ok(ct.includes('rgba(22,163,74,.25)') && ct.includes('rgba(234,88,12,.25)') && ct.includes('rgba(220,38,38,.25)'), '三档底 alpha .25');
-  assert.ok(ct.includes('height:20px;padding:2px 7px 2px 6px') && ct.includes('font-size:12px;font-weight:700'), '徽章尺寸');
+  assert.ok(ct.includes('height:18px;padding:0 6px 0 5px') && ct.includes('font-size:11px;font-weight:600'), '徽章尺寸');
   assert.ok(ct.includes('cursor:pointer') && ct.includes('.xam-heat:hover{transform:translateY(-1px);filter:brightness(1.06)}'), 'hover');
   assert.ok(ct.includes('tt.leave(ev)') && ct.includes('isShownFor'), '速度徽章 hover-intent leave + click 切换');
   assert.ok(ct.includes('formula:') && ct.includes('eng: {'), '卡含公式/互动拆解（Stone 补回原版新版三块）');
