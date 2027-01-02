@@ -3065,24 +3065,56 @@
    * 开关与冷却（normal 45 分钟 / low 3 小时），同信号不重复。 */
   const perchLife = { timer: 0, action: '', actionUntil: 0, lastActionAt: 0, lastPatrolAt: Date.now(),
     lastInteractAt: Date.now(), lastBubbleAt: 0, seen: {}, prevLive: null, prevFans: null, prevTopViews: null, wakeUntil: 0 };
+  const PERCH_TAP_LINES = [
+    ['摸两下就行，别薅秃了', 'Easy on the ears!', 'やさしくなでてね'],
+    ['刚伸完懒腰，继续帮你盯盘', 'Stretched and watching!', 'のび完了、見張り再開'],
+    ['有新热点随时叫我', 'Ping me on hot topics', '話題が出たら呼んでね'],
+    ['今天节奏不错，接着稳', 'Nice pace today', 'いいペースだね'],
+    ['别光看数字，记得喝口水', 'Hydrate between refreshes', '合間にお水も飲んでね'],
+    ['刚原地转了一圈，运气加一', 'One spin for good luck', 'くるっと運気アップ'],
+    ['评论区有追问记得趁热接', 'Fresh replies keep heat up', 'コメントは早めに返そ'],
+    ['先写短的试试水也挺香', 'Short hooks test fast', '短文で反応見ても◎'],
+    ['刚才差点溜达出边框', 'Almost dashed off edge', '端っこまで走っちゃった'],
+    ['我守着顶栏，你安心写', 'I watch stats, you write', '数字は見とくから執筆集中']
+  ];
+  const PERCH_IDLE_LINES = [
+    ['好久没动静咯，要不要发条短的', 'Quiet hour—got a quick note?', 'そろそろ一本どう？'],
+    ['发完头一小时最吃回复', 'First hour loves replies', '投稿後1時間が勝負'],
+    ['翻翻对标号，说不定有新切角', 'Check benchmarks for angles', 'ベンチマーク見てみる？'],
+    ['刚跑了趟巡逻，风平浪静', 'All quiet on patrol', '見回り異常なし']
+  ];
+  function perchPickLine(pool) {
+    if (!pool || !pool.length) return '';
+    if (!perchLife.lastLineIdx) perchLife.lastLineIdx = {};
+    const key = pool === PERCH_TAP_LINES ? 'tap' : 'idle';
+    let idx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && idx === perchLife.lastLineIdx[key]) idx = (idx + 1) % pool.length;
+    perchLife.lastLineIdx[key] = idx;
+    const row = pool[idx];
+    return L3(row[0], row[1], row[2]);
+  }
   function perchSetAction(name, ms) {
     const el = perchEl(); if (!el) return;
-    el.classList.remove('act-peek', 'act-patrol', 'act-hop', 'act-sleep', 'act-wave', 'act-tilt', 'act-pout');
+    el.classList.remove(
+      'act-peek', 'act-patrol', 'act-hop', 'act-sleep', 'act-wave', 'act-tilt', 'act-pout',
+      'act-nod', 'act-lean', 'act-yawn', 'act-shrug', 'act-celebrate', 'act-dash', 'act-twirl'
+    );
     perchLife.action = name || '';
     perchLife.actionUntil = name ? Date.now() + (ms || 1000) : 0;
     if (name) { el.classList.add('act-' + name); perchLife.lastActionAt = Date.now(); }
   }
-  function perchBubble(text, hop) {
+  function perchBubble(text, hop, force) {
     const el = perchEl(); const b = $('xwbPerchBubble');
     if (!el || !b || el.hidden || perchAnim) return false;
-    if (settings && settings.aiSpriteQuotes === false) return false;
-    const cool = settings && settings.aiSpritePeekFreq === 'low' ? 3 * 3600000 : 45 * 60000;
+    if (!force && settings && settings.aiSpriteQuotes === false) return false;
+    const cool = force ? 2500 : (settings && settings.aiSpritePeekFreq === 'low' ? 60 * 60000 : 8 * 60000);
     if (Date.now() - perchLife.lastBubbleAt < cool) return false;
     perchLife.lastBubbleAt = Date.now();
     b.textContent = text; b.hidden = false;
     requestAnimationFrame(() => b.classList.add('is-on'));
-    setTimeout(() => { b.classList.remove('is-on'); setTimeout(() => { b.hidden = true; }, 300); }, 5200);
-    if (hop && !perchReducedMotion()) perchSetAction('hop', 1250);
+    clearTimeout(perchLife.bubbleTimer);
+    perchLife.bubbleTimer = setTimeout(() => { b.classList.remove('is-on'); setTimeout(() => { b.hidden = true; }, 300); }, 4800);
+    if (hop && !perchReducedMotion()) perchSetAction(hop === 'celebrate' ? 'celebrate' : 'hop', hop === 'celebrate' ? 1700 : 1250);
     return true;
   }
   function perchSignalCheck() {
@@ -3100,7 +3132,7 @@
     if (live != null && perchLife.prevLive != null && live > perchLife.prevLive) {
       const wan = Math.floor(live / 10000);
       if (wan > Math.floor(perchLife.prevLive / 10000) && wan >= 1 && !seen['wan' + wan]) {
-        seen['wan' + wan] = 1; perchBubble(L3('今日破 ' + wan + ' 万啦', 'Past ' + wan + '0k today!', '本日' + wan + '万突破'), true);
+        seen['wan' + wan] = 1; perchBubble(L3('今日破 ' + wan + ' 万啦', 'Past ' + wan + '0k today!', '本日' + wan + '万突破'), 'celebrate');
       } else if (live - perchLife.prevLive >= 500) {
         perchBubble(L3('刚涨 +' + C.count(live - perchLife.prevLive, lang()) + ' 曝光', 'Just +' + C.count(live - perchLife.prevLive, lang()) + ' views', '表示が増えたよ'), true);
       }
@@ -3116,11 +3148,11 @@
       perchBubble(days === 0 ? L3('今天发放啦', 'Payout today', '今日入金だよ') : L3(days + ' 天后发放', 'Payout in ' + days + 'd', days + '日後に入金'), false);
     }
     if (topViews != null && perchLife.prevTopViews != null && Math.floor(topViews / 10000) > Math.floor(perchLife.prevTopViews / 10000) && topViews >= 10000) {
-      perchBubble(L3('有帖冲到 ' + C.count(topViews, lang()) + ' 啦', 'A post hit ' + C.count(topViews, lang()), '投稿が伸びてる'), true);
+      perchBubble(L3('有帖冲到 ' + C.count(topViews, lang()) + ' 啦', 'A post hit ' + C.count(topViews, lang()), '投稿が伸びてる'), 'celebrate');
     }
     if (lastPostAt && Date.now() - lastPostAt > 6 * 3600000 && !seen['idle' + new Date().toDateString()]) {
       seen['idle' + new Date().toDateString()] = 1;
-      perchBubble(L3('好久没动静咯', 'Quiet for a while', 'しばらく静かだね'), false);
+      perchBubble(perchPickLine(PERCH_IDLE_LINES), false);
     }
     if (live != null) perchLife.prevLive = live;
     if (fans != null) perchLife.prevFans = fans;
@@ -3137,10 +3169,18 @@
     const night = h >= 2 && h < 6.5;
     if (night && now > perchLife.wakeUntil) { if (perchLife.action !== 'sleep') perchSetAction('sleep', 60000); return; }
     if (perchLife.action === 'sleep') perchSetAction('');
-    if (now - perchLife.lastPatrolAt > 15 * 60000 && now - perchLife.lastActionAt > 60000) {
-      perchLife.lastPatrolAt = now; perchSetAction('patrol', 9200); return;
+    if (now - perchLife.lastPatrolAt > 6 * 60000 && now - perchLife.lastActionAt > 45000) {
+      perchLife.lastPatrolAt = now;
+      if (Math.random() < 0.55) perchSetAction('dash', 3300);
+      else perchSetAction('patrol', 9200);
+      return;
     }
-    if (now - perchLife.lastInteractAt > 4 * 60000) { if (perchLife.action !== 'peek') perchSetAction('peek', 60000); return; }
+    if (now - perchLife.lastInteractAt > 3 * 60000) {
+      const idleActs = ['peek', 'lean', 'yawn'];
+      const nextIdle = idleActs[Math.floor(Math.random() * idleActs.length)];
+      if (perchLife.action !== nextIdle) perchSetAction(nextIdle, nextIdle === 'yawn' ? 1500 : 14000);
+      return;
+    }
     if (perchLife.action) perchSetAction('');
   }
   function perchLifeStart() {
@@ -3163,8 +3203,14 @@
       return;
     }
     if (perchReducedMotion()) return;
-    const acts = ['wave', 'tilt', 'pout'];
-    perchSetAction(acts[Math.floor(Math.random() * acts.length)], 950);
+    const acts = [
+      ['twirl', 820], ['celebrate', 1700], ['dash', 3250],
+      ['nod', 1150], ['lean', 1200], ['shrug', 780],
+      ['yawn', 1450], ['wave', 950], ['tilt', 950], ['pout', 950]
+    ];
+    const pick = acts[Math.floor(Math.random() * acts.length)];
+    perchSetAction(pick[0], pick[1]);
+    perchBubble(perchPickLine(PERCH_TAP_LINES), false, true);
   }
   function settlePerchFlight() {
     if (!perchAnim) return;
