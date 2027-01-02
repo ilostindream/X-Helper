@@ -1714,7 +1714,7 @@
  "排名": "Rank",
  "排序": "Sort",
  "排序方式": "Sort by",
- "动态速览": "Boost Radar",
+ "动态速览": "Live Glance",
  "接口地址": "API URL",
  "接口编号失效": "The channel ID is stale",
  "接口编号已自动更换仍失效，请到 X 页面按 F5 刷新后重试": "The channel ID was auto-rotated and still fails — press F5 on the X page to refresh and retry",
@@ -3545,7 +3545,6 @@
  "显示「本页热点」页签": "Show the \"Hot on this page\" tab",
  "关闭后动态速览只剩「今日活跃」页签；只统计当前页面已加载的推文，不发额外请求": "When off, only the \"Active today\" tab remains; counts only posts already loaded on the current page, no extra requests",
  "榜单随滚动自动更新（250ms 防抖）。面板头部点 ✕ 关闭整个动态速览（本次浏览），刷新页面或在设置页重新开启任一页签即恢复。生效范围与显示列在热点页签的齿轮设置里。等级图标含义见上方「推文热度标」。": "The chart updates as you scroll (250ms debounce). The ✕ in the panel header closes the whole Live Glance panel for this browsing session; refresh the page or re-enable either tab in settings to restore it. Scope and columns live in the gear settings on the Hot tab. See \"Timeline intel card\" above for tier icons.",
- "动态速览": "Live Glance",
  "两页签共用；拖到屏幕边缘或点头部箭头，按就近边收起，悬停展开": "Shared by both tabs; drag to a screen edge or click the header arrow to dock toward the nearer side, hover to expand",
  "重置动态速览位置": "Reset the Live Glance panel position",
  "在 X 右栏显示话题榜 / 增速榜 / 热贴榜 / 海外榜，与动态速览的「本页热点」页签互不干扰": "Show the topic chart / growth chart / hot-post chart / global chart in X's right column, independent of the \"Hot on this page\" tab of the Live Glance panel",
@@ -3751,7 +3750,7 @@
  "近期热门": "Popular",
  "这项统计暂未更新": "This breakdown is not available yet",
  "连接来源": "Connected via",
- "主页近况卡": "Author profile insights",
+ "主页近况卡": "Profile snapshot",
  "在作者主页资料下方显示近 30 天表现、热门与最新帖子（发布时段/内容分布为 Pro）；信息流作者名旁悬停图标可看账号底细与 AI 拆解": "Shows last-30-days performance, popular and latest posts under an author profile (posting times / content mix are Pro); hover the icon by an author name in the feed for account details and an AI breakdown",
  "按增速": "By velocity",
  "定位原帖": "Locate post",
@@ -3800,7 +3799,7 @@
  "打开设置页": "Open settings page",
  "今日活跃数据已清空": "Today's activity data cleared",
  "已清除忽略作者": "Ignored authors cleared",
-  "X-Helper": "X-Helper",
-  "X-Helper · v": "X-Helper · v",
-  "X-Helper · 设置": "X-Helper · Settings"
+ "X-Helper": "X-Helper",
+ "X-Helper · v": "X-Helper · v",
+ "X-Helper · 设置": "X-Helper · Settings"
 }

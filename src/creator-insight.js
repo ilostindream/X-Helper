@@ -632,7 +632,7 @@
   function profileHtml(state, tr) {
     var t = typeof tr === 'function' ? tr : function (s) { return s; };
     var s = state || {}, lang = langOf(s.lang);
-    var title = s.perf ? t('近 30 天表现') : t('作者洞察');
+    var title = s.perf ? t('近 30 天表现') : t('主页近况卡');
     var bar = '<div class="xam-ci-bar">' + ICON.bars + '<b>' + escHtml(title) + '</b>' +
       (s.sampleNote ? '<small>' + escHtml(s.sampleNote) + '</small>' : '') +
       '<button type="button" class="xam-ci-collapse" data-ci-act="collapse" aria-expanded="' +
@@ -1069,7 +1069,7 @@
     overlay.className = 'xam-ci-overlay' + (isDark() ? ' dark' : '');
     overlay.setAttribute('data-xam-owned', '1');
     overlay.innerHTML = '<div class="xam-ci-card" role="dialog" aria-modal="true" aria-label="' +
-      escHtml(t('作者洞察')) + '"></div>';
+      escHtml(t('主页近况卡')) + '"></div>';
     document.body.appendChild(overlay);
     dossier = {
       el: overlay, state: state, article: article || null,
@@ -1442,8 +1442,8 @@
     btn.setAttribute('data-xam-owned', '1');
     btn.setAttribute('data-ci-handle', ref.handle);
     btn.setAttribute('data-ci-id', ref.id);
-    btn.setAttribute('aria-label', t('作者洞察') + ' @' + ref.handle);
-    btn.title = t('作者洞察');
+    btn.setAttribute('aria-label', t('主页近况卡') + ' @' + ref.handle);
+    btn.title = t('主页近况卡');
     btn.innerHTML = ICON.lens;
     btn.addEventListener('click', function (e) {
       e.preventDefault();
