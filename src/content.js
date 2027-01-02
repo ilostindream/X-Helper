@@ -2526,7 +2526,7 @@
       'margin-left:' + (quoted ? 'auto' : '4px') + ';margin-right:' + (quoted ? '0' : '2px') + ';' +
       'border-radius:999px;border:0;box-shadow:none;font-size:11px;font-weight:600;line-height:1;' +
       'color:' + tier.color + ';background:' + tier.bg + ';white-space:nowrap;font-family:inherit;' +
-      'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;vertical-align:middle;cursor:pointer;box-sizing:border-box;position:relative;z-index:1;';
+      'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;vertical-align:middle;cursor:pointer;box-sizing:border-box;position:relative;top:-2px;z-index:1;';
   }
   function bindHeatBadge(el, d, vph, art, quoted) {
     // 徽章是 <button type=button>，引用徽章 mouseenter stopPropagation
@@ -3235,7 +3235,7 @@
       btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'xam-sprite-entry xam-feed-write-btn';
-      btn.style.cssText = 'position:relative;z-index:1;margin-left:auto;margin-right:6px;flex:0 0 auto;align-self:center;' +
+      btn.style.cssText = 'position:relative;top:-2px;z-index:1;margin-left:auto;margin-right:6px;flex:0 0 auto;align-self:center;' +
         'display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 5px;border-radius:999px;border:0;vertical-align:middle;' +
         'background:transparent;color:var(--xam-icon,#536471);font-size:12px;font-weight:700;line-height:1;' +
         'white-space:nowrap;cursor:pointer;font-family:inherit;box-sizing:border-box;';
