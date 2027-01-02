@@ -1173,9 +1173,8 @@
     '</div>';
   }
   function shellFootHtml() {
-    // 底栏：左同步行+版本号，中「更新数据」chip，右关注作者 / 好评 chip
+    // 底栏：左同步行+版本号，右关注作者 / 好评 chip（同步唯一入口在顶栏「立即同步」）
     return '<div class="xwb-foot"><div class="xwb-foot-meta"><div class="xwb-foot-sync-row"><span class="xwb-sync xwb-sync-st" id="xwbSync" role="status" aria-live="polite"><i></i><span>' + esc(t('本地数据')) + '</span></span></div>' + versionBtnHtml('xwb-foot-ver') + '</div>' +
-      '<button type="button" lang="' + (shellLang === 'en' ? 'en' : shellLang === 'ja' ? 'ja' : 'zh') + '" class="xwb-foot-chip xwb-foot-update" id="xwbFootUpdate" data-act="sync-now">' + IC.refresh + '<span>' + esc(L3('更新数据', 'Update data', 'データを更新')) + '</span></button>' +
       '<span class="xwb-footlinks">' +
       '<a class="xwb-foot-chip" href="https://x.com/lostindream" target="_blank" rel="noopener" title="' + esc(L3('在 X 上关注作者 @lostindream', 'Follow the author @lostindream on X', 'X で作者 @lostindream をフォロー')) + '">' + esc(t('关注作者')) + '</a>' +
       '<a class="xwb-foot-chip xwb-foot-rate" href="' + esc(reviewUrl()) + '" target="_blank" rel="noopener" title="' + esc(t('去 Chrome 应用商店给个好评')) + '"><span class="xwb-rate-star" aria-hidden="true">★</span> ' + esc(t('好评')) + '</a>' +
@@ -1318,7 +1317,7 @@
     });
   }
   // 同步按钮状态（手动/自动共用）：同步中文字+旋转+禁用，原版同构
-  let syncBtnWasFocused = false, footUpdateWasFocused = false;
+  let syncBtnWasFocused = false;
   // 第二十五轮 A：手动/自动两路同步状态取或——此前共用一个
   // 布尔，手动先结束会解禁按钮而自动仍在飞（可连点再发一轮），自动
   // 事件也会覆盖手动的焦点记录。source 缺省=按当前两路状态重绘
@@ -1328,23 +1327,6 @@
     if (source === 'manual') manualSyncing = !!syncing;
     else if (source === 'auto') autoSyncing = !!syncing;
     syncing = manualSyncing || autoSyncing;
-    // 底栏「更新数据」照原版 view.js:737-744 renderUpdateButton：同步中 spinning+
-    // 「更新中…」+禁用，data-idle-label 撑住原宽防跳动（styles.js:427-430）
-    const footBtn = $('xwbFootUpdate');
-    if (footBtn) {
-      if (syncing && document.activeElement === footBtn) footUpdateWasFocused = true;
-      footBtn.classList.toggle('spinning', !!syncing);
-      footBtn.disabled = !!syncing;
-      if (syncing) footBtn.setAttribute('aria-busy', 'true'); else footBtn.removeAttribute('aria-busy');
-      const idle = L3('更新数据', 'Update data', 'データを更新');
-      footBtn.innerHTML = IC.refresh + (syncing
-        ? '<span data-idle-label="' + esc(idle) + '">' + esc(L3('更新中…', 'Updating…', '更新中…')) + '</span>'
-        : '<span>' + esc(idle) + '</span>');
-      if (!syncing && footUpdateWasFocused) {
-        footUpdateWasFocused = false;
-        if (footBtn.isConnected && (!document.activeElement || document.activeElement === document.body)) footBtn.focus({ preventScroll: true });
-      }
-    }
     const btn = $('xwbRefresh');
     if (!btn) return;
     // 第十九轮 C：头部同步钮不在 render 焦点恢复范围（只恢复 body 内
@@ -1616,8 +1598,6 @@
       });
     }
     ($('xwbRefresh') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; triggerManualSync(); });
-    // 底栏「更新数据」与头部「立即同步」共用同一真刷新链（原版 main.js:8635 sync-now→triggerSync('manual')）
-    ($('xwbFootUpdate') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; triggerManualSync(); });
     setSyncBtnState(); // 整壳重建（切语言）后新钮按两路状态恢复禁用/旋转
 
     ($('xwbSetup') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; openPanelSettings(); });
