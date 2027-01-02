@@ -295,7 +295,6 @@
   };
   const ic = (n) => '<span class="xwb-ic" aria-hidden="true">' + (IC[n] || '') + '</span>';
   // 黑气泡提示（替代原生 title 白底提示）：悬停/聚焦由 onTipOver 统一驱动
-  const GH_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>'; // 原版 view.js:520
   // 正文 title 照原版 tweetTitleAttr：译文+空行+原文：原文
   function wrapTooltipLines(str, width, maxLen) {
     const clean = String(str || '').replace(/\r/g, '').trim();
@@ -1174,11 +1173,10 @@
     '</div>';
   }
   function shellFootHtml() {
-    // 底栏：左同步行+版本号，中「更新数据」chip，右三链接 chip
+    // 底栏：左同步行+版本号，中「更新数据」chip，右关注作者 / 好评 chip
     return '<div class="xwb-foot"><div class="xwb-foot-meta"><div class="xwb-foot-sync-row"><span class="xwb-sync xwb-sync-st" id="xwbSync" role="status" aria-live="polite"><i></i><span>' + esc(t('本地数据')) + '</span></span></div>' + versionBtnHtml('xwb-foot-ver') + '</div>' +
       '<button type="button" lang="' + (shellLang === 'en' ? 'en' : shellLang === 'ja' ? 'ja' : 'zh') + '" class="xwb-foot-chip xwb-foot-update" id="xwbFootUpdate" data-act="sync-now">' + IC.refresh + '<span>' + esc(L3('更新数据', 'Update data', 'データを更新')) + '</span></button>' +
       '<span class="xwb-footlinks">' +
-      '<a class="xwb-foot-chip xwb-foot-gh" href="https://github.com/ilostindream/X-Helper" target="_blank" rel="noopener" data-xwb-tip="gh" aria-label="' + esc(L3('查看 GitHub 开源仓库，欢迎复刻和 Star', 'Open-source on GitHub — fork or Star', 'GitHub のオープンソースを見る')) + '">' + GH_ICON + esc(L3('开源', 'GitHub', 'オープンソース')) + '<span class="xwb-tip-src" hidden><div class="xwb-tip-tt">' + esc(L3('GitHub 已开源', 'Open Source on GitHub', 'GitHub で公開中')) + '</div><div class="xwb-tip-tr"><span>' + esc(L3('仓库', 'Repo', 'リポジトリ')) + '</span><b>ilostindream/X-Helper</b></div><div class="xwb-tip-tn">' + esc(L3('全部源码公开，感兴趣可以复刻一份自己改，顺手也期待给个 Star ⭐', 'Full source code is open. Feel free to fork and customize it, and a Star ⭐ is always welcome!', 'ソースは全公開。フォークして自由にカスタマイズを。Star ⭐ も歓迎！')) + '</div></span></a>' +
       '<a class="xwb-foot-chip" href="https://x.com/lostindream" target="_blank" rel="noopener" title="' + esc(L3('在 X 上关注作者 @lostindream', 'Follow the author @lostindream on X', 'X で作者 @lostindream をフォロー')) + '">' + esc(t('关注作者')) + '</a>' +
       '<a class="xwb-foot-chip xwb-foot-rate" href="' + esc(reviewUrl()) + '" target="_blank" rel="noopener" title="' + esc(t('去 Chrome 应用商店给个好评')) + '"><span class="xwb-rate-star" aria-hidden="true">★</span> ' + esc(t('好评')) + '</a>' +
       '</span>' +

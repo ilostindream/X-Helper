@@ -19,7 +19,7 @@ const mf = JSON.parse(read('manifest.json'));
 ok('底栏结构：foot-meta（同步行+版本号下行）→更新数据→links（view.js:780-794）', () => {
   const foot = js.slice(js.indexOf('class="xwb-foot"'), js.indexOf('class="xwb-foot"') + 2600);
   const order = ['xwb-foot-meta', 'xwb-foot-sync-row', 'id="xwbSync"', "versionBtnHtml('xwb-foot-ver')",
-    'id="xwbFootUpdate"', 'xwb-footlinks', 'xwb-foot-gh', '关注作者', 'xwb-foot-rate'];
+    'id="xwbFootUpdate"', 'xwb-footlinks', '关注作者', 'xwb-foot-rate'];
   let at = -1;
   for (const k of order) { const i = foot.indexOf(k); assert.ok(i > at, k + ' 顺序'); at = i; }
   assert.ok(foot.includes('<div class="xwb-foot-meta">'), 'foot-meta 为 div 纵列');
