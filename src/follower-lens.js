@@ -422,8 +422,8 @@
     if (!art || !host || !art.contains(host)) return null;
     // 2027-01-02：若内容侧已建共享操作条（发N / 流速 / 参考本文创作），
     // 直接把关注者徽章放进同一条，避免第二行割裂。
-    const shared = art.querySelector('.xam-actions-row');
-    if (shared && shared.closest('article') === art) {
+    const shared = typeof art.querySelector === 'function' ? art.querySelector('.xam-actions-row') : null;
+    if (shared && shared.closest && shared.closest('article') === art) {
       shared.insertBefore(badge, shared.firstChild);
       return null;
     }
@@ -445,7 +445,8 @@
     const built = buildBadge(handle, false);
     if (!built) return;
     let line = null;
-    const sharedRow = un.closest && un.closest('article') && un.closest('article').querySelector('.xam-actions-row');
+    const artEl = un.closest && un.closest('article');
+    const sharedRow = artEl && typeof artEl.querySelector === 'function' ? artEl.querySelector('.xam-actions-row') : null;
     if (sharedRow) {
       sharedRow.insertBefore(built.wrap, sharedRow.firstChild);
     } else if (S.flLayout === 'below') {
