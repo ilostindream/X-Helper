@@ -1809,6 +1809,7 @@
       else if (a === 'set-toggle') { wbDraft[v] = !wbDraft[v]; render(); }
       else if (a === 'set-peek') { wbDraft.aiSpritePeekFreq = v; render(); }
       else if (a === 'set-peek-normal') { wbDraft.aiSpritePeekFreq = 'normal'; render(); }
+      else if (a === 'set-mood-freq') { const mf = ['off', 'low', 'normal', 'high'].indexOf(v) >= 0 ? v : 'normal'; wbDraft.aiSpriteMoodFreq = mf; render(); }
       else if (a === 'set-rg-freq-normal') { wbDraft.replyReviewFreq = 'normal'; render(); }
       else if (a === 'set-unmute') { if (wbDraft) wbDraft.mutedUntil = 0;
         try { chrome.storage.local.get(['xam_ai_sprite_state_v1', HOT_PEEK_KEY], (r) => {
@@ -2238,17 +2239,23 @@
     const next = heroMoodBag.pop();
     return next === heroState.mood && heroMoodBag.length ? heroMoodBag.pop() : next;
   }
+  function moodFreq() {
+    const v = settings && settings.aiSpriteMoodFreq;
+    return ['off', 'low', 'normal', 'high'].indexOf(v) >= 0 ? v : 'normal';
+  }
   function scheduleHeroMoodTick() {
     if (heroMoodTimer) clearTimeout(heroMoodTimer);
+    const fq = moodFreq();
+    const gap = fq === 'low' ? 6500 : fq === 'high' ? 1800 : 3200;
     heroMoodTimer = setTimeout(() => {
       heroMoodTimer = 0;
-      if (isHeroActive() && !heroState.thoughtOpen && !heroState.kneading &&
+      if (fq !== 'off' && isHeroActive() && !heroState.thoughtOpen && !heroState.kneading &&
         !heroState.springing && !heroState.reacting) {
         heroState.mood = nextHeroCycleMood();
         applyHeroDom();
       }
       scheduleHeroMoodTick();
-    }, 3200);
+    }, gap);
   }
   function hideHeroThought() {
     if (!heroState.thoughtOpen && !heroState.reacting) return;
@@ -2279,7 +2286,7 @@
       bubbleState.idx = (bubbleState.idx + 1) % ideas.length;
       heroState.thoughtText = ideas[bubbleState.idx].label;
       heroState.thoughtOpen = true;
-      heroState.mood = ideas[bubbleState.idx].mood || (bubbleState.idx % 2 === 0 ? 'wave' : 'doodle');
+      heroState.mood = moodFreq() === 'off' ? 'idle' : (ideas[bubbleState.idx].mood || (bubbleState.idx % 2 === 0 ? 'wave' : 'doodle'));
       const spark = bubble.querySelector('.xwb-bubble-spark');
       if (spark) spark.hidden = true;
       bubble.hidden = false;
@@ -3199,14 +3206,17 @@
     const night = h >= 2 && h < 6.5;
     if (night && now > perchLife.wakeUntil) { if (perchLife.action !== 'sleep') perchSetAction('sleep', 60000); return; }
     if (perchLife.action === 'sleep') perchSetAction('');
+    const mfq = moodFreq();
+    if (mfq === 'off') { if (perchLife.action) perchSetAction(''); return; }
     if (now - perchLife.lastPatrolAt > 6 * 60000 && now - perchLife.lastActionAt > 45000) {
       perchLife.lastPatrolAt = now;
       if (Math.random() < 0.55) perchSetAction('dash', 3300);
       else perchSetAction('patrol', 9200);
       return;
     }
-    // 最小化停靠时也要有存在感：每 6 秒左右自动播一个动作（不再等 45 秒静止）
-    if (now - (perchLife.lastAutoAt || 0) > 6000) {
+    // 最小化停靠时也要有存在感：按「招财猫动作频率」设置自动播动作
+    const autoGap = mfq === 'low' ? 15000 : mfq === 'high' ? 3000 : 6000;
+    if (now - (perchLife.lastAutoAt || 0) > autoGap) {
       const autoActs = ['nod', 'tilt', 'wave', 'shrug', 'celebrate', 'twirl', 'yawn', 'lean', 'kiss'];
       const apool = autoActs.filter((a) => a !== perchLife.action);
       const act = apool[Math.floor(Math.random() * apool.length)] || 'nod';
@@ -4847,6 +4857,7 @@
       ['aiSpriteCustomSvg', (v) => (typeof v === 'string' && v.length <= 256 * 1024 ? v : ''), ns.aiSpriteCustomSvg],
       ['aiSpriteQuotes', flag, ns.aiSpriteQuotes],
       ['aiSpritePeekFreq', (v) => (v === 'low' ? 'low' : 'normal'), ns.aiSpritePeekFreq],
+      ['aiSpriteMoodFreq', (v) => (['off', 'low', 'normal', 'high'].indexOf(v) >= 0 ? v : 'normal'), ns.aiSpriteMoodFreq],
       ['aiSpritePeekCooldownMin', clampInt(5, 1440, 45), ns.aiSpritePeekCooldownMin],
       ['aiSpritePeekDailyMax', clampInt(1, 50, 5), ns.aiSpritePeekDailyMax],
       ['aiSpriteReplyStyle', (v) => String(v || ''), ns.aiSpriteReplyStyle],
@@ -6061,6 +6072,15 @@
           skinList.map(skinCard).join('') + customCard + '</div>',
         '<div class="xwb-set-note">' + esc(L3('点选即时生效，全部小推一起换装', 'Applies instantly to every XBot', '選ぶと全てのXBotに即時反映')) + '</div>',
         '<div class="xwb-set-note">' + esc(customNote) + '</div>',
+        (() => {
+          const mfCur = ['off', 'low', 'normal', 'high'].indexOf(d.aiSpriteMoodFreq) >= 0 ? d.aiSpriteMoodFreq : 'normal';
+          const mfOpts = [['off', L3('关闭', 'Off', 'オフ')], ['low', L3('低频', 'Low', '低頻度')], ['normal', L3('标准', 'Normal', '標準')], ['high', L3('高频', 'High', '高頻度')]];
+          return '<div class="xwb-set-label">' + esc(L3('招财猫动作频率', 'Lucky cat action frequency', '招き猫のアクション頻度')) + '</div>' +
+            '<div class="xwb-set-segs xwb-set-moodfreq" role="group" aria-label="' + esc(L3('招财猫动作频率', 'Lucky cat action frequency', '招き猫のアクション頻度')) + '">' +
+            mfOpts.map(([v, lb]) => '<button type="button" class="xwb-set-seg' + (mfCur === v ? ' on' : '') + '" data-act="set-mood-freq" data-v="' + v + '" aria-pressed="' + (mfCur === v) + '">' + esc(lb) + '</button>').join('') +
+            '</div>' +
+            '<div class="xwb-set-note">' + esc(L3('控制展开面板和最小化停靠时招财猫的随机动作频率；关闭后只保留待机呼吸', 'Controls random lucky-cat actions in the panel and minimized dock; Off keeps idle breathing only', 'パネルと最小化時の招き猫のランダム動作頻度。オフは待機モーションのみ')) + '</div>';
+        })(),
         // 主动提醒组：热帖/数据变化/评论巡检一列表，推文旁快捷入口独立第二列表
         '<div class="xwb-set-reminders"><div class="xwb-set-reminders-title">' + esc(t('主动提醒')) + '</div>',
         '<div class="xwb-set-toggle-list">',

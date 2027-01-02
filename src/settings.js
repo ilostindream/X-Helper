@@ -196,6 +196,7 @@
     aiSpriteQuotes: true,
     copilotAutoPeek: true, metricAutoPeek: true, replyGuardAutoPeek: true, // 0.1.30 三类提醒
     aiSpritePeekFreq: 'normal',
+    aiSpriteMoodFreq: 'normal', // 招财猫动作频率：off 关闭 | low 低频 | normal 标准 | high 高频
     aiSpritePeekCooldownMin: 45, // 趋势热帖自动弹出冷却（分钟，可自定义）
     aiSpritePeekDailyMax: 5,     // 趋势热帖自动弹出每天最多次数（可自定义）
     aiSpriteReplyStyle: '',   // 小推回复风格模板（空=用 reply-review-core 默认模板，设置页可编辑）
@@ -415,6 +416,7 @@
     s.aiSpriteQuotes = s.copilotAutoPeek;
     s.replyReviewAuto = s.replyGuardAutoPeek;
     s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
+    s.aiSpriteMoodFreq = ['off', 'low', 'normal', 'high'].indexOf(s.aiSpriteMoodFreq) >= 0 ? s.aiSpriteMoodFreq : 'normal';
     s.aiSpritePeekCooldownMin = clampInt(s.aiSpritePeekCooldownMin, 5, 1440, 45);
     s.aiSpritePeekDailyMax = clampInt(s.aiSpritePeekDailyMax, 1, 50, 5);
     s.aiSpriteReplyStyle = (typeof s.aiSpriteReplyStyle === 'string' ? s.aiSpriteReplyStyle : '').slice(0, 6000); // 第二十四轮 E：同 flCustomDomains 非字符串作废
