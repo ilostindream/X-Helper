@@ -1656,7 +1656,7 @@
 
   // hero 精灵心情系统：心情 idle/look/wave/doodle/wink 随机轮动、气泡 wave/doodle
   // 交替、按住揉脸 knead-pout/stretch/dizzy/pat；触发逻辑在。
-  const HERO_MOODS = ['idle', 'look', 'wave', 'doodle', 'wink', 'hop', 'tilt', 'nod', 'spin'];
+  const HERO_MOODS = ['idle', 'look', 'wave', 'doodle', 'wink', 'hop', 'tilt', 'nod', 'spin', 'turn', 'roam', 'kiss'];
   const HERO_SPIRIT_THOUGHTS = {
     zh: ['主人，写一篇吗？', '有灵感？点我写~', '今天发一条？✨', '点我出 3 版草稿', '把热帖写成一条？'],
     en: ['Draft a post?', 'Got an idea? ✨', 'Write one today?', '3 quick drafts?', 'Ready to write~'],

@@ -2171,7 +2171,7 @@
         morning: prompts[2], forenoon: prompts[2], noon: prompts[2],
         afternoon: prompts[1], evening: prompts[3], night: prompts[4], deepnight: prompts[1]
       };
-      const moods = ['wave', 'doodle', 'hop', 'tilt', 'wink', 'nod', 'look', 'spin'];
+      const moods = ['wave', 'doodle', 'hop', 'tilt', 'wink', 'nod', 'look', 'spin', 'turn', 'kiss', 'roam'];
       const rows = (seg && seg.lines) || [];
       return rows.map((row, i) => ({
         label: L3(row[0], row[1], row[2]),
@@ -2223,15 +2223,20 @@
       }
     }
   }
-  // 工作台大猫按时按序轮播全套动作（不再随机抽，避免只反复看到 tilt/spin）
-  const HERO_MOOD_CYCLE = ['wave', 'look', 'doodle', 'wink', 'hop', 'nod', 'tilt', 'spin'];
+  // 工作台大猫随机轮播全套动作（洗牌袋：顺序随机但每一轮 11 个动作都会出现）
+  const HERO_MOOD_CYCLE = ['wave', 'look', 'doodle', 'wink', 'hop', 'nod', 'tilt', 'spin', 'turn', 'roam', 'kiss'];
+  let heroMoodBag = [];
   function nextHeroCycleMood() {
-    const seq = HERO_MOOD_CYCLE;
-    const curIdx = seq.indexOf(heroState.mood);
-    if (typeof heroState.moodCycleIdx !== 'number') heroState.moodCycleIdx = 0;
-    const nextIdx = curIdx >= 0 ? (curIdx + 1) % seq.length : (heroState.moodCycleIdx % seq.length);
-    heroState.moodCycleIdx = nextIdx + 1;
-    return seq[nextIdx];
+    if (!heroMoodBag.length) {
+      heroMoodBag = HERO_MOOD_CYCLE.slice();
+      for (let i = heroMoodBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = heroMoodBag[i]; heroMoodBag[i] = heroMoodBag[j]; heroMoodBag[j] = tmp;
+      }
+      if (heroMoodBag[heroMoodBag.length - 1] === heroState.mood) heroMoodBag.unshift(heroMoodBag.pop());
+    }
+    const next = heroMoodBag.pop();
+    return next === heroState.mood && heroMoodBag.length ? heroMoodBag.pop() : next;
   }
   function scheduleHeroMoodTick() {
     if (heroMoodTimer) clearTimeout(heroMoodTimer);
@@ -3118,7 +3123,7 @@
     const el = perchEl(); if (!el) return;
     el.classList.remove(
       'act-peek', 'act-patrol', 'act-hop', 'act-sleep', 'act-wave', 'act-tilt', 'act-pout',
-      'act-nod', 'act-lean', 'act-yawn', 'act-shrug', 'act-celebrate', 'act-dash', 'act-twirl'
+      'act-nod', 'act-lean', 'act-yawn', 'act-shrug', 'act-celebrate', 'act-dash', 'act-twirl', 'act-kiss'
     );
     perchLife.action = name || '';
     perchLife.actionUntil = name ? Date.now() + (ms || 1000) : 0;
@@ -3198,6 +3203,16 @@
       perchLife.lastPatrolAt = now;
       if (Math.random() < 0.55) perchSetAction('dash', 3300);
       else perchSetAction('patrol', 9200);
+      return;
+    }
+    // 最小化停靠时也要有存在感：每 6 秒左右自动播一个动作（不再等 45 秒静止）
+    if (now - (perchLife.lastAutoAt || 0) > 6000) {
+      const autoActs = ['nod', 'tilt', 'wave', 'shrug', 'celebrate', 'twirl', 'yawn', 'lean', 'kiss'];
+      const apool = autoActs.filter((a) => a !== perchLife.action);
+      const act = apool[Math.floor(Math.random() * apool.length)] || 'nod';
+      const adurs = { nod: 1150, tilt: 950, wave: 950, shrug: 780, celebrate: 1700, twirl: 820, yawn: 1450, lean: 1200, kiss: 1300 };
+      perchLife.lastAutoAt = now;
+      perchSetAction(act, adurs[act] || 1000);
       return;
     }
     if (now - perchLife.lastInteractAt > 45000) {
