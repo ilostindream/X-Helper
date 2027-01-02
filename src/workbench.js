@@ -2872,12 +2872,14 @@
       const m = earnMeta || {};
       const todayKey = new Date(Date.now() + tzOffsetMin(Date.now()) * 60000).toISOString().slice(0, 10);
       const dayStart = Date.parse(todayKey + 'T00:00:00Z') - tzOffsetMin(Date.now()) * 60000;
+      // 与展开侧栏「涨粉趋势 · 今日净增」同口径：优先读 X 全天日统计 followDaily，
+      // 缺失时才退回本地 fanSamples（避免只算「打开浏览器后」的差值导致 -1 vs +3 打架）
+      const rec = (m.followDaily || {})[todayKey];
+      if (rec && (rec.fol != null || rec.unfol != null)) return Math.round((Number(rec.fol) || 0) - (Number(rec.unfol) || 0));
       const pts = (Array.isArray(m.fanSamples) ? m.fanSamples : [])
         .filter((x) => x && x.ts >= dayStart && Number.isFinite(Number(x.followers)))
         .sort((a, b) => a.ts - b.ts);
       if (pts.length >= 2) return Math.round(Number(pts[pts.length - 1].followers) - Number(pts[0].followers));
-      const rec = (m.followDaily || {})[todayKey];
-      if (rec && (rec.fol != null || rec.unfol != null)) return Math.round((Number(rec.fol) || 0) - (Number(rec.unfol) || 0));
       return null;
     } catch (err) { return null; }
   }
