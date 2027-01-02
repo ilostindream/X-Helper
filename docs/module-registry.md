@@ -3,7 +3,7 @@
 规则：新模块先登记再写；content.js/workbench.js 双上帝模块冻结整块新增，只许加挂接点（S1-08）。
 加载方式：注入段（manifest）/ 页面（options/popup）/ SW（background）/ 懒加载或引用（i18n JSON 等）/ WAR 资源。
 范围声明（S5-11）：本表只登记主扩展 `src/` 全部文件（preflight 校验文件集一致，S5-11）；`mobile-ai/` 为独立嵌套扩展（自有 manifest，见文末小节）、`tools/` 工程脚本、`tests/` 测试不在本表范围。
-双上帝模块字节基线（S5-13，只降不升，preflight 校验）：content.js 735,771B、workbench.js 1,060,517B（2026-12-28 登记）；超基线须在提交说明指名对冲并更新基线。
+双上帝模块字节基线（S5-13，只降不升，preflight 校验）：content.js 736,805B、workbench.js 1,060,517B（2026-12-28 登记）；超基线须在提交说明指名对冲并更新基线。
 
 | 文件 | 加载方式 |
 |---|---|
@@ -28,7 +28,7 @@
 | src/context-reload-banner.js | 注入段（断连提示条，D042 登记） |
 | src/content.js | 注入段2 document_start ISOLATED |
 | src/creator-insight.css | 注入段5 document_idle ISOLATED |
-| src/creator-insight.js | 注入段5 document_idle ISOLATED |
+| src/creator-insight.js | WAR 资源（Phase 3 减法：idle 空闲懒加载） |
 | src/draft-photo-core.js | 注入段3 document_end ISOLATED |
 | src/earnings-core.js | 注入段2 document_start ISOLATED |
 | src/earnings-dashboard-core.js | 注入段2 document_start ISOLATED |
@@ -64,7 +64,7 @@
 | src/popup.html | 页面 |
 | src/popup.js | 页面 |
 | src/post-deep-read.css | 注入段5 document_idle ISOLATED |
-| src/post-deep-read.js | 注入段5 document_idle ISOLATED |
+| src/post-deep-read.js | WAR 资源（Phase 3 减法：idle 空闲懒加载） |
 | src/post-export.js | 注入段2 document_start ISOLATED |
 | src/prompt-core.js | 注入段2 document_start ISOLATED |
 | src/reply-flight.js | 注入段2 document_start ISOLATED |

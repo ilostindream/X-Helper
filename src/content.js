@@ -12833,6 +12833,26 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         location.assign(url);
       }, true);
 
+      // 1.2) 深度解读 / 主页近况卡（约 154KB）改为晚一点按需 import，样式仍随 idle 段注入
+      let insightModulesLazyStarted = false;
+      const loadInsightModulesLazy = () => {
+        try {
+          if (insightModulesLazyStarted) return;
+          insightModulesLazyStarted = true;
+          const loader = globalThis.XAM && globalThis.XAM.lazyLoader;
+          const loadOne = (f) => (loader && typeof loader.loadModule === 'function')
+            ? loader.loadModule(f)
+            : import(chrome.runtime.getURL(f));
+          Promise.all([loadOne('src/creator-insight.js'), loadOne('src/post-deep-read.js')])
+            .catch(() => { insightModulesLazyStarted = false; });
+        } catch (e) { insightModulesLazyStarted = false; }
+      };
+      const scheduleInsightLazy = () => {
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(loadInsightModulesLazy, { timeout: 2500 });
+        else setTimeout(loadInsightModulesLazy, 900);
+      };
+      scheduleInsightLazy();
+
       // 1.25) 回复审查 UI（222KB）挪出 document_start：空闲后再 import，保留轻量 inlineReply 在 content.js
       let replyReviewLazyStarted = false;
       const loadReplyReviewLazy = () => {

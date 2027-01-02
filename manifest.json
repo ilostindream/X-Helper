@@ -148,8 +148,6 @@
         "src/post-export.js",
         "src/archive-collect.js",
         "src/translate.js",
-        "src/post-deep-read.js",
-        "src/creator-insight.js",
         "src/lazy-loader.js",
         "src/spring-snap.js",
         "src/evergreen-core.js",
@@ -183,7 +181,9 @@
         "src/article-import.js",
         "src/x-rank-parse.js",
         "src/x-rank.js",
-        "src/reply-review.js"
+        "src/reply-review.js",
+        "src/creator-insight.js",
+        "src/post-deep-read.js"
       ],
       "matches": [
         "https://x.com/*",

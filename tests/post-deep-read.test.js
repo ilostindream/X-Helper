@@ -139,8 +139,10 @@ ok(M.borrowsIdentity('一个小团队把分发放在产品前面，这顺序值�
 /* ---- 接线锁 ---- */
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 const segs = manifest.content_scripts;
-ok(segs.some((s) => s.js.includes('src/post-deep-read.js') &&
-   (s.css || []).includes('src/post-deep-read.css')), 'manifest 注册新模块 js+css');
+ok(segs.some((s) => (s.css || []).includes('src/post-deep-read.css')) &&
+   !segs.some((s) => (s.js || []).includes('src/post-deep-read.js')) &&
+   manifest.web_accessible_resources.some((w) => (w.resources || []).includes('src/post-deep-read.js')),
+   'post-deep-read.js 改 WAR 空闲懒加载，css 仍在 manifest');
 const mon = require(path.join(ROOT, 'src/monetization-config.js'));
 ok(mon.tierOf('post-deep-read') === 'limited' && mon.FEATURES.length === 31,
   'monetization 恢复 post-deep-read limited，计数 31');
