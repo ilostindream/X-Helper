@@ -583,20 +583,16 @@
           <h2>互关清理</h2>
           <p class="gdesc">互关 / 未回关检测与批量取关：一次扫描立刻分类，全部在本页显示，结果只存本机。</p>
 
-          <div class="card">
-                      <div class="card-hd"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1 1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1-1"/></svg></span><div class="tt"><b>互关清理：启用开关</b><span>默认关 · 纯后台检测，X 页面上无任何按钮</span></div><i class="chev"></i></div>
+          <div class="card open">
+                      <div class="card-hd"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1 1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1-1"/></svg></span><div class="tt"><b>互关清理</b><span>默认关 · 纯后台检测，一次扫描立刻分类，全部在本页显示</span></div><i class="chev"></i></div>
                       <div class="card-bd">
+                        <div class="card-sec">启用开关</div>
                         <div class="row">
                           <div class="lab"><b>启用互关清理</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
                           <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
                         </div>
                         <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；翻页之间有间隔、429 自动按 X 给的重置时间等待、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔 <b>5–15 秒随机</b>（温和模式 8–20 秒，不打固定节拍）+ <b>执行顺序打乱</b>（不按列表顺序挨个来）+ 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">▶</span><div class="tt"><b>互关清理：检测与结果</b><span>一次扫描 · 立刻分类 · 全部在本页显示</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
+                        <div class="card-sec">检测与结果</div>
                         <div class="btns" style="margin-top:0">
                           <button type="button" class="btn primary" id="mutScan">开始检测</button>
                           <button type="button" class="btn" id="mutStop" hidden>停止检测</button>
