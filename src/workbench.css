@@ -2259,7 +2259,7 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-sprite-inline[data-mood="wave"] .xh-arm-lucky,
 .xwb-sprite-inline:hover .xh-arm-lucky,
 .xwb-sprite-wrap.force-hover .xh-arm-lucky { animation: xh-lucky-wave 1s ease-in-out infinite; }
-@keyframes xh-lucky-wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+@keyframes xh-lucky-wave { 0%, 100% { transform: rotate(-13deg); } 50% { transform: rotate(16deg); } }
 .hs-arm-r-wrap { transform-box: fill-box; transform-origin: 18% 22%; animation: hs-arm-idle-r 3.4s ease-in-out infinite; }
 .hs-quill { transform-box: fill-box; transform-origin: 18% 85%; animation: hs-quill-idle 3s ease-in-out infinite; }
 .hs-st { transform-box: fill-box; transform-origin: center; }
@@ -2352,11 +2352,12 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-sprite-inline[data-mood="knead-pat"] .hs-heart.h1 { animation: hs-heart-float 1.2s ease-out infinite; }
 .xwb-sprite-inline[data-mood="knead-pat"] .hs-heart.h2 { animation: hs-heart-float 1.2s ease-out .48s infinite; }
 
-.xwb-sprite-inline[data-mood="look"] .hs-face { transform: translate(-2.4px, -.5px); }
+.xwb-sprite-inline[data-mood="look"] .hs-face { transform: translate(-4px, -1px); }
 .xwb-sprite-inline[data-mood="look"] .hs-body { animation: hs-look-body 3.6s ease-in-out infinite; }
 
 .xwb-sprite-inline[data-mood="wave"] .hs-arm-l { animation: hs-wave-hi .62s ease-in-out infinite; }
-.xwb-sprite-inline[data-mood="wave"] .hs-body { animation: hs-cheer-body 1.45s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="wave"] .xh-arm-lucky { animation: xh-lucky-wave .68s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="wave"] .hs-body { animation: hs-cheer-body 1.25s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="wave"] .hs-cheeks { opacity: .9; }
 .xwb-sprite-inline[data-mood="wave"] .hs-mouth { transform: scale(1.12) translateY(-.4px); }
 
@@ -2369,7 +2370,7 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-sprite-inline[data-mood="wink"] .hs-eye-r { opacity: 0; }
 .xwb-sprite-inline[data-mood="wink"] .hs-wink-r { opacity: 1; }
 .xwb-sprite-inline[data-mood="wink"] .hs-cheeks { opacity: .92; }
-.xwb-sprite-inline[data-mood="wink"] .hs-body { animation: hs-hop 1.2s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="wink"] .hs-body { animation: hs-wink-body 1.15s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="wink"] .hs-st-1 { animation: hs-st-burst .9s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="hop"] .hs-body { animation: hs-hop .95s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="tilt"] .hs-body { animation: hs-tilt 1.35s ease-in-out infinite; }
@@ -2419,45 +2420,51 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
   50% { transform: scale(1.33) rotate(25deg); opacity: 1; }
 }
 @keyframes hs-look-body {
-  0%, 100% { transform: translateY(0) rotate(-3.2deg); }
-  50% { transform: translateY(-2.3px) rotate(-.8deg); }
+  0%, 100% { transform: translate(-2.4px, 0) rotate(-6deg); }
+  50% { transform: translate(-4.6px, -2.4px) rotate(2deg); }
 }
 @keyframes hs-wave-hi {
-  0%, 100% { transform: translate(-2px, -3px) rotate(30deg); }
-  50% { transform: translate(-4px, -6.5px) rotate(64deg); }
+  0%, 100% { transform: translate(-2px, -4px) rotate(28deg); }
+  50% { transform: translate(-5px, -8px) rotate(68deg); }
 }
 @keyframes hs-cheer-body {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3.8px) scale(1.035, .975); }
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  30% { transform: translateY(-5.5px) rotate(-4deg) scale(1.045, .97); }
+  65% { transform: translateY(-4px) rotate(4deg) scale(1.03, .975); }
 }
 @keyframes hs-doodle {
-  0%, 100% { transform: rotate(-7deg) translateY(0); }
-  50% { transform: rotate(16deg) translateY(-2.8px); }
+  0%, 100% { transform: rotate(-10deg) translateY(0); }
+  50% { transform: rotate(24deg) translateY(-4px); }
 }
 @keyframes hs-doodle-quill {
-  0%, 100% { transform: rotate(-9deg); }
-  50% { transform: rotate(12deg); }
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(18deg); }
 }
 @keyframes hs-hop {
   0%, 100% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-4.2px) scale(1.028, .982); }
-  75% { transform: translateY(-.9px) scale(.982, 1.028); }
+  45% { transform: translateY(-6.2px) scale(1.05, .955); }
+  75% { transform: translateY(-1.4px) scale(.972, 1.045); }
 }
 @keyframes hs-tilt {
   0%, 100% { transform: rotate(0deg); }
-  30% { transform: rotate(-7deg); }
-  70% { transform: rotate(6deg); }
+  30% { transform: rotate(-10deg); }
+  70% { transform: rotate(9deg); }
 }
 @keyframes hs-nod {
-  0%, 100% { transform: translateY(0); }
-  25% { transform: translateY(3px); }
-  50% { transform: translateY(0); }
-  75% { transform: translateY(2.4px); }
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(5.2px) rotate(3deg); }
+  50% { transform: translateY(0) rotate(0); }
+  75% { transform: translateY(4.2px) rotate(-2deg); }
 }
 @keyframes hs-spin {
   0% { transform: rotate(0deg) scale(1); }
-  55% { transform: rotate(190deg) scale(1.04, .96); }
+  55% { transform: rotate(190deg) scale(1.05, .95); }
   100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes hs-wink-body {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  35% { transform: translateY(-4.5px) rotate(-5deg) scale(1.03, .98); }
+  70% { transform: translateY(0) rotate(4deg) scale(.99, 1.01); }
 }
 @keyframes hs-jelly-rebound {
   0% { transform: scale(1.16, .86); }

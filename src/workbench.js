@@ -2243,17 +2243,27 @@
       }
     }
   }
+  // 工作台大猫按时按序轮播全套动作（不再随机抽，避免只反复看到 tilt/spin）
+  const HERO_MOOD_CYCLE = ['wave', 'look', 'doodle', 'wink', 'hop', 'nod', 'tilt', 'spin'];
+  function nextHeroCycleMood() {
+    const seq = HERO_MOOD_CYCLE;
+    const curIdx = seq.indexOf(heroState.mood);
+    if (typeof heroState.moodCycleIdx !== 'number') heroState.moodCycleIdx = 0;
+    const nextIdx = curIdx >= 0 ? (curIdx + 1) % seq.length : (heroState.moodCycleIdx % seq.length);
+    heroState.moodCycleIdx = nextIdx + 1;
+    return seq[nextIdx];
+  }
   function scheduleHeroMoodTick() {
     if (heroMoodTimer) clearTimeout(heroMoodTimer);
     heroMoodTimer = setTimeout(() => {
       heroMoodTimer = 0;
       if (isHeroActive() && !heroState.thoughtOpen && !heroState.kneading &&
-        !heroState.springing && !heroState.reacting && Sprite.pickNextHeroMood) {
-        heroState.mood = Sprite.pickNextHeroMood(heroState.mood);
+        !heroState.springing && !heroState.reacting) {
+        heroState.mood = nextHeroCycleMood();
         applyHeroDom();
       }
       scheduleHeroMoodTick();
-    }, 3000 + Math.floor(Math.random() * 1800));
+    }, 3200);
   }
   function hideHeroThought() {
     if (!heroState.thoughtOpen && !heroState.reacting) return;
