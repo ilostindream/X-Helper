@@ -501,6 +501,7 @@
   let adviceEntry = null, adviceBusy = false, adviceTimer = 0;
   let voiceLooks = {}, galleryItems = [], galleryIndex = -1, galleryEl = null;
   let studioLib = null, studioSnapIds = null, studioKind = 'topic', studioScreen = 'works', studioQuery = '', articleOut = '', skillImportMsg = '';
+  let cardStudioOpen = false, cardStudioTpl = 'compare', cardStudioTitle = '', cardStudioBody = '', cardStudioSub = '';
   let studioDay = ''; // 学习日历选中的日期 key（空=今天）
   let learnHistoryOpen = false; // 学习日历「查看全部记录」展开态
   let portalSyntheticOk = false; // body 级 portal 内部程序化 click 放行标记（键盘 Enter 转 click 用）
@@ -1812,6 +1813,49 @@
       else if (a === 'set-peek') { wbDraft.aiSpritePeekFreq = v; render(); }
       else if (a === 'set-peek-normal') { wbDraft.aiSpritePeekFreq = 'normal'; render(); }
       else if (a === 'set-mood-freq') { const mf = ['off', 'low', 'normal', 'high'].indexOf(v) >= 0 ? v : 'normal'; wbDraft.aiSpriteMoodFreq = mf; render(); }
+      else if (a === 'studio-card') { cardStudioOpen = !cardStudioOpen; render(); }
+      else if (a === 'card-tpl') { cardStudioTpl = ['compare', 'timeline', 'checklist'].indexOf(v) >= 0 ? v : 'compare'; render(); }
+      else if (a === 'card-preview') {
+        const ti = $('xwbCardTitle'), bd = $('xwbCardBody'), sb = $('xwbCardSub');
+        if (ti) cardStudioTitle = ti.value; if (bd) cardStudioBody = bd.value; if (sb) cardStudioSub = sb.value;
+        render();
+      }
+      else if (a === 'card-download' || a === 'card-copy') {
+        const ti = $('xwbCardTitle'), bd = $('xwbCardBody'), sb = $('xwbCardSub');
+        if (ti) cardStudioTitle = ti.value; if (bd) cardStudioBody = bd.value; if (sb) cardStudioSub = sb.value;
+        const CS = G.XAM && G.XAM.CardStudio;
+        const data = CS ? CS.toDataURL({ template: cardStudioTpl, title: cardStudioTitle, subtitle: cardStudioSub, body: cardStudioBody }) : '';
+        if (!data) { showFlash(L3('生成失败：当前环境不支持 Canvas', 'Canvas unavailable', 'Canvasを利用できません')); return; }
+        if (a === 'card-download') {
+          try {
+            const link = document.createElement('a');
+            link.href = data; link.download = 'x-helper-card-' + Date.now() + '.png';
+            document.body.appendChild(link); link.click(); link.remove();
+            showFlash(L3('PNG 已开始下载', 'PNG download started', 'PNGをダウンロード中'));
+          } catch (e) { showFlash(L3('下载失败，请重试', 'Download failed', 'ダウンロード失敗')); }
+        } else {
+          try {
+            const bin = atob(data.split(',')[1]);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            const blob = new Blob([arr], { type: 'image/png' });
+            if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+              navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+                () => showFlash(L3('图片已复制，可到 X 发帖框粘贴', 'Image copied — paste into X composer', '画像をコピーしました')),
+                () => showFlash(L3('复制受限，请改用下载 PNG', 'Clipboard blocked; use Download PNG', 'コピー不可。PNGをダウンロード'))
+              );
+            } else showFlash(L3('当前浏览器不支持复制图片，请改用下载 PNG', 'Clipboard image unsupported; use Download PNG', '画像コピー非対応。PNGを保存してください'));
+          } catch (e) { showFlash(L3('复制失败，请改用下载 PNG', 'Copy failed; use Download PNG', 'コピー失敗。PNGを保存してください')); }
+        }
+        try {
+          chrome.storage.local.get(['xam_card_tpl_v1'], (r) => {
+            if (chrome.runtime.lastError) return;
+            const old = Array.isArray(r && r.xam_card_tpl_v1) ? r.xam_card_tpl_v1 : [];
+            const next = [{ template: cardStudioTpl, title: cardStudioTitle.slice(0, 100), subtitle: cardStudioSub.slice(0, 120), body: cardStudioBody.slice(0, 1200), at: Date.now() }].concat(old).slice(0, 5);
+            chrome.storage.local.set({ xam_card_tpl_v1: next }, () => void chrome.runtime.lastError);
+          });
+        } catch (e) {}
+      }
       else if (a === 'set-rg-freq-normal') { wbDraft.replyReviewFreq = 'normal'; render(); }
       else if (a === 'set-unmute') { if (wbDraft) wbDraft.mutedUntil = 0;
         try { chrome.storage.local.get(['xam_ai_sprite_state_v1', HOT_PEEK_KEY], (r) => {
@@ -1982,6 +2026,9 @@
       if (e.target.id === 'xwbSkillFile' && e.target.files && e.target.files[0]) importSkillFile(e.target.files[0]);
       if (e.target.id === 'xwbSpriteCustomFile' && e.target.files && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; importCustomSkinFile(f); }
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
+      if (e.target.id === 'xwbCardTitle') cardStudioTitle = e.target.value;
+      if (e.target.id === 'xwbCardSub') cardStudioSub = e.target.value;
+      if (e.target.id === 'xwbCardBody') cardStudioBody = e.target.value;
       if (wbDraft && e.target.id === 'xwbSetPersona') { wbDraft.persona = e.target.value; wbDraft.personaDirty = true; }
       if (wbDraft && e.target.id === 'xwbSetPeekCooldown') wbDraft.aiSpritePeekCooldownMin = Math.min(1440, Math.max(5, Math.round(Number(e.target.value)) || 45));
       if (wbDraft && e.target.id === 'xwbSetPeekDailyMax') wbDraft.aiSpritePeekDailyMax = Math.min(50, Math.max(1, Math.round(Number(e.target.value)) || 5));
@@ -11941,7 +11988,8 @@
       '<span class="xwb-voice-copy"><b>' + esc(picker.current.name || t('我的风格')) + ' ▾</b>' +
       (picker.current.handle && (picker.current.name || '').toLowerCase() !== '@' + picker.current.handle.toLowerCase() ? '<small>@' + esc(picker.current.handle) + '</small>' : '') + '</span></button>' +
       voiceMenuHtml(picker) + '</div>' +
-      '<button type="button" class="xwb-studio-write" data-act="studio-write">' + ic('tabStudio') + ' ' + esc(t('写一条')) + '</button></div>' +
+      '<button type="button" class="xwb-studio-write" data-act="studio-write">' + ic('tabStudio') + ' ' + esc(t('写一条')) + '</button>' +
+      '<button type="button" class="xwb-studio-write xwb-cardstudio-open" data-act="studio-card">' + esc(L3('做配图', 'Make card', '画像作成')) + '</button></div>' +
       '<div class="xwb-studio-chips">' +
       [['works', t('作品')],
        ['skills', t('装配技能') + ' · ' + (lib.skillPack && lib.skillPack.disabled ? t('已停用') : lib.skills.length ? t('已装配') + ' ' + lib.skills.length : t('未装配'))],
@@ -12033,6 +12081,38 @@
       (lib.personas.length ? '<div class="xwb-chips">' + lib.personas.map((per) => '<button type="button" class="xwb-chip" data-act="persona-apply" data-v="' + esc(per.name) + '">' + C.voiceLookSvg(per.look, 16) + ' ' + esc(per.name) + '</button>').join('') + '</div>' : '') +
       (resetArm ? '<p class="xwb-studio-note">' + esc(L3('只清除学习记录，保留分身设定、技能和作品', 'Only learning history will be cleared. Your preferences, skill and work will stay', '学習記録のみ消去し、分身設定・スキル・作品は保持されます')) + '</p>' : '') +
       '<div class="xwb-pcard-btns"><button type="button" data-act="learn-pause" aria-pressed="' + !!lib.paused + '">' + esc(lib.paused ? L3('恢复学习', 'Resume', '学習を再開') : L3('暂停学习', 'Pause learning', '学習を一時停止')) + '</button><button type="button" data-act="learn-reset">' + esc(resetArm ? L3('确认重置', 'Confirm reset', 'リセットを確認') : L3('重置学习记录', 'Reset learning history', '学習記録をリセット')) + '</button></div></div>'; }
+
+  function renderCardStudioHtml() {
+    if (!cardStudioOpen) return '';
+    const CS = G.XAM && G.XAM.CardStudio;
+    const tpls = (CS && CS.TEMPLATES) || [
+      { id: 'compare', name: { zh: '对比表' } }, { id: 'timeline', name: { zh: '时间轴' } }, { id: 'checklist', name: { zh: '避坑清单' } }
+    ];
+    const tplName = (x) => (x.name && (x.name[lang()] || x.name.zh)) || x.id;
+    const sample = cardStudioTpl === 'timeline'
+      ? '09:00 | 先核实官方公告\n12:00 | 实测三步走完\n18:00 | 整理避坑清单'
+      : cardStudioTpl === 'checklist'
+      ? '先核实官方公告和适用地区\n别把临时活动当成长期权益\n付款前确认自动续费入口'
+      : '项目 | 方案 A\n成本 | 一次买断\n风险 | 需要自担';
+    const data = CS ? CS.toDataURL({ template: cardStudioTpl, title: cardStudioTitle || L3('配图标题', 'Card title', 'タイトル'), subtitle: cardStudioSub, body: cardStudioBody || sample }) : '';
+    return '<div class="xwb-pcard xwb-cardstudio">' +
+      '<div class="xwb-pcard-h"><b>' + esc(L3('Canvas 配图工坊', 'Canvas card studio', 'Canvas画像工坊')) + '</b>' +
+      '<span class="xwb-studio-note">' + esc(L3('纯本地生成 1200×920 PNG，不联网', 'Local 1200×920 PNG, offline', 'ローカル1200×920 PNG')) + '</span></div>' +
+      '<div class="xwb-cardstudio-tpls">' + tpls.map((x) =>
+        '<button type="button" class="xwb-chip' + (cardStudioTpl === x.id ? ' on' : '') + '" data-act="card-tpl" data-v="' + x.id + '" aria-pressed="' + (cardStudioTpl === x.id) + '">' + esc(tplName(x)) + '</button>').join('') + '</div>' +
+      '<input id="xwbCardTitle" class="xwb-libtopic" maxlength="40" placeholder="' + esc(L3('主标题（最多 28 字）', 'Title (max 28 chars)', 'タイトル（最大28字）')) + '" value="' + esc(cardStudioTitle) + '" aria-label="' + esc(L3('配图主标题', 'Card title', 'タイトル')) + '">' +
+      '<input id="xwbCardSub" class="xwb-libtopic" maxlength="60" placeholder="' + esc(L3('副标题（可选）', 'Subtitle (optional)', 'サブタイトル（任意）')) + '" value="' + esc(cardStudioSub) + '" aria-label="' + esc(L3('配图副标题', 'Card subtitle', 'サブタイトル')) + '">' +
+      '<textarea id="xwbCardBody" class="xwb-polish-ta" rows="6" maxlength="1000" placeholder="' + esc(cardStudioTpl === 'timeline' ? '每行：时间 | 事件' : cardStudioTpl === 'checklist' ? '每行一条清单' : '每行：左边 | 右边') + '" aria-label="' + esc(L3('配图正文', 'Card body', '本文')) + '">' + esc(cardStudioBody || '') + '</textarea>' +
+      (data ? '<div class="xwb-cardstudio-preview"><img src="' + data + '" alt="' + esc(L3('配图预览', 'Card preview', 'プレビュー')) + '"></div>' : '') +
+      '<div class="xwb-pcard-btns">' +
+        '<button type="button" data-act="card-preview">' + esc(L3('预览', 'Preview', 'プレビュー')) + '</button>' +
+        '<button type="button" data-act="card-copy">' + esc(L3('复制图片', 'Copy image', '画像コピー')) + '</button>' +
+        '<button type="button" data-act="card-download">' + esc(L3('下载 PNG', 'Download PNG', 'PNG保存')) + '</button>' +
+      '</div>' +
+      '<p class="xwb-studio-note">' + esc(L3('对比表每行「左 | 右」，时间轴每行「时间 | 事件」，清单每行一项；改完点预览。', 'Compare: left | right; timeline: time | event; checklist: one per line. Hit Preview.', '比較は左｜右、年表は時間｜出来事、リストは1行1項目。')) + '</p>' +
+    '</div>';
+  }
+
   function renderStudio() {
     if (!studioLib) studioLib = C.normalizeLibrary(null);
     if (!articleWorkId) { const ad = (studioLib.draft || []).find((x) => x.mode === 'article'); if (ad) { articleWorkId = ad.id; if (studioDraftInputs.xwbArticleTopic == null) studioDraftInputs.xwbArticleTopic = ad.topic || ad.title || ''; if (studioDraftInputs.xwbArticleMaterial == null) studioDraftInputs.xwbArticleMaterial = ad.text || ''; } }
@@ -12058,7 +12138,7 @@
     const worksHtml = studioWorksHtml(lib, weekHtml, dayHtml, listHtml);
     // 三屏互斥：作品(日历+资料库) / 装配技能(技能架+写文章+对比) / 写作偏好(分身设定+对照+命名)
     return '<div class="xwb-studio">' + studioHeadHtml(lib, picker) +
-      (studioScreen === 'skills' ? studioSkillsHtml(lib) : studioScreen === 'profile' ? studioProfileFullHtml(lib) : worksHtml) + '</div>';
+      (studioScreen === 'skills' ? studioSkillsHtml(lib) : studioScreen === 'profile' ? studioProfileFullHtml(lib) : worksHtml) + (typeof cardStudioOpen !== 'undefined' && cardStudioOpen && typeof renderCardStudioHtml === 'function' ? renderCardStudioHtml() : '') + '</div>';
   }
 
   /* 趋势解读动效：精灵 ins-fly 480ms、光点贝塞尔环绕汇聚 3s 错峰、

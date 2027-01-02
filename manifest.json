@@ -128,6 +128,7 @@
         "src/exposure-core.js",
         "src/module-adapter.js",
         "src/launch-watch-core.js",
+        "src/card-studio.js",
         "src/workbench.js"
       ],
       "css": [

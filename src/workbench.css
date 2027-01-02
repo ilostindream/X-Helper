@@ -4070,3 +4070,10 @@ a.xwb-lw-txt:hover{color:var(--blue)}
 html[data-xam-theme="dark"] .xwb-lw-card{background:#202327}
 html[data-xam-theme="dark"] .xwb-lw-tier{background:#15181b}
 
+/* Canvas 配图工坊 */
+.xwb-cardstudio{margin-top:10px}
+.xwb-cardstudio-tpls{display:flex;gap:6px;margin-bottom:7px;flex-wrap:wrap}
+.xwb-cardstudio-preview{margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#f7f1e7}
+.xwb-cardstudio-preview img{display:block;width:100%;height:auto}
+.xwb-cardstudio-open{margin-left:4px}
+
