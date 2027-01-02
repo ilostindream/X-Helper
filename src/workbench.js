@@ -7760,14 +7760,44 @@
   }
 
   let prevLiveTotal = null, prevLiveDate = '';
+  function fmtLiveExact(n) {
+    return Number.isFinite(Number(n)) ? Math.round(Number(n)).toLocaleString('en-US') : '—';
+  }
+  // 时钟滚轮数字：按位对齐旧值/新值，变化位从旧数字向上滚到新数字
+  function renderLiveOdo(nowText, prevText) {
+    const allow = !(typeof window !== 'undefined' && window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const nowRaw = String(nowText).replace(/,/g, '');
+    const prevRaw = prevText ? String(prevText).replace(/,/g, '') : '';
+    const totalDigits = nowRaw.length;
+    let digitPos = 0, html = '';
+    for (let i = 0; i < nowText.length; i++) {
+      const ch = nowText.charAt(i);
+      if (ch === ',') { html += '<span class="xwb-odo-sep">,</span>'; continue; }
+      const rightFromEnd = totalDigits - 1 - digitPos;
+      const oldCh = prevRaw ? prevRaw.charAt(prevRaw.length - 1 - rightFromEnd) : '';
+      const changed = allow && !!oldCh && oldCh !== ch;
+      if (changed) {
+        const delay = (totalDigits - 1 - digitPos) * 22;
+        html += '<span class="xwb-odo-d"><span class="xwb-odo-col is-roll" style="--odo-delay:' + delay + 'ms"><i>' + oldCh + '</i><i>' + ch + '</i></span></span>';
+      } else {
+        html += '<span class="xwb-odo-d"><span class="xwb-odo-col"><i>' + ch + '</i></span></span>';
+      }
+      digitPos++;
+    }
+    return html;
+  }
   function renderLiveCards() {
     const dm = (typeof cycle !== 'undefined' && cycle && cycle.dmodel) || {};
     const live = dm.todayLive, l7 = dm.last7;
     // 今日实时数字变化动效：同日数值变化才播（首渲染/跨日不播），增绿升、减红降
     let liveTickCls = '';
+    let liveText = '', livePrevText = '';
     if (live && Number.isFinite(live.total)) {
+      liveText = fmtLiveExact(live.total);
       if (prevLiveTotal != null && prevLiveDate === String(live.date || '') && live.total !== prevLiveTotal) {
         liveTickCls = live.total > prevLiveTotal ? ' is-tick-up' : ' is-tick-down';
+        livePrevText = fmtLiveExact(prevLiveTotal);
       }
       prevLiveTotal = live.total; prevLiveDate = String(live.date || '');
     }
@@ -7813,7 +7843,7 @@
       ? '<div class="xwb-live-card xwb-live-today xwb-live-open" role="button" tabindex="0" data-act="exp-open" data-v="today" data-xwb-tip="live-today-wide">' +
         tipSrc(renderLiveTip(live)) +
         cardHead('', '<i class="xwb-live-dot"></i><span>' + t('今日实时') + '</span>') +
-        '<div class="xwb-live-val"><b class="xwb-live-num' + liveTickCls + '" data-live-total="' + Math.round(live.total) + '">' + C.count(live.total, lang()) + '</b>' + delta(live.changePct) + '</div>' +
+        '<div class="xwb-live-val"><b class="xwb-live-num xwb-odo' + liveTickCls + '" data-live-total="' + Math.round(live.total) + '" aria-label="' + liveText + '">' + renderLiveOdo(liveText, livePrevText) + '</b>' + delta(live.changePct) + '</div>' +
         (verifiedOk && live.estVerified != null
           ? '<span class="xwb-live-sub" data-xwb-tip="live-est">' + tipSrc(renderLiveEstTip(live)) + IC.verified +
             '<span>' + t('约 ') + C.count(live.estVerified, lang()) +

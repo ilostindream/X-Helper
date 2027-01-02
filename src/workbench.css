@@ -452,6 +452,19 @@ html[data-xam-theme="light"] .xwb-tip-layer .xwb-pick-tip-body::-webkit-scrollba
 .xwb-live-num.is-tick-up{animation:xwb-live-tick-up .55s ease-out}
 .xwb-live-num.is-tick-down{animation:xwb-live-tick-down .55s ease-out}
 @media (prefers-reduced-motion:reduce){.xwb-live-num.is-tick-up,.xwb-live-num.is-tick-down{animation:none}}
+/* 今日实时过万后显示精确数字 + 时钟滚轮换数 */
+.xwb-live-num.xwb-odo{display:inline-flex;align-items:baseline;vertical-align:bottom;overflow:hidden}
+.xwb-odo-d{display:inline-block;height:1.12em;line-height:1.12em;overflow:hidden;vertical-align:bottom}
+.xwb-odo-col{display:flex;flex-direction:column}
+.xwb-odo-col i{display:block;height:1.12em;line-height:1.12em;font-style:normal;text-align:center;min-width:.58em}
+.xwb-odo-col.is-roll{animation:xwb-odo-roll .62s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--odo-delay,0ms);will-change:transform}
+.xwb-odo-sep{display:inline-block;width:.26em;height:1.12em;line-height:1.12em;vertical-align:bottom;text-align:center}
+@keyframes xwb-odo-roll{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}
+.xwb-live-num.xwb-odo.is-tick-up{animation:xwb-live-odo-up .62s ease-out}
+.xwb-live-num.xwb-odo.is-tick-down{animation:xwb-live-odo-down .62s ease-out}
+@keyframes xwb-live-odo-up{0%{color:#00a06c}100%{color:var(--fg)}}
+@keyframes xwb-live-odo-down{0%{color:#e0245e}100%{color:var(--fg)}}
+@media (prefers-reduced-motion:reduce){.xwb-odo-col.is-roll{animation:none;transform:translateY(-50%)}.xwb-live-num.xwb-odo.is-tick-up,.xwb-live-num.xwb-odo.is-tick-down{animation:none}}
 .xwb-live-val em{font-style:normal;font-size:11px;font-weight:700;padding:1px 5px;border-radius:6px;margin-left:2px;white-space:nowrap}
 .xwb-live-val em.up{color:var(--ok);background:rgba(0,186,124,.12)}
 .xwb-live-val em.down{color:var(--bad);background:rgba(244,33,46,.1)}
