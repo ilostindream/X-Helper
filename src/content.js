@@ -11513,7 +11513,7 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         else togglePanelEdge();
       } else if (act === 'profile') {
         const hh = el.getAttribute('data-handle') || '';
-        if (/^[A-Za-z0-9_]{1,15}$/.test(hh)) window.open('https://x.com/' + hh, '_blank', 'noopener');   // 点行跳主页（新标签，不丢当前页）
+        if (/^[A-Za-z0-9_]{1,15}$/.test(hh)) window.open('https://x.com/' + hh, '_blank');   // 点行跳主页（新标签：不能带 features，否则浏览器按新窗口打开）
       } else if (act === 'star') {
         const hh = String(el.getAttribute('data-handle') || '').toLowerCase();
         if (hh) {
