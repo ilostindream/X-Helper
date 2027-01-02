@@ -169,7 +169,7 @@ ok(optionsHtml.includes('<b>动态速览</b>') && optionsHtml.includes('<div cla
 ok(optionsHtml.includes('显示「今日活跃」页签') && optionsHtml.includes('显示「本页热点」页签'), '两开关文案明示各管一页签');
 ok(optionsHtml.includes('两个页签都关，面板整体消失'), '全关行为已写明');
 ok(optionsHtml.includes('按离哪边近向哪边收起'), '贴边文案含就近边口径');
-ok(popupHtml.includes('id="qPanelEnabled"') && popupJs.includes("saveSettings({ panelEnabled: e.target.checked }"), '弹窗补今日活跃页签开关');
+ok(popupHtml.includes('id="qPanelEnabled"') && popupJs.includes('panelEnabled: el.checked, showRank: el.checked'), '弹窗补今日活跃页签开关');
 ok(popupHtml.includes('重置动态速览位置') && !popupHtml.includes('流速榜详情'), '弹窗旧称流速榜已改动态速览');
 ['动态速览', '显示「今日活跃」页签', '显示「本页热点」页签', '重置动态速览位置'].forEach((k) => {
   ok(typeof EN[k] === 'string' && typeof JA[k] === 'string', '设置跟进词条三语齐: ' + k);

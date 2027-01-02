@@ -70,7 +70,13 @@
     if (!s) return;
     for (const [sel, key, def] of BINDINGS) {
       const el = $(sel);
-      if (el) el.checked = typeof s[key] === 'boolean' ? s[key] : def;
+      if (!el) continue;
+      if (key === 'panelEnabled') {
+        // 弹窗里这一项是整个动态速览面板的总开关：任一页签开着就算开
+        el.checked = (typeof s.panelEnabled === 'boolean' ? s.panelEnabled : true) || (s.showRank !== false);
+      } else {
+        el.checked = typeof s[key] === 'boolean' ? s[key] : def;
+      }
     }
   }
 
@@ -83,7 +89,12 @@
     const el = $(sel);
     if (!el) continue;
     el.addEventListener('change', () => {
-      safeSave({ [key]: el.checked });
+      if (key === 'panelEnabled') {
+        // 关掉就整个面板不显示（两个页签一起关），打开则两页签一起恢复
+        safeSave({ panelEnabled: el.checked, showRank: el.checked });
+      } else {
+        safeSave({ [key]: el.checked });
+      }
     });
   }
 
