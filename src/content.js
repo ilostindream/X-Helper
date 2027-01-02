@@ -2185,6 +2185,11 @@
         quotedHeatMarker(art, tid);
         viewsMark(art, tid, hl);
         feedWriteBtn(art, tid);
+        {
+          const arow = art.querySelector('.xam-actions-row');
+          const ab = art.querySelector('.xam-badge');
+          if (arow && ab && ab.closest('article') === art && ab.parentElement !== arow) arow.appendChild(ab);
+        }
         bindFeedActionHoverMenus(art, tid);
       }
       bookmarkCountMark(art, tid);
@@ -2512,6 +2517,12 @@
       '.xam-feed-write-btn.xam-compact::after{display:none}' +
       '.xam-feed-write-btn[aria-expanded=true]{background:rgba(29,155,240,.14)!important;color:#1d9bf0!important;box-shadow:inset 0 0 0 1px #1d9bf080}' +
       '.xam-tight-header{flex-wrap:wrap;row-gap:4px}' +
+      '.xam-actions-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:1px 0 4px;min-width:0;max-width:100%}' +
+      '.xam-actions-row .xamfl-badge{margin-left:0!important;margin-right:auto!important;order:1}' +
+      '.xam-actions-row .xam-badge{order:2;margin-left:0!important}' +
+      '.xam-actions-row .xam-heat{order:3}' +
+      '.xam-actions-row .xam-feed-write-btn{order:4}' +
+      '.xam-actions-row .xam-heat.xam-vel-compact{order:3}' +
       '.xam-tight-header .xam-feed-write-btn{margin-inline-start:auto}' +
       '@media (prefers-reduced-motion:reduce){.xam-heat,.xam-heat *{animation:none!important;transition:none!important}}';
     document.head.appendChild(st);
@@ -2732,6 +2743,36 @@
     return null;
   }
 
+  // 2027-01-02：第二行操作条——把 发N / 流速 / 参考本文创作 与关注者标签（xamfl）并成同一行。
+  // 复用 headerRow 之后的位置，保证在推文 article 内部（虚拟列表回收不残留）。
+  function ensureActionsRow(art, target) {
+    if (!art) return null;
+    target = target || feedHeaderTarget(art);
+    if (!target || !target.row) return null;
+    const row = target.row;
+    const host = row.parentElement;
+    if (!host || !art.contains(host)) return null;
+    let el = null;
+    const all = art.querySelectorAll('.xam-actions-row');
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].closest('article') === art) { el = all[i]; break; }
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'xam-actions-row';
+      el.setAttribute('data-xam-owned', '1');
+      row.after(el);
+    }
+    // 迁移 follower-lens 单独生成的徽章行，避免两行并存
+    const flLine = art.querySelector('.xamfl-line');
+    if (flLine && flLine.closest('article') === art) {
+      const b = flLine.querySelector('.xamfl-badge');
+      if (b && b.closest('article') === art && b.parentElement !== el) el.insertBefore(b, el.firstChild);
+      if (!flLine.children.length) flLine.remove();
+    }
+    return el;
+  }
+
   function feedBtnMode(art, id) {
     const detailM = /^\/[^/]+\/status\/(\d+)/.exec(location.pathname || '');
     if (detailM && id && String(detailM[1]) !== String(id)) return 'reply';
@@ -2890,8 +2931,28 @@
   function fitFeedButton(btn) {
     const entry = writeBtnMetaMap.get(btn);
     if (!entry || !btn.isConnected) return;
-    const { row: headerRow, userCol, rightCol } = entry.target;
     const label = btn.querySelector('span');
+    const arow = btn.closest && btn.closest('.xam-actions-row');
+    if (arow && label) {
+      // 第二行操作条：只按整行宽度决定是否收成图标 / 流速再收字
+      const compact = btn.classList.contains('xam-compact');
+      const others = Array.from(arow.children).filter((k) => k !== btn)
+        .reduce((s, k) => s + (k.offsetWidth || 0), 0);
+      const gaps = Math.max(0, arow.children.length - 1) * 5;
+      const over = others + gaps + btn.offsetWidth > arow.clientWidth + 1 ||
+        [arow, ...arow.querySelectorAll('a,span,div')].some((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
+      if (over !== compact) btn.classList.toggle('xam-compact', over);
+      const vel = arow.querySelector('.xam-heat:not(.xam-heat-q)');
+      if (vel) {
+        const still = others + gaps + btn.offsetWidth > arow.clientWidth + 1;
+        vel.classList.toggle('xam-vel-compact', still);
+      }
+      if (label) label.style.display = '';
+      if (over) btn.setAttribute('data-xam-tt', label.textContent);
+      else if (!btn.closest('[role="dialog"]')) btn.removeAttribute('data-xam-tt');
+      return;
+    }
+    const { row: headerRow, userCol, rightCol } = entry.target;
     if (!label || !userCol || !rightCol || !headerRow.offsetWidth) return;
     const compact = btn.classList.contains('xam-compact');
     const inside = rightCol.contains(btn);
@@ -3304,7 +3365,10 @@
       btn.removeAttribute('aria-haspopup');
       btn.removeAttribute('aria-expanded');
     }
-    if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
+    const actionsRow = ensureActionsRow(art, target);
+    if (actionsRow) {
+      if (btn.parentElement !== actionsRow) actionsRow.appendChild(btn);
+    } else if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
     btn.dataset.xamTid = id ? String(id) : '';
@@ -3314,10 +3378,14 @@
     writeBtnMetaMap.set(btn, { target, art, id });
     feedResizeObserve(target.row);
     fitFeedButton(btn);
-    // 流速徽章归位到创作按钮左侧
+    // 流速徽章归位到创作按钮左侧（新路径为同一操作条）
     const badge = art.querySelector('.xam-heat:not(.xam-heat-q)');
-    if (badge && badge.parentElement === target.insertParent && badge.nextSibling !== btn) {
-      target.insertParent.insertBefore(badge, btn);
+    if (badge && badge.closest('article') === art) {
+      if (actionsRow) {
+        if (badge.parentElement !== actionsRow) actionsRow.insertBefore(badge, btn);
+      } else if (badge.parentElement === target.insertParent && badge.nextSibling !== btn) {
+        target.insertParent.insertBefore(badge, btn);
+      }
     }
   }
 
@@ -3400,7 +3468,10 @@
     // 位置：头部右侧行内，流速徽章在创作按钮左侧、… 按钮组之前
     const feedBtn = art.querySelector('.xam-feed-write-btn');
     const target = feedHeaderTarget(art);
-    if (feedBtn && feedBtn.parentElement) feedBtn.parentElement.insertBefore(el, feedBtn);
+    const actionsRow = target ? ensureActionsRow(art, target) : null;
+    if (actionsRow && feedBtn && feedBtn.closest('.xam-actions-row') === actionsRow) actionsRow.insertBefore(el, feedBtn);
+    else if (actionsRow) actionsRow.appendChild(el);
+    else if (feedBtn && feedBtn.parentElement) feedBtn.parentElement.insertBefore(el, feedBtn);
     else if (target) target.insertParent.insertBefore(el, target.insertBefore || null);
     else {
       const tmEl = art.querySelector('time[datetime]');

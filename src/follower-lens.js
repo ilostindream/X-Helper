@@ -420,6 +420,13 @@
     const art = un.closest && un.closest('article');
     const host = row.parentElement;
     if (!art || !host || !art.contains(host)) return null;
+    // 2027-01-02：若内容侧已建共享操作条（发N / 流速 / 参考本文创作），
+    // 直接把关注者徽章放进同一条，避免第二行割裂。
+    const shared = art.querySelector('.xam-actions-row');
+    if (shared && shared.closest('article') === art) {
+      shared.insertBefore(badge, shared.firstChild);
+      return null;
+    }
     const line = document.createElement('div');
     line.className = 'xamfl-line'; line.setAttribute('data-xam-owned', '1');
     line.append(badge);
