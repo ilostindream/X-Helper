@@ -1588,7 +1588,7 @@
     const pal = badgePalette();
     const cToday = a ? pal.today : color;          // 灰色占位态沿用整块灰
     const cYest = a ? pal.yest : pal.muted;        // 占位态也保留一丝紫以维持区分
-    const html = '<span style="' + BADGE_ICON_CSS + '">' + BADGE_ICON + '</span>' +
+    const html = '<span style="' + BADGE_ICON_CSS + '">' + BADGE_ICON_SVG + '</span>' +
       '<span style="' + badgeSegCSS(cToday) + '">' + escBadge(todayTxt) + '</span>' +
       (ystSeg ? ' <span style="' + BADGE_GAP_CSS + badgeSegCSS(cYest) + '">' + escBadge(ystSeg) + '</span>' : '') +
       (rest ? ' <span style="' + BADGE_GAP_CSS + '">' + escBadge(rest) + '</span>' : '');
@@ -1626,9 +1626,11 @@
   /* ---------- 徽章分段样式（v1.9.41）/ 口径提示（v1.9.42）/ 段间距（v1.9.43） ---------- */
   // v1.9.42：徽章数字是「你刷到的」，不是「他全站发的」。用户偶尔需要全站真实
   // 发帖数时容易误读，直接把口径写进悬停提示，不额外发任何请求、不改显示文案。
-  const BADGE_ICON = '📝';
-  const BADGE_ICON_CSS = 'display:inline-block!important;margin-right:3px!important;' +
-    'font-size:11px!important;line-height:1!important;';
+  // 统一线性 24x24 铅笔图标（取代彩色系统 Emoji 📝）；纯文本与 aria-label 保持无 Emoji 干净口径
+  const BADGE_ICON = '';
+  const BADGE_ICON_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const BADGE_ICON_CSS = 'display:inline-flex!important;align-items:center!important;margin-right:3px!important;' +
+    'line-height:1!important;opacity:.82!important;';
   // v1.9.43：BADGE_CSS 用 inline-flex，段间空格不渲染（见 updateBadge 注释），
   // 只能靠 flex item 的 margin 撑开；!important 顶住 X 自身的排版。
   const BADGE_GAP_CSS = 'margin-left:7px!important;';

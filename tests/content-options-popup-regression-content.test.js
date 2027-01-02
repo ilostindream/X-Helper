@@ -148,11 +148,11 @@ t('徽章显示文字保持「今发 / 昨发」不变（只改提示，不改�
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 5 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '📝今发1 昨发5 评1');
+  assert.strictEqual(b.textContent, '今发1 昨发5 评1');
   ctx.S.badgeShowYesterday = false;
   const b2 = mkBadge('alice');
   API.updateBadge(b2);
-  assert.strictEqual(b2.textContent, '📝发1 评1');
+  assert.strictEqual(b2.textContent, '发1 评1');
 });
 
 t('徽章渲染链路零网络请求：没有官方 / 第三方 API 调用', () => {

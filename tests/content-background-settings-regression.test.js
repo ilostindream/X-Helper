@@ -226,7 +226,7 @@ t('开启昨发：今发 + 昨发 + 评 三段在同一徽标内（含 📝 前�
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 5 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '📝今发3 昨发5 评1');
+  assert.strictEqual(b.textContent, '今发3 昨发5 评1');
   assert.strictEqual(b.title, '', '原生 title 应清空，改用自定义悬停卡');
   const tip = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(tip.includes('今日原创') && tip.includes('3 条'), '卡片缺今日原创');
@@ -239,12 +239,12 @@ t('昨发无记录显示 –（不猜 0）；今发为 – 时也能单独显示
   const b1 = mkBadge('alice');
   API.state.authors.alice = { name: 'a', post: ['1', '2'], reply: [], rt: [], fc: -1 };
   API.updateBadge(b1);
-  assert.strictEqual(b1.textContent, '📝今发2 昨发– 评0');
+  assert.strictEqual(b1.textContent, '今发2 昨发– 评0');
 
   const b2 = mkBadge('ghost');                 // 今天没刷到，但昨天刷到过
   API.setYesterdaySnapshot(API.yesterdayStr(), { ghost: 7 });
   API.updateBadge(b2);
-  assert.strictEqual(b2.textContent, '📝今发– 昨发7 评–');
+  assert.strictEqual(b2.textContent, '今发– 昨发7 评–');
   assert.strictEqual(b2.title, '', '占位态不应写原生 title');
   const tip2 = JSON.stringify(API.badgeTipHtml('ghost'));
   assert.ok(tip2.includes('今日原创') && tip2.includes('暂未捕获'), '占位卡片缺今日说明');
@@ -259,13 +259,13 @@ t('关闭昨发：完全回到旧样式「发 N 评 M」，tooltip 不含昨发'
   API.state.authors.alice = { name: 'a', post: ['1', '2', '3'], reply: ['9'], rt: [], fc: -1 };
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '📝发3 评1');
+  assert.strictEqual(b.textContent, '发3 评1');
   assert.strictEqual(b.title, '', '关闭昨发后也不应写原生 title');
   const tip3 = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(!tip3.includes('昨日原创'), '关闭昨发后卡片不应再提昨天');
   const g = mkBadge('ghost');
   API.updateBadge(g);
-  assert.strictEqual(g.textContent, '📝发– 评–');
+  assert.strictEqual(g.textContent, '发– 评–');
 });
 
 t('可选列「转 / 粉」追加在昨发之后，顺序不串位', () => {
@@ -276,7 +276,7 @@ t('可选列「转 / 粉」追加在昨发之后，顺序不串位', () => {
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 4 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '📝今发1 昨发4 评1 转1 粉12345');
+  assert.strictEqual(b.textContent, '今发1 昨发4 评1 转1 粉12345');
 });
 
 t('值未变化时不重写 innerHTML（防止 MutationObserver 自激死循环）', () => {

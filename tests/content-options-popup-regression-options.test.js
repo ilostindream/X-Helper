@@ -70,7 +70,7 @@ vm.runInContext(coreBlock + '\n' + ensureBlock + '\n' + badgeBlock + `
     get state() { return state; },
     todayStr, yesterdayStr,
     setYesterdaySnapshot, ensureState, updateBadge,
-    escBadge, badgePalette, BADGE_ICON, BADGE_GAP_CSS
+    escBadge, badgePalette, BADGE_ICON, BADGE_ICON_SVG, BADGE_GAP_CSS
   };
 `, ctx);
 const API = ctx.__api;
@@ -163,7 +163,7 @@ t('「评 / 转 / 粉」段同样拉开，关闭昨发后仍有间距', () => {
   const b1 = mkBadge('alice');
   API.updateBadge(b1);
   assert.ok(spans(b1)[3].includes(GAP), '其余列段缺左间距');
-  assert.strictEqual(b1.textContent, '📝今发1 昨发4 评1 转1 粉42', '文案不能变');
+  assert.strictEqual(b1.textContent, '今发1 昨发4 评1 转1 粉42', '文案不能变');
 
   ctx.S.badgeShowYesterday = false;
   const b2 = mkBadge('alice');
@@ -172,7 +172,7 @@ t('「评 / 转 / 粉」段同样拉开，关闭昨发后仍有间距', () => {
   assert.strictEqual(sp2.length, 3, '关闭昨发后应只有 图标/今发/其余列 三段');
   assert.ok(!b2.innerHTML.includes('昨发'));
   assert.ok(sp2[2].includes(GAP), '关闭昨发后其余列仍应有间距');
-  assert.strictEqual(b2.textContent, '📝发1 评1 转1 粉42');
+  assert.strictEqual(b2.textContent, '发1 评1 转1 粉42');
 });
 
 t('图标段仍只有 margin-right，灰色占位态也保持间距', () => {
@@ -184,7 +184,7 @@ t('图标段仍只有 margin-right，灰色占位态也保持间距', () => {
   assert.ok(sp[0].includes('margin-right:3px!important'), '图标右间距丢了');
   assert.ok(!sp[0].includes('margin-left'), '图标不该有左间距');
   assert.ok(sp[2].includes(GAP), '占位态昨发段缺间距');
-  assert.strictEqual(b.textContent, '📝今发– 昨发7 评–');
+  assert.strictEqual(b.textContent, '今发– 昨发7 评–');
 });
 
 t('空格节点仍保留，复制出来的纯文本可读（flex 下只是不渲染）', () => {
@@ -194,7 +194,7 @@ t('空格节点仍保留，复制出来的纯文本可读（flex 下只是不渲
   const b = mkBadge('alice');
   API.updateBadge(b);
   assert.ok(b.innerHTML.includes('</span> <span'), 'span 之间的空格被去掉了');
-  assert.strictEqual(b.textContent, '📝今发1 昨发2 评0');
+  assert.strictEqual(b.textContent, '今发1 昨发2 评0');
 });
 
 console.log('\n[2] 配色、转义、幂等不受影响');
@@ -237,7 +237,7 @@ t('值不变不重写 DOM；清空后能自愈（间距样式不破坏幂等）'
   assert.strictEqual(b.innerHTMLWrites, 1, '重复扫描不应重写 DOM');
   b.innerHTML = '';
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '📝今发1 昨发2 评0', '清空后必须自愈重绘');
+  assert.strictEqual(b.textContent, '今发1 昨发2 评0', '清空后必须自愈重绘');
   assert.ok(spans(b)[2].includes(GAP), '重绘后间距不能丢');
   assert.ok(content.includes('const sig = html +'), '间距样式必须进幂等签名');
 });

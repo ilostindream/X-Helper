@@ -90,14 +90,14 @@ ok('updateBadge：分段 HTML/aria 纯文本/签名/配色逐字不变', () => {
     return el;
   };
   const a = runCase({}, { stone: { post: [1, 2], reply: [1], rt: [], fc: 10 } }, 3, 'stone');
-  assert.strictEqual(a.attrs['aria-label'], '📝今发2 昨发3 评1');
+  assert.strictEqual(a.attrs['aria-label'], '今发2 昨发3 评1');
   assert.ok(a.innerHTML.includes('今发2') && a.innerHTML.includes('昨发3'));
   assert.strictEqual(a.style.props.color, '#1d9bf0');
   const b = runCase({ badgeShowYesterday: false, badgeShowRt: true },
     { stone: { post: [], reply: [], rt: [1, 2, 3], fc: 9 } }, null, 'stone');
-  assert.strictEqual(b.attrs['aria-label'], '📝发0 评0 转3');
+  assert.strictEqual(b.attrs['aria-label'], '发0 评0 转3');
   const c = runCase({}, {}, null, 'ghost');
-  assert.strictEqual(c.attrs['aria-label'], '📝今发– 昨发– 评–');
+  assert.strictEqual(c.attrs['aria-label'], '今发– 昨发– 评–');
   assert.strictEqual(c.style.props.color, '#8899a6');
 });
 
