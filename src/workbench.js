@@ -3206,7 +3206,8 @@
     const night = h >= 2 && h < 6.5;
     if (night && now > perchLife.wakeUntil) { if (perchLife.action !== 'sleep') perchSetAction('sleep', 60000); return; }
     if (perchLife.action === 'sleep') perchSetAction('');
-    const mfq = moodFreq();
+    const mfv = settings && settings.aiSpriteMoodFreq;
+    const mfq = ['off', 'low', 'normal', 'high'].indexOf(mfv) >= 0 ? mfv : 'normal';
     if (mfq === 'off') { if (perchLife.action) perchSetAction(''); return; }
     if (now - perchLife.lastPatrolAt > 6 * 60000 && now - perchLife.lastActionAt > 45000) {
       perchLife.lastPatrolAt = now;
