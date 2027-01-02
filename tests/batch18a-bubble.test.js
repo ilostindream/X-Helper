@@ -44,7 +44,7 @@ t('7 个时段边界（含跨夜 22–02、02–06:30）', () => {
 });
 
 t('文案表：每段句数与三语齐全、深夜带 knead-dizzy', () => {
-  const counts = { morning: 3, forenoon: 3, noon: 2, afternoon: 3, evening: 3, night: 3, deepnight: 2 };
+  const counts = { morning: 5, forenoon: 5, noon: 4, afternoon: 5, evening: 5, night: 5, deepnight: 4 };
   for (const seg of pure.BUBBLE_SEGMENTS) {
     assert.strictEqual(seg.lines.length, counts[seg.id], seg.id);
     for (const line of seg.lines) {

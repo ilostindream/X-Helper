@@ -409,6 +409,7 @@
         <g class="hs-eye-r">
           <path d="M67 50.5 C70 43 77 43 80 50.5" fill="none" stroke="#5c2d16" stroke-width="3.8" stroke-linecap="round"/>
         </g>
+        <path class="hs-wink-r" d="M67.5 51 C70 47 77 47 80 51" fill="none" stroke="#5c2d16" stroke-width="3.8" stroke-linecap="round"/>
       </g>
       <g id="eyes-happy" class="hs-eyes-happy" opacity="0">
         <path d="M39 51.5 C42.5 41.5 50.5 41.5 54 51.5" fill="none" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round"/>
@@ -1655,7 +1656,7 @@
 
   // hero 精灵心情系统：心情 idle/look/wave/doodle/wink 随机轮动、气泡 wave/doodle
   // 交替、按住揉脸 knead-pout/stretch/dizzy/pat；触发逻辑在。
-  const HERO_MOODS = ['idle', 'look', 'wave', 'doodle', 'wink'];
+  const HERO_MOODS = ['idle', 'look', 'wave', 'doodle', 'wink', 'hop', 'tilt', 'nod', 'spin'];
   const HERO_SPIRIT_THOUGHTS = {
     zh: ['主人，写一篇吗？', '有灵感？点我写~', '今天发一条？✨', '点我出 3 版草稿', '把热帖写成一条？'],
     en: ['Draft a post?', 'Got an idea? ✨', 'Write one today?', '3 quick drafts?', 'Ready to write~'],

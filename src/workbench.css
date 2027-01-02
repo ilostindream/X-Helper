@@ -1085,6 +1085,7 @@ html[data-xam-theme="dark"] .xwb-mem-plan.on{background:linear-gradient(180deg,r
 .xwb-hotpeek-ava.fb{display:inline-flex;align-items:center;justify-content:center;background:rgba(59,130,246,.12);color:var(--blue);font-size:10.5px;font-weight:800}
 .xwb-hotpeek-id{display:flex;flex-direction:column;min-width:0;flex:1}
 .xwb-hotpeek-nameline{display:inline-flex;align-items:center;gap:3px;min-width:0}
+.xwb-hotpeek-nameline svg{width:13px;height:13px;flex:none;display:inline-block}
 .xwb-hotpeek-name{font-size:11.5px;font-weight:700;color:var(--fg);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xwb-hotpeek-meta{font-size:10.5px;color:var(--mute);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xwb-hotpeek-who-r{display:inline-flex;align-items:center;gap:5px;flex:none}
@@ -2246,7 +2247,7 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .hs-mouth { transform-box: fill-box; transform-origin: center; transition: transform .26s ease, opacity .16s ease; }
 .hs-arm-l { transform-box: fill-box; transform-origin: 90% 15%; animation: hs-arm-idle-l 3.4s ease-in-out infinite; }
 /* 招财猫左爪锁锚点小幅点头招手，禁止 translate 扯离胖腰 */
-.xh-arm-lucky { transform-box: view-box; transform-origin: 31px 82px; animation: xh-lucky-wave 1s ease-in-out infinite; }
+.xh-arm-lucky { transform-box: view-box; transform-origin: 31px 82px; animation: none; }
 .xwb-sprite-inline[data-mood="wave"] .xh-arm-lucky,
 .xwb-sprite-inline:hover .xh-arm-lucky,
 .xwb-sprite-wrap.force-hover .xh-arm-lucky { animation: xh-lucky-wave 1s ease-in-out infinite; }
@@ -2362,6 +2363,11 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-sprite-inline[data-mood="wink"] .hs-cheeks { opacity: .92; }
 .xwb-sprite-inline[data-mood="wink"] .hs-body { animation: hs-hop 1.2s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="wink"] .hs-st-1 { animation: hs-st-burst .9s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="hop"] .hs-body { animation: hs-hop .95s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="tilt"] .hs-body { animation: hs-tilt 1.35s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="tilt"] .hs-arm-r-wrap { animation: hs-doodle 1.1s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="nod"] .hs-body { animation: hs-nod 1.05s ease-in-out infinite; }
+.xwb-sprite-inline[data-mood="spin"] .hs-body { animation: hs-spin 1.45s cubic-bezier(.34,1.56,.64,1) infinite; }
 
 .xwb-sprite-inline:hover .hs-body,
 .xwb-sprite-wrap.force-hover .hs-body {
@@ -2428,6 +2434,22 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
   0%, 100% { transform: translateY(0) scale(1); }
   45% { transform: translateY(-4.2px) scale(1.028, .982); }
   75% { transform: translateY(-.9px) scale(.982, 1.028); }
+}
+@keyframes hs-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg); }
+  70% { transform: rotate(6deg); }
+}
+@keyframes hs-nod {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(3px); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(2.4px); }
+}
+@keyframes hs-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  55% { transform: rotate(190deg) scale(1.04, .96); }
+  100% { transform: rotate(360deg) scale(1); }
 }
 @keyframes hs-jelly-rebound {
   0% { transform: scale(1.16, .86); }

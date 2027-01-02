@@ -2181,7 +2181,28 @@
   };
   let heroMoodTimer = 0, heroKneadHoldTimer = 0, heroReactTimer = 0, heroSuppressClickUntil = 0;
   function bubbleIdeas() {
-    // 自有轮换文案（五句与下方五条起稿指令一一对应，轮换节奏不变）
+    // 2027-01-02：展开面板招财猫气泡改接 ai-sprite-front 的 7 时段词库
+    // （早/上午/午休/下午/晚间/美股深夜/凌晨，共 33 句），不再用 5 句写死轮播
+    const prompts = [t('写一篇新推文'), t('有灵感？帮我写成一条推文'), t('今天发一条？帮我写一篇新推文'),
+      t('帮我一次出 3 篇可选草稿'), t('把热帖写成一条推文')];
+    const tb = G.XAM && G.XAM.sprite && G.XAM.sprite.timeBubbles;
+    if (tb && Array.isArray(tb.segments) && tb.segments.length && typeof tb.segmentAt === 'function') {
+      const now = new Date();
+      const seg = tb.segmentAt(now.getHours() * 60 + now.getMinutes()) || tb.segments[0];
+      const promptBySeg = {
+        morning: prompts[2], forenoon: prompts[2], noon: prompts[2],
+        afternoon: prompts[1], evening: prompts[3], night: prompts[4], deepnight: prompts[1]
+      };
+      const moods = ['wave', 'doodle', 'hop', 'tilt', 'wink', 'nod', 'look', 'spin'];
+      const rows = (seg && seg.lines) || [];
+      return rows.map((row, i) => ({
+        label: L3(row[0], row[1], row[2]),
+        prompt: promptBySeg[seg.id] || prompts[i % prompts.length],
+        mood: moods[i % moods.length],
+        seg: seg.id
+      }));
+    }
+    // 兜底：ai-sprite-front 未就绪时保留旧 5 句
     const labels = [
       L3('来一条新的？我陪你起稿', 'Something new? I will draft with you', '新しい一本、書き始めようか'),
       L3('灵感来了就喊我', 'Got a spark? Call me in', 'ひらめいたら呼んで'),
@@ -2189,9 +2210,7 @@
       L3('一次给你三版，挑顺眼的', 'Three drafts at once, pick your favourite', '3案出すから、好きなのを選んで'),
       L3('热帖借个势？我帮你改写', 'Ride a hot post? I will rework it', '話題の投稿に乗って、書き換えよう'),
     ];
-    const prompts = [t('写一篇新推文'), t('有灵感？帮我写成一条推文'), t('今天发一条？帮我写一篇新推文'),
-      t('帮我一次出 3 篇可选草稿'), t('把热帖写成一条推文')];
-    return labels.map((label, i) => ({ label, prompt: prompts[i] || prompts[0] }));
+    return labels.map((label, i) => ({ label, prompt: prompts[i] || prompts[0], mood: i % 2 === 0 ? 'wave' : 'doodle' }));
   }
   function heroWrap() { return root && root.querySelector('.xwb-sprite-wrap'); }
   function isHeroActive() {
@@ -2236,13 +2255,13 @@
         applyHeroDom();
       }
       scheduleHeroMoodTick();
-    }, 4200 + Math.floor(Math.random() * 1800));
+    }, 3000 + Math.floor(Math.random() * 1800));
   }
   function hideHeroThought() {
     if (!heroState.thoughtOpen && !heroState.reacting) return;
     heroState.thoughtOpen = false;
     heroState.reacting = false;
-    if (heroState.mood === 'wave' || String(heroState.mood || '').startsWith('knead-')) heroState.mood = 'idle';
+    if (heroState.mood && !String(heroState.mood || '').startsWith('knead-')) heroState.mood = 'idle';
     const bubble = $('xwbBubble');
     if (bubble) {
       bubble.classList.remove('is-on');
@@ -2258,7 +2277,7 @@
     const blocked = !bubble || !isHeroActive() ||
       (wrap && wrap.matches(':hover,:focus-within')) ||
       (root && root.querySelector('.xwb-metric-notice'));
-    if (blocked) { if (!heroState.thoughtOpen) bubbleState.nextAt = Date.now() + 9000; return; }
+    if (blocked) { if (!heroState.thoughtOpen) bubbleState.nextAt = Date.now() + 5000; return; }
     const now = Date.now();
     if (bubble.hidden) {
       if (now < bubbleState.nextAt) return;
@@ -2267,18 +2286,18 @@
       bubbleState.idx = (bubbleState.idx + 1) % ideas.length;
       heroState.thoughtText = ideas[bubbleState.idx].label;
       heroState.thoughtOpen = true;
-      heroState.mood = bubbleState.idx % 2 === 0 ? 'wave' : 'doodle';
+      heroState.mood = ideas[bubbleState.idx].mood || (bubbleState.idx % 2 === 0 ? 'wave' : 'doodle');
       const spark = bubble.querySelector('.xwb-bubble-spark');
       if (spark) spark.hidden = true;
       bubble.hidden = false;
       applyHeroDom();
       requestAnimationFrame(() => bubble.classList.add('is-on'));
-      bubbleState.hideAt = now + 5200;
+      bubbleState.hideAt = now + 5600;
       return;
     }
     if (now >= bubbleState.hideAt) {
       hideHeroThought();
-      bubbleState.nextAt = now + 17000 + Math.floor(Math.random() * 7000);
+      bubbleState.nextAt = now + 9000 + Math.floor(Math.random() * 5000);
     }
   }
   // 揉脸弹簧物理：自有参数（拖拽跟随、松手回弹、绕圈旋转）

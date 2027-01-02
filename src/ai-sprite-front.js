@@ -3397,34 +3397,48 @@
       ['早！热帖刚起势，发第一条正好', 'Morning! Hot posts are warming up — perfect for your first post', 'おはよう！話題が温まってきた、1本目にちょうどいい'],
       ['咖啡备好了？昨晚的数据我盯着呢', "Coffee ready? I kept an eye on last night's numbers", 'コーヒーは？昨夜の数字は見ておいたよ'],
       ['早高峰快到了，先挑条短的发', 'Morning rush is coming — post something short first', '朝のピークが近い、まず短いのを1本'],
+      ['醒醒，隔夜美股有动静，我记了三条', 'Up! Overnight US moves — I noted three', 'おはよう、米国市場の動き3つメモったよ'],
+      ['早八人先回两条评论，热热身', 'Two replies first to warm up', '朝から返信2件でウォーミングアップ'],
     ] },
     { id: 'forenoon', from: 570, to: 720, lines: [
       ['A 股开盘了，有好梗随时记一笔', 'A-shares are open — jot down any good line', 'A株が開いた、いいネタはメモして'],
       ['评论区蹲着呢，先回前两条最值', 'Replies are waiting — answer the first two', '返信が待ってる、まず最初の2件から'],
       ['这会儿刷推的人多，可以冒个泡', 'Plenty of people scrolling now — pop up', '今は見てる人が多い、顔を出そう'],
+      ['十点档最容易被刷到，趁热发一条', 'Mid-morning scrolls best — post one now', '午前中は目に留まりやすい、今出そう'],
+      ['上午的收藏率最高，写条干货试试', 'Morning saves run high — try a practical post', '午前は保存率高め、実用ネタを1本'],
     ] },
     { id: 'noon', from: 720, to: 840, lines: [
       ['先去吃饭，热点我替你看着', "Go eat — I'll watch the trends", 'ご飯どうぞ、話題は見ておく'],
       ['午间摸鱼时间，随手转个观点不亏', 'Lunch break — drop a quick take', '昼休み、軽く一言置いていこう'],
+      ['吃饭刷手机的人多，发条轻松的', 'Lunch scroll is huge — keep it light', 'ランチタイムは軽めの1本が吉'],
+      ['午休别看数据了，眼睛歇十分钟', 'Put the stats down for ten minutes', '昼休みは10分目を休めて'],
     ] },
     { id: 'afternoon', from: 840, to: 1080, lines: [
       ['下午别躺平，一条干货抵十条水帖', 'No slacking — one solid post beats ten fillers', '午後も油断なし、濃い1本が薄い10本に勝る'],
       ['刚扫完对标号，有两条题能借势', 'Scanned your benchmarks — two topics worth riding', '参考アカウントを見た、乗れる話題が2つある'],
       ['别一直刷，写完这条再歇', 'Stop scrolling — write this one, then rest', 'スクロールは一旦止めて、書いてから休もう'],
+      ['下午三点流量抬头，准备一条短的', '3pm traffic lifts — prep a short one', '15時過ぎは流量アップ、短文を準備'],
+      ['刷到一条对标爆款，要不要拆个反向角度', 'Benchmark post is hot — want to flip the angle?', '参考のバズ投稿、逆張りで書いてみる？'],
     ] },
     { id: 'evening', from: 1080, to: 1320, lines: [
       ['晚高峰来了，今天的头牌稿发吗', "Evening peak — posting today's headliner?", '夜のピーク、今日の目玉を出す？'],
       ['收工前看眼今天哪条涨得最猛', "Before wrapping up, check today's fastest riser", '終わる前に、今日一番伸びた投稿を見よう'],
       ['顺手攒一条草稿，明早省心', 'Bank a draft now, thank yourself tomorrow', '下書きを1本貯めて、明朝ラクしよう'],
+      ['今晚是主战场，正稿发出去没', "Tonight's the main arena — headliner out yet?", '今夜が本番、目玉は出た？'],
+      ['回完评论再发下一条，别断了热度', 'Reply first, then post again to keep heat', '返信してから次を出して、熱を切らさない'],
     ] },
     { id: 'night', from: 1320, to: 1560, lines: [ // 22:00–02:00（跨夜，to 超 1440）
       ['美股快开盘了，盯盘别忘了喝水', 'US market opens soon — hydrate while you watch', '米国市場が開く、水分も忘れずに'],
       ['这么晚还在冲浪？再刷十分钟睡吧', 'Still scrolling? Ten more minutes, then bed', 'まだ見てる？あと10分で寝よう'],
       ['夜深了，有灵感丢草稿箱明天发', "It's late — park ideas in drafts for tomorrow", '夜が深い、ネタは下書きに入れて明日出そう'],
+      ['美股开盘那阵最容易出选题，看到好梗丢我', 'US open is prime for ideas — toss me good lines', '米国寄り付きはネタ時、いい一言を送って'],
+      ['十一点了，今天哪条跑得最好我看过了', "11pm — I checked today's best performer", '23時、今日の一番は確認したよ'],
     ] },
     { id: 'deepnight', from: 120, to: 390, mood: 'knead-dizzy', lines: [
       ['还没睡？再熬头发要抗议了', 'Still up? Your hair is filing a complaint', 'まだ起きてる？髪が抗議してるよ'],
       ['流量不跑，先睡一觉明天再战', 'Traffic can wait — sleep, fight tomorrow', '流量は逃げない、寝て明日また戦おう'],
+      ['都两点了，草稿留着，身体要紧', "It's 2am — drafts can wait, sleep first", '2時だよ、下書きは置いて寝よう'],
+      ['夜猫子也要充电，明天还要赶早场', 'Even night owls recharge — morning rush awaits', '夜更かしも充電必須、朝が待ってる'],
     ] },
   ];
   const BUBBLE_EASTER = {
@@ -4113,7 +4127,7 @@
     G.XAM.workbench = G.XAM.workbench || {};
     G.XAM.workbench.openWriting = openFromWorkbench;
     G.XAM.workbench.openBreakdown = openBreakdown;
-    G.XAM.sprite = { openWriting: openFromWorkbench, openBreakdown, closePanel };
+    G.XAM.sprite = { openWriting: openFromWorkbench, openBreakdown, closePanel, timeBubbles: { segments: BUBBLE_SEGMENTS, segmentAt: bubbleSegmentAt, easter: BUBBLE_EASTER } };
     G.XAM.workbench.closeWriting = closePanel; // 大精灵 away 悬浮菜单「写稿中 · 点此收回」
     G.XAM.workbench.hideWritingDock = hideDockForWorkbench;
     if (G.XAM.settings && G.XAM.settings.getSettings) {
