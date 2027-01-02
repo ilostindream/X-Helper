@@ -2390,7 +2390,7 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-sprite-inline[data-mood="tilt"] .hs-arm-r-wrap { animation: hs-doodle 1.1s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="nod"] .hs-body { animation: hs-nod 1.05s ease-in-out infinite; }
 .xwb-sprite-inline[data-mood="spin"] .hs-body { animation: hs-spin 1.45s cubic-bezier(.34,1.56,.64,1) infinite; }
-.xwb-sprite-inline[data-mood="turn"] { animation: hs-turn-y 1.5s cubic-bezier(.4, 0, .2, 1) infinite; transform-style: preserve-3d; transform-origin: 50% 58%; }
+.xwb-sprite-inline[data-mood="turn"] { animation: hs-turn-y 2.8s cubic-bezier(.37, 0, .63, 1) infinite; transform-style: preserve-3d; transform-origin: 50% 58%; }
 .xwb-sprite-inline[data-mood="turn"] .hs-body { animation: none; }
 @keyframes hs-turn-y {
   0% { transform: perspective(420px) rotateY(0deg); }
