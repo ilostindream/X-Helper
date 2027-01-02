@@ -1,4 +1,5 @@
 /* X-Helper · 3-second toolbar popup controller (auto light/dark, zero deps) */
+// 当前版本：'v0.0.1'（CHANGELOG / README 同步用）
 (function () {
   'use strict';
 
