@@ -145,19 +145,6 @@
         "https://twitter.com/*"
       ],
       "js": [
-        "src/x-rank-parse.js",
-        "src/x-rank.js"
-      ],
-      "run_at": "document_idle",
-      "world": "ISOLATED",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*"
-      ],
-      "js": [
         "src/follower-lens.js",
         "src/post-export.js",
         "src/archive-collect.js",
@@ -194,7 +181,9 @@
         "icons/tpl-surprise.png",
         "icons/loading-spirits.png",
         "icons/draft-spirits.png",
-        "src/article-import.js"
+        "src/article-import.js",
+        "src/x-rank-parse.js",
+        "src/x-rank.js"
       ],
       "matches": [
         "https://x.com/*",

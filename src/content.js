@@ -12833,6 +12833,23 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         location.assign(url);
       }, true);
 
+      // 1.3) X 榜单组件（55KB）挪出首屏：空闲后再按需 import，先 parse 再 UI
+      let xrankLazyStarted = false;
+      const loadXRankLazy = () => {
+        try {
+          if (xrankLazyStarted || typeof isArticlesRoute === 'function' && isArticlesRoute()) return;
+          xrankLazyStarted = true;
+          const loader = globalThis.XAM && globalThis.XAM.lazyLoader;
+          const imp = (f) => (loader && typeof loader.loadModule === 'function')
+            ? loader.loadModule(f)
+            : import(chrome.runtime.getURL(f));
+          Promise.resolve(imp('src/x-rank-parse.js')).then(() => imp('src/x-rank.js'))
+            .catch(() => { xrankLazyStarted = false; });
+        } catch (e) { xrankLazyStarted = false; }
+      };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(loadXRankLazy, { timeout: 2500 });
+      else setTimeout(loadXRankLazy, 1200);
+
       // 1.4) 文章导入改为按路由懒加载：平时不注入 167KB 脚本，只进文章编辑页才加载
       let articleImportStarted = false;
       const loadArticleImportIfNeeded = () => {

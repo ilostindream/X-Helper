@@ -118,7 +118,7 @@ function main() {
   }
 
   // S5-13 双上帝模块字节基线只降不升（基线登记 docs/module-registry.md，超须说明对冲）
-  const GOD_BASELINE = { 'src/content.js': 734026, 'src/workbench.js': 1060517 };
+  const GOD_BASELINE = { 'src/content.js': 734937, 'src/workbench.js': 1060517 };
   for (const [f, base] of Object.entries(GOD_BASELINE)) {
     const size = fs.statSync(R(f)).size;
     if (size > base) problems.push('[体积] ' + f + ' ' + size + 'B 超基线 ' + base + 'B（只降不升，超须在提交说明指名对冲并更新基线）');

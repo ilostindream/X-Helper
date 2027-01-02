@@ -92,12 +92,15 @@ ok(!wb.includes("const locked = v !== 'custom'") && wb.includes('aria-pressed="'
 ok(wb.includes('免费') && wb.includes('官方托管') && !wb.includes('免费 · 暂未开通'), '引擎卡文案无暂未开通');
 ok(wb.includes('normalizeEngine(v)') && wb.includes('warmupGrok()'), 'set-engine 归一+warmup');
 
-// translate/x-rank 依赖 settings.js：round11 去重后由 cs1 同 world document_start 先行加载
-for (const f of ['src/translate.js', 'src/x-rank.js']) {
-  const grp = manifest.content_scripts.find((cs) => (cs.js || []).includes(f));
+// translate 依赖 settings.js：round11 去重后由 cs1 同 world document_start 先行加载
+{
+  const grp = manifest.content_scripts.find((cs) => (cs.js || []).includes('src/translate.js'));
   const main = manifest.content_scripts[1];
-  ok(grp && !grp.js.includes('src/settings.js') && main.js.includes('src/settings.js'), f + ' 依赖 cs1 先行 settings 不重复注入');
+  ok(grp && !grp.js.includes('src/settings.js') && main.js.includes('src/settings.js'), 'src/translate.js 依赖 cs1 先行 settings 不重复注入');
 }
+// x-rank 阶段三减法：移出全站注入，空闲按需 import（parse 先于 UI）
+ok(!manifest.content_scripts.some((cs) => (cs.js || []).includes('src/x-rank.js')), 'x-rank 不再全站注入');
+ok(manifest.web_accessible_resources.some((w) => (w.resources || []).includes('src/x-rank.js') && (w.resources || []).includes('src/x-rank-parse.js')), 'x-rank 与 parse 进 WAR');
 
 // 保存假成功查 lastError
 ok(wb.includes("showFlash(setErr ? t('保存失败，请重试') : t('已保存为默认写法'))"), 'savePersonaPreset 查 lastError');

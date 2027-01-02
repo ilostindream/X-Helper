@@ -19,7 +19,7 @@ const seen={}; let dup=0;
 for(const c of m.content_scripts){const key=c.world; for(const j of c.js||[]){const k=key+'|'+j; if(seen[k]&&c.run_at==='document_idle'&&seen[k]==='document_start')dup++; seen[k]=c.run_at;}}
 // idle workbench reopen is intentional single-file pass; cores needed if start failed
 // 0.1.26 对齐：idle 重开 workbench 需 update-state-core/update-peek（在 workbench 前），5→7
-ok(m.content_scripts.length===5&&m.content_scripts[3].js.join()==='src/x-rank-parse.js,src/x-rank.js','idle dedup round11（article-import 懒加载后榜单仍为第 4 段）'); ok(!m.content_scripts[3].css,'idle css deduped');
+ok(m.content_scripts.length===4&&!m.content_scripts.flatMap(cs=>cs.js||[]).includes('src/x-rank.js'),'article-import 与 x-rank 懒加载后剩 4 段'); ok(m.web_accessible_resources.some(w=>(w.resources||[]).includes('src/x-rank.css')),'x-rank.css stays WAR');
 ok(m.content_scripts.every((c,i)=>i===1||!(c.js||[]).includes('src/tooltip-core.js')),'tooltip deduped');
 // rel split + export + security wiring
 const bg=fs.readFileSync('src/background.js','utf8'),wb=fs.readFileSync('src/workbench.js','utf8'),
