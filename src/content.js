@@ -2500,7 +2500,7 @@
       '.xam-feed-write-btn{transition:background-color .15s ease,color .15s ease,transform .1s ease}' +
       '.xam-feed-write-btn:hover{background:rgba(29,155,240,.10);color:#1d9bf0}' +
       '.xam-feed-write-btn:active{transform:scale(.96)}' +
-      'html[data-xam-theme="dark"] .xam-feed-write-btn{color:#8b98a5}' +
+      'html[data-xam-theme="dark"] .xam-feed-write-btn{color:#cfd9de;background:rgba(139,152,165,.16)!important}' +
       'html[data-xam-theme="dark"] .xam-feed-write-btn:hover{background:rgba(29,155,240,.14);color:#5bc0ff}' +
       '.xam-heat.xam-vel-compact{gap:0!important;padding:2px 6px!important;font-size:11px!important}' +
       '.xam-heat.xam-vel-compact .xam-heat-ic{display:none}' +
@@ -3236,8 +3236,8 @@
       btn.type = 'button';
       btn.className = 'xam-sprite-entry xam-feed-write-btn';
       btn.style.cssText = 'position:relative;top:-2px;z-index:1;margin-left:auto;margin-right:6px;flex:0 0 auto;align-self:center;' +
-        'display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 5px;border-radius:999px;border:0;vertical-align:middle;' +
-        'background:transparent;color:var(--xam-icon,#536471);font-size:12px;font-weight:700;line-height:1;' +
+        'display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;border:0;vertical-align:middle;' +
+        'background:rgba(83,100,113,.09);color:var(--xam-icon,#536471);font-size:11px;font-weight:600;line-height:1;' +
         'white-space:nowrap;cursor:pointer;font-family:inherit;box-sizing:border-box;';
       ensureHeatStyle();
       btn.addEventListener('click', (ev) => {
