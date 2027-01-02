@@ -1786,9 +1786,9 @@
   // 巡检探头精灵：对齐原版 renderReplyGuardPeek 的 .cp-mascot（MASCOT_CLOUD_SVG
   // 66x60、top:-44px/right:40px、cp-peek 3.2s 浮动），无信封/绿勾附加图。
   function peekSpriteHtml() { return spriteHtml(); }
-  // 免打扰图标：原版 ICONS.bellOff（cp-bell-ic 13px，hover 摇铃+斜杠动画，AGPL-3.0）
+  // 免打扰图标：自绘线性斜杠铃铛（保留 cp-bell-* 钩子给悬停摇铃/划线动画）
   function muteIconHtml() {
-    return '<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="cp-bell-body"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H4a1 1 0 0 1-.8-1.6A5.4 5.4 0 0 0 6 11V8c0-.7.1-1.4.4-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><path class="cp-bell-slash" d="M3 3l18 18"/></svg>';
+    return '<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="cp-bell-body"><path d="M7.5 10.5a4.5 4.5 0 0 1 9 0c0 3.2 1.1 5.2 1.8 6.1H5.7c.7-.9 1.8-2.9 1.8-6.1Z"/><path d="M10.6 19.2a1.6 1.6 0 0 0 2.8 0"/></g><path class="cp-bell-slash" d="M4.5 4.5l15 15"/></svg>';
   }
   function spriteHtml() {
     const core = window.XAM && window.XAM.aiSpriteCore;

@@ -33,7 +33,7 @@ ok('标题/关闭/副行/底栏对齐原版', () => {
   assert.ok(css.includes('.xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}'));
   assert.ok(css.includes('.xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;height:30px;padding:0 13px;font-weight:700;font-size:12px'));
 });
-ok('免打扰为原版铃铛 cp-bell-ic 13px', () => {
+ok('免打扰为自绘铃铛 cp-bell-ic 13px', () => {
   assert.ok(rv.includes('<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13"'));
   assert.ok(rv.includes('cp-bell-body') && rv.includes('cp-bell-slash'));
   assert.ok(!rv.includes('xam-rv-mute-ico'));
