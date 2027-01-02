@@ -133,11 +133,12 @@ t('扩展上下文失效显示中文刷新提示且不抛未捕获异常', () =>
   assert.ok(s.includes('function sendAI(payload, timeoutMs)'));
 });
 
-t('manifest 已注入评论巡检核心、页面脚本与样式', () => {
+t('manifest 已注入评论巡检核心与样式，页面脚本改 WAR 懒加载', () => {
   const m = JSON.parse(read('manifest.json'));
   const iso = m.content_scripts.find((x) => x.world === 'ISOLATED' && x.js.includes('src/content.js'));
   assert.ok(iso.js.includes('src/reply-review-core.js'));
-  assert.ok(iso.js.includes('src/reply-review.js'));
+  assert.ok(!iso.js.includes('src/reply-review.js'));
+  assert.ok(m.web_accessible_resources.some((w) => (w.resources || []).includes('src/reply-review.js')));
   assert.ok(iso.css.includes('src/reply-review.css'));
 });
 

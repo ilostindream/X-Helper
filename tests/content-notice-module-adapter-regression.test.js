@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const m = JSON.parse(read('manifest.json'));
   const war = m.web_accessible_resources || [];
   const res = war.flatMap((w) => w.resources || []);
-  ok(res.length === 9, 'WAR 9 条声明（含 article-import 与 x-rank 懒加载）: ' + res.length);
+  ok(res.length === 10, 'WAR 10 条声明（含 article-import/x-rank/reply-review 懒加载）: ' + res.length);
   ok(!res.some((r) => r.includes('xbti')), 'WAR 无 xbti 资源');
   ok(!res.some((r) => r.includes('loading-dance')), 'WAR 无 loading-dance 资源');
   const cs = m.content_scripts || [];

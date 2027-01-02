@@ -101,7 +101,6 @@
         "src/earnings-jetfuel-core.js",
         "src/reply-review-core.js",
         "src/reply-flight.js",
-        "src/reply-review.js",
         "src/benchmarks-core.js",
         "src/benchmarks-ui.js"
       ],
@@ -183,7 +182,8 @@
         "icons/draft-spirits.png",
         "src/article-import.js",
         "src/x-rank-parse.js",
-        "src/x-rank.js"
+        "src/x-rank.js",
+        "src/reply-review.js"
       ],
       "matches": [
         "https://x.com/*",

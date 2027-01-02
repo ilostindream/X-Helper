@@ -12833,6 +12833,21 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         location.assign(url);
       }, true);
 
+      // 1.25) 回复审查 UI（222KB）挪出 document_start：空闲后再 import，保留轻量 inlineReply 在 content.js
+      let replyReviewLazyStarted = false;
+      const loadReplyReviewLazy = () => {
+        try {
+          if (replyReviewLazyStarted || typeof isArticlesRoute === 'function' && isArticlesRoute()) return;
+          replyReviewLazyStarted = true;
+          const loader = globalThis.XAM && globalThis.XAM.lazyLoader;
+          const load = (loader && typeof loader.loadModule === 'function')
+            ? loader.loadModule('src/reply-review.js')
+            : import(chrome.runtime.getURL('src/reply-review.js'));
+          Promise.resolve(load).catch(() => { replyReviewLazyStarted = false; });
+        } catch (e) { replyReviewLazyStarted = false; }
+      };
+      setTimeout(loadReplyReviewLazy, 350);
+
       // 1.3) X 榜单组件（55KB）挪出首屏：空闲后再按需 import，先 parse 再 UI
       let xrankLazyStarted = false;
       const loadXRankLazy = () => {

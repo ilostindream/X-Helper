@@ -49,7 +49,7 @@ ok(Core.REPLY_HEADSET_DATA.startsWith('data:image/webp;base64,') && Core.REPLY_H
 
 // --- reply-review 接线 ---
 const jsList = manifest.content_scripts[1].js;
-ok(jsList.indexOf('src/reply-flight.js') < jsList.indexOf('src/reply-review.js'), 'manifest loads reply-flight first');
+ok(jsList.includes('src/reply-flight.js') && !jsList.includes('src/reply-review.js'), 'reply-flight 保留注入，reply-review 改 WAR 懒加载'); ok(manifest.web_accessible_resources.some(w=>(w.resources||[]).includes('src/reply-review.js')), 'reply-review 进 WAR');
 ok(rr.includes('rf.reveal(host') && rr.includes('rf.mount(host, queue'), 'reveal+mount wired');
 ok(rr.includes('startFlight(queue)') && !rr.includes('startFlight([item])'), 'batch flight（sendSingle 死代码已删 r9）');
 ok(rr.includes('rg-flight-actor" aria-hidden="true" hidden'), 'actor hidden until first paint');
