@@ -12833,6 +12833,51 @@ button.act svg, button.edge svg { display: block; width: 15px; height: 15px; }
         location.assign(url);
       }, true);
 
+      // 1.5) 常用片段/短码：#外链 / #免责 / #邀请 后按 Space/Tab 原地展开
+      let snippetCache = null;
+      const loadSnippets = () => {
+        try {
+          chrome.storage.local.get(['xam_snippets_v1'], (r) => {
+            if (chrome.runtime.lastError) return;
+            snippetCache = r && r.xam_snippets_v1 ? r.xam_snippets_v1 : null;
+          });
+        } catch (e) {}
+      };
+      loadSnippets();
+      try {
+        chrome.storage.onChanged.addListener((ch, area) => {
+          if (area === 'local' && ch && ch.xam_snippets_v1) snippetCache = ch.xam_snippets_v1.newValue || null;
+        });
+      } catch (e) {}
+      document.addEventListener('keydown', function (ev) {
+        if ((ev.key !== ' ' && ev.key !== 'Tab') || ev.isComposing || ev.isTrusted === false || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        const t = ev.target;
+        if (!t || !t.closest || !t.closest('[data-testid^="tweetTextarea_"]')) return;
+        const api = globalThis.XAM && globalThis.XAM.SnippetsCore;
+        if (!api || typeof api.triggerFromText !== 'function') return;
+        const sel = window.getSelection && window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        const r = sel.getRangeAt(0);
+        if (!r.collapsed || r.startContainer.nodeType !== 3) return;
+        const node = r.startContainer, off = r.startOffset;
+        const before = String(node.textContent || '').slice(0, off);
+        const hit = api.triggerFromText(before, snippetCache, Date.now());
+        if (!hit) return;
+        ev.preventDefault(); ev.stopPropagation();
+        try {
+          const rng = document.createRange();
+          rng.setStart(node, off - hit.keyLength);
+          rng.setEnd(node, off);
+          rng.deleteContents();
+          const tn = document.createTextNode(hit.text);
+          rng.insertNode(tn);
+          const after = document.createRange();
+          after.setStart(tn, tn.length); after.collapse(true);
+          sel.removeAllRanges(); sel.addRange(after);
+          t.dispatchEvent(new Event('input', { bubbles: true }));
+        } catch (e) {}
+      }, true);
+
       // 2) 发帖编辑器轻量实时体检胶囊（只在有警告时亮起，平时静默）
       let lintTimer = 0;
       function updateComposerLint() {

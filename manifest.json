@@ -171,6 +171,7 @@
         "src/schedule-core.js",
         "src/ai-reply-shield.js",
         "src/our-convo-core.js",
+        "src/snippets-core.js",
         "src/search-shortcuts.js",
         "src/cmdk.js"
       ],
