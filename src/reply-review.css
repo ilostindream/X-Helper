@@ -784,3 +784,6 @@ html[data-xam-theme="dark"] #xam-rv-root .xam-rv-error,html[data-xam-theme="dark
 /* 第十六轮 A 文本：超长无空格串不撑版（根上 overflow-wrap:anywhere 继承全子树）；用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，RTL 昵称/帖文不翻乱同行 handle/数字 */
 #xam-rv-root,#xam-rv-toast{overflow-wrap:anywhere}
 .rg-history-text,.rg-parent-txt,.rg-title,.xam-rv-scan-copy-text{unicode-bidi:plaintext}
+
+.rg-send-one{margin-left:6px;padding:4px 9px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rg-send-one:hover{background:#1686d9}

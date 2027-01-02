@@ -53,6 +53,7 @@
   let summoning = false;
   let currentItems = [];
   let reviewSending = false;
+  let sendOnlyId = '';
   // 批量回复飞行分两段：打开审查先领飞入场（reveal），逐条发送时再跟随
   // 落点（mount）；纯装饰层，任何一拍都不拦发送。flightState 是就地刷新的
   // 活状态袋——syncFlight 只改字段不换对象，飞行层里延时触发的收尾判定
@@ -1374,13 +1375,14 @@
     const showDraft = dec === 'reply' || c.sendStatus === 'sent';
     const draftArea = !showDraft ? '' : c.busy
       ? '<div class="rg-draft-wrap"><div class="rg-draft-casting"><span class="rg-cast-mascot is-casting" aria-hidden="true">' + spriteHtml() + '</span><span class="rg-cast-spin"></span><span>' + t(String(c.draft || '').trim() ? '小推重写中…' : '小推起草中…') + '</span></div></div>'
-      : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-i="' + i + '" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button></div>';
+      : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-i="' + i + '" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button>' +
+        (dec === 'reply' && c.sendStatus !== 'sent' && c.sendStatus !== 'unknown' && !disabled ? '<button type="button" class="rg-send-one" data-rv-act="send-one" data-i="' + i + '" title="' + esc(L3('只发送这一条回复', 'Send only this reply', 'この返信だけ送信')) + '">' + esc(L3('发送这条', 'Send', '送信')) + '</button>' : '') + '</div>';
     return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + '" data-rg-card="' + esc(c.id) + '">' +
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml + '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle || c.author) + '</b><span>@' + esc(c.authorHandle || c.author) + (timeStr ? ' · ' + esc(timeStr) : '') + '</span></div></div>' +
       '<div class="rg-top-right">' + (safeHttps(c.url) ? '<a class="rg-ext" href="' + esc(safeHttps(c.url)) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
       draftArea + '<div class="rg-card-foot"><button type="button" class="rg-dec-btn" data-rv-act="topic" data-i="' + i + '" title="' + esc(L3('把这条评论原话存进创作台选题库', 'Save this comment to the topic library', 'このコメントをネタ帳へ保存')) + '">' + esc(L3('存选题', 'Save topic', 'ネタ保存')) + '</button><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
-      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + '>✓ ' + t('回复') + '</button>' +
+      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + '>' + (dec === 'reply' ? '✓ ' + esc(L3('已选回复', 'Reply picked', '返信を選択済み')) : '✓ ' + esc(L3('选回复', 'Pick reply', '返信を選ぶ'))) + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'skip' ? ' on is-skip' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="skip"' + (disabled ? ' disabled' : '') + '>' + t('跳过') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' +
       (reviewSending && dec === 'reply' && !c.sendStatus ? '<span class="rg-next">' + t('准备回复…') + '</span>' : '') + sendBadge + reasonBar + '</div></div>';
@@ -1537,6 +1539,13 @@
         } catch (e) { reviewNotice = L3('存选题失败，请重试', 'Failed to save topic', '保存に失敗しました'); reviewNoticeKind = 'err'; renderModal(); }
         return;
       }
+      if (act === 'send-one') {
+        if (reviewSending || !item || item.sendStatus === 'sent' || item.sendStatus === 'unknown' || item.reviewApplied) return;
+        item.decision = 'reply';
+        sendOnlyId = String(item.id || '');
+        await sendBatch();
+        return;
+      }
       if (reviewSending) return;
       if (!item || item.sendStatus === 'sent' || item.reviewApplied) return;
       if (act === 'decide') {
@@ -1651,6 +1660,7 @@
   const SEND_UNCONFIRMED_TEXT = () => L3('未确认发送成功，请到 X 查看', 'Check X to confirm whether your reply was sent', '送信を確認できません。X で確認してください');
   async function sendBatch() {
     if (reviewSending) return;
+    const onlyId = String(sendOnlyId || ''); sendOnlyId = '';
     /* 发送前判定收口：有待发但回复文案全空时不进发送、不落
      * skip/block，先提示填写或改跳过（此前逐条标 error 且已保存
      * 筛选，口径不一致）；无待发则只保存筛选（saveOnly）。 */
@@ -1672,6 +1682,7 @@
       // 发送前统一保存 skip/block（缺陷#9，照原版 executeBatchReplySend）：
       // 中途停止也不会丢黑名单/跳过决定；黑名单带原因/名称/时间落账
       for (const item of currentItems) {
+        if (onlyId && String(item.id) !== onlyId) continue;
         if (item.sendStatus === 'sent' || item.reviewApplied) continue;
         if (item.decision === 'blacklist' || item.decision === 'skip') {
           state = R.applyDecision(state, Object.assign({}, item, {
@@ -1704,6 +1715,7 @@
       }
       renderModal();
       const queue = currentItems.filter((item) => item.decision === 'reply'
+        && (!onlyId || String(item.id) === onlyId)
         && item.sendStatus !== 'sent' && item.sendStatus !== 'unknown'
         && (state.unknownIds || []).indexOf(String(item.id)) < 0 && !item.reviewApplied);
       if (queue.length) { renderModal(); startFlight(queue); }
