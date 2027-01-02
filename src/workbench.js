@@ -1663,6 +1663,7 @@
       const d = ev && ev.detail;
       if (d && d.auto) setSyncBtnState(!!d.autoSyncing, 'auto'); // autoSyncing 专属计数，syncing 含手动在飞 // 自动同步也亮同步中，手动由点击链控制最短显示
     });
+    if (firstBind) window.addEventListener('xam_studio_updated', () => { try { chrome.storage.local.get([STUDIO_KEY], (r) => { if (chrome.runtime.lastError || !r || !r[STUDIO_KEY]) return; studioLib = C.normalizeLibrary(r[STUDIO_KEY]); studioSnapIds = studioIdSets(studioLib); render(); }); } catch (e) {} });
     if (firstBind) window.addEventListener('xam_open_patrol_settings', () => { openPanelSettings(); wbSetTab = 'sprite'; render(); openPatrolSettings(); });
     if (firstBind) window.addEventListener('xam_open_ai_settings', () => { openPanelSettings(); wbSetTab = 'sprite'; render(); });
     ($('xwbReply') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return;

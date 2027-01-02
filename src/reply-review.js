@@ -1379,7 +1379,7 @@
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml + '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle || c.author) + '</b><span>@' + esc(c.authorHandle || c.author) + (timeStr ? ' · ' + esc(timeStr) : '') + '</span></div></div>' +
       '<div class="rg-top-right">' + (safeHttps(c.url) ? '<a class="rg-ext" href="' + esc(safeHttps(c.url)) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
-      draftArea + '<div class="rg-card-foot"><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
+      draftArea + '<div class="rg-card-foot"><button type="button" class="rg-dec-btn" data-rv-act="topic" data-i="' + i + '" title="' + esc(L3('把这条评论原话存进创作台选题库', 'Save this comment to the topic library', 'このコメントをネタ帳へ保存')) + '">' + esc(L3('存选题', 'Save topic', 'ネタ保存')) + '</button><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
       '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + '>✓ ' + t('回复') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'skip' ? ' on is-skip' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="skip"' + (disabled ? ' disabled' : '') + '>' + t('跳过') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' +
@@ -1505,9 +1505,39 @@
     }));
     host.querySelectorAll('[data-rv-act]').forEach((b) => b.addEventListener('click', async (ev) => {
       if (syntheticEvent(ev)) return; // 同上：单条 regen 花 AI、decide 改发送决定，合成 click 不触发
-      if (reviewSending) return;
       const i = Number(b.getAttribute('data-i')), act = b.getAttribute('data-rv-act');
       const item = items[i];
+      if (act === 'topic') {
+        if (!item) return;
+        try {
+          const WC = globalThis.XAM && globalThis.XAM.WorkbenchCore;
+          chrome.storage.local.get(['xam_studio_v1'], (r) => {
+            if (chrome.runtime.lastError) return;
+            const raw = r && r.xam_studio_v1 ? r.xam_studio_v1 : null;
+            const lib = WC && WC.normalizeLibrary ? WC.normalizeLibrary(raw) : (raw && typeof raw === 'object' ? raw : {});
+            const txt = String(item.text || item.translatedText || '').trim();
+            const url = /^https?:\/\//.test(String(item.url || '')) ? item.url : ('https://x.com/' + encodeURIComponent(String(item.authorHandle || item.author || 'i')) + '/status/' + encodeURIComponent(String(item.id || '')));
+            const entry = { id: 'rv-' + String(item.id || Date.now()), title: txt.slice(0, 160), text: txt, authorHandle: item.authorHandle || item.author || '', url, source: 'reply-review' };
+            let next;
+            if (WC && WC.libraryAdd) {
+              const res = WC.libraryAdd(lib, 'topic', entry, Date.now());
+              if (!res.added) { reviewNotice = L3('这条评论已在选题库里', 'Already in topic library', 'すでにネタ帳にあります'); reviewNoticeKind = ''; renderModal(); return; }
+              next = res.lib;
+            } else {
+              if (!Array.isArray(lib.topic)) lib.topic = [];
+              lib.topic.unshift(entry); next = lib;
+            }
+            chrome.storage.local.set({ xam_studio_v1: next }, () => {
+              reviewNotice = L3('已存入创作台选题库', 'Saved to topic library', 'ネタ帳に保存しました');
+              reviewNoticeKind = '';
+              try { window.dispatchEvent(new CustomEvent('xam_studio_updated')); } catch (e) {}
+              renderModal();
+            });
+          });
+        } catch (e) { reviewNotice = L3('存选题失败，请重试', 'Failed to save topic', '保存に失敗しました'); reviewNoticeKind = 'err'; renderModal(); }
+        return;
+      }
+      if (reviewSending) return;
       if (!item || item.sendStatus === 'sent' || item.reviewApplied) return;
       if (act === 'decide') {
         const v = b.getAttribute('data-v');
