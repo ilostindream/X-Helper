@@ -2521,7 +2521,6 @@
       '.xam-actions-row .xamfl-badge{margin-left:0!important;margin-right:auto!important;order:1}' +
       '.xam-actions-row .xam-badge{order:2;margin-left:0!important}' +
       '.xam-actions-row .xam-heat{order:3}' +
-      '.xam-actions-row .xam-feed-write-btn{order:4}' +
       '.xam-actions-row .xam-heat.xam-vel-compact{order:3}' +
       '.xam-tight-header .xam-feed-write-btn{margin-inline-start:auto}' +
       '@media (prefers-reduced-motion:reduce){.xam-heat,.xam-heat *{animation:none!important;transition:none!important}}';
@@ -2763,13 +2762,14 @@
       el.setAttribute('data-xam-owned', '1');
       row.after(el);
     }
-    // 迁移 follower-lens 单独生成的徽章行，避免两行并存
-    const flLine = art.querySelector('.xamfl-line');
-    if (flLine && flLine.closest('article') === art) {
-      const b = flLine.querySelector('.xamfl-badge');
-      if (b && b.closest('article') === art && b.parentElement !== el) el.insertBefore(b, el.firstChild);
-      if (!flLine.children.length) flLine.remove();
+    // 迁移 follower-lens 徽章（无论布局设置是 below / auto / inline，都收进第二行）
+    const flBadges = art.querySelectorAll('.xamfl-badge');
+    for (let i = 0; i < flBadges.length; i++) {
+      const b = flBadges[i];
+      if (b.closest('article') === art && b.parentElement !== el) el.insertBefore(b, el.firstChild);
     }
+    const flLine = art.querySelector('.xamfl-line');
+    if (flLine && flLine.closest('article') === art && !flLine.children.length) flLine.remove();
     return el;
   }
 
@@ -3366,9 +3366,7 @@
       btn.removeAttribute('aria-expanded');
     }
     const actionsRow = ensureActionsRow(art, target);
-    if (actionsRow) {
-      if (btn.parentElement !== actionsRow) actionsRow.appendChild(btn);
-    } else if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
+    if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
     btn.dataset.xamTid = id ? String(id) : '';
@@ -3382,7 +3380,7 @@
     const badge = art.querySelector('.xam-heat:not(.xam-heat-q)');
     if (badge && badge.closest('article') === art) {
       if (actionsRow) {
-        if (badge.parentElement !== actionsRow) actionsRow.insertBefore(badge, btn);
+        if (badge.parentElement !== actionsRow) actionsRow.appendChild(badge);
       } else if (badge.parentElement === target.insertParent && badge.nextSibling !== btn) {
         target.insertParent.insertBefore(badge, btn);
       }

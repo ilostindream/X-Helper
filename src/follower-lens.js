@@ -445,7 +445,10 @@
     const built = buildBadge(handle, false);
     if (!built) return;
     let line = null;
-    if (S.flLayout === 'below') {
+    const sharedRow = un.closest && un.closest('article') && un.closest('article').querySelector('.xam-actions-row');
+    if (sharedRow) {
+      sharedRow.insertBefore(built.wrap, sharedRow.firstChild);
+    } else if (S.flLayout === 'below') {
       line = placeBelow(un, built.wrap);
       // placeBelow 命中共享操作条时返回 null（徽章已搬进第二行），不能当失败再塞回名字行
       if (!line && !(built.wrap.closest && built.wrap.closest('.xam-actions-row'))) un.append(built.wrap);
